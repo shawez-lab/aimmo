@@ -29,19 +29,22 @@ jobs:
           java-version: '21'
       - run: npm ci
       - name: Construction Android sans signature
-        run: npm run build:android --workspace @aimmo/mobile
+        run: |
+          npm run build:android --workspace @aimmo/mobile
+          cd packages/mobile/android
+          sh gradlew --no-daemon assembleDebugAndroidTest
       - name: Image système Android pour la vérification
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name aimmo-verification --package 'system-images;android-35;google_apis;x86_64' --device pixel_7
       - name: Lancement et transport dans la vraie WebView Android
         run: |
           sudo chmod a+rw /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd aimmo-verification -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/aimmo-emulator.log" 2>&1 &
-          adb wait-for-device
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
           booted=0
           for attempt in $(seq 1 60); do
-            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then booted=1; break; fi
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then booted=1; break; fi
             sleep 2
           done
           if [ "$booted" != "1" ]; then cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1; fi
