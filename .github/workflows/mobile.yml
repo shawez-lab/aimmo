@@ -34,10 +34,20 @@ jobs:
           cd packages/mobile/android
           sh gradlew --no-daemon :app:assembleDebugAndroidTest
       - name: Image système Android pour la vérification
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/aimmo-avd
+          ANDROID_USER_HOME: ${{ runner.temp }}/aimmo-android-user
         run: |
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name aimmo-verification --package 'system-images;android-35;google_apis;x86_64' --device pixel_7
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name aimmo-verification --package 'system-images;android-35;google_apis;x86_64' --device pixel_7 --path "$ANDROID_AVD_HOME/aimmo-verification.avd"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd
+          test -f "$ANDROID_AVD_HOME/aimmo-verification.ini"
+          test "$("$ANDROID_HOME/emulator/emulator" -list-avds)" = 'aimmo-verification'
       - name: Lancement et transport dans la vraie WebView Android
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/aimmo-avd
+          ANDROID_USER_HOME: ${{ runner.temp }}/aimmo-android-user
         run: |
           sudo chmod a+rw /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd aimmo-verification -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/aimmo-emulator.log" 2>&1 &
