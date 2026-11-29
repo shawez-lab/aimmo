@@ -159,10 +159,16 @@ describeWithSqlite('AU084 · installations du bien, déclarées avec preuve', ()
 
   it('[R13] au journal : l’installation et sa présence, jamais la preuve ni l’année', async () => {
     const t = await setup();
-    await t.inst.record(t.agent, t.propertyId, { installation: 'electricite', present: true, since: 2016, proof: 'certificat_conformite', proofRef: PROOF });
+    const direction = { ...t.direction, userId: '20160000-1111-4111-8111-111111111111' };
+    await t.inst.record(direction, t.propertyId, { installation: 'electricite', present: true, since: 2016, proof: 'certificat_conformite', proofRef: PROOF });
     const events = (await t.journal.bySubject(`property:${t.propertyId}`)).filter((e) => e.type === 'obligations.installation_rangee');
     expect(events).toHaveLength(1);
-    expect(events[0]!.data).toEqual({ rule: 'R60', installation: 'electricite', present: true, version: 1 });
-    expect(JSON.stringify(events)).not.toMatch(/preuves\/|2016/);
+    // Le millésime interdit est aussi un fragment légitime de l'acteur inventé : le schéma ferme les valeurs privées.
+    expect(events[0]).toEqual({
+      seq: expect.any(Number), at: t.now().toISOString(), type: 'obligations.installation_rangee',
+      actor: `direction:${direction.userId}`, subject: `property:${t.propertyId}`,
+      data: { rule: 'R60', installation: 'electricite', present: true, version: 1 },
+      prevHash: expect.stringMatching(/^[0-9a-f]{64}$/), hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
   });
 });
