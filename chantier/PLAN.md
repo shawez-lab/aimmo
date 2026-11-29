@@ -134,7 +134,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Proposition : #862, réponse datée propre à chaque vendeur, sans signature ni modification du statut global. Texte juridique de travail provisoire. Suite locale 7976 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées.
 
 ### DS073a · Accueil et liste en anglais
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #863 fusionnée par 9b331597 ; Vérifier et Codex propres sur 0faf4c62. Accueil et liste des biens en anglais intégrés. Les titres français restent signalés, droits et publication identiques. Huit captures inventées, reflow et Axe contrôlés. Fiches de biens, pages agent, traductions relues et devises restent des lots distincts.
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
 - Proposition : #863. Suite locale 7960 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées. Les annonces françaises sont identifiées comme telles.
 
