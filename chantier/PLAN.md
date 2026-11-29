@@ -124,7 +124,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Preuve : #857 fusionnée par 032019d4 ; Vérifier 141410572544 et reçu Codex propres sur c2c9bc3f. Suite locale 660 fichiers, 7956 tests et 4 sauts existants, check et garde-fous verts. Aucune photographie réelle importée.
 
 ### DS082a · Présentation privée de la vente
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #860 fusionnée par 8647031f ; Vérifier et Codex propres sur e8847096. Présentation privée de la vente intégrée : bien, photo, adresse, agent immobilier, faits et prochaine étape. Le relevé signé garde ses libellés français et son intégrité. Droits et captures inventées vérifiés ; les photos réelles et MEDIA restent H25/H45, aucune donnée réelle dans le dépôt.
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
 - Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé dans e8847096 : 7958 tests, 4 sauts existants, check et garde-fous verts. Nouvelle relecture et Vérifier attendus avant fusion.
 
