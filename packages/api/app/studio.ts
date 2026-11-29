@@ -63,6 +63,7 @@ const REFUSALS = {
   fiche_refusee: 'La fiche n’a pas reçu le fichier : réessayez.',
   depot_ferme: 'Le rangement des fichiers n’est pas encore ouvert.',
   original_absent: 'L’original n’est pas rangé : réessayez.',
+  photo_non_assainie: 'Cette photo ne peut pas être diffusée sous cette forme. Une version sans métadonnées est nécessaire.',
   empreinte_incoherente: 'Les empreintes ne correspondent pas aux corrections : préparez de nouveau la photo.',
   video_inconnue: 'Cette vidéo n’est pas dans la fiche du bien.',
   duree_invalide: 'La durée ne correspond pas au modèle.',

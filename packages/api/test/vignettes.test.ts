@@ -3,9 +3,18 @@ import { runInNewContext } from 'node:vm';
 import { createRequire } from 'node:module';
 import { coverPhoto, THUMBNAIL_MAX_BYTES, thumbnailKey, thumbnailJpeg } from '../src/vignettes.ts';
 import { LOCAL_THUMBNAIL_JS } from '../app/vignette.ts';
+import { publicPhotoFixture, jpegWithPrivateBlock } from '../../core/test/photos-publiques-jeu.ts';
 
-// Octets inventés : en-tête JPEG, dimensions et fin, aucun cliché réel.
-const jpeg = (width = 320, height = 240) => Uint8Array.from([255, 216, 255, 192, 0, 11, 8, height >> 8, height & 255, width >> 8, width & 255, 1, 1, 17, 0, 255, 217]);
+// Dessin inventé ; dimensions de l'en-tête modifiées seulement pour les essais de limites, sans décodage serveur.
+const jpeg = (width = 320, height = 240) => {
+  const bytes = publicPhotoFixture();
+  for (let i = 2; i < bytes.length;) {
+    const marker = bytes[i + 1]!, length = (bytes[i + 2]! << 8) | bytes[i + 3]!;
+    if (marker === 192) { bytes[i + 5] = height >> 8; bytes[i + 6] = height & 255; bytes[i + 7] = width >> 8; bytes[i + 8] = width & 255; break; }
+    i += 2 + length;
+  }
+  return bytes;
+};
 const ref = 'biens/b1/00000001-0000-4000-8000-000000000000.jpg';
 const media = (r = ref, overlay: unknown = null) => ({ kind: 'photo', ref: r, overlay });
 
@@ -28,9 +37,9 @@ it('[R130, R201] DS019a · un dérivé JPEG borné, sans métadonnées privées 
   expect(thumbnailJpeg(jpeg().subarray(0, 12))).toBe(false);
   const exif = Uint8Array.from([255, 216, 255, 225, 0, 4, 1, 2, ...jpeg().subarray(2)]);
   expect(thumbnailJpeg(exif)).toBe(false);
-  const afterScan = Uint8Array.from([...jpeg().subarray(0, -2), 255, 218, 0, 2, 5, 255, 225, 0, 4, 1, 2, 255, 217]);
+  const afterScan = jpegWithPrivateBlock(225, true);
   expect(thumbnailJpeg(afterScan)).toBe(false);
-  expect(thumbnailJpeg(Uint8Array.from([...jpeg().subarray(0, -2), 255, 218, 0, 2, 5, 255, 0, 7, 255, 217]))).toBe(true);
+  expect(thumbnailJpeg(Uint8Array.from([...jpeg().subarray(0, -2), 255, 0, 7, 255, 217]))).toBe(true);
 });
 
 it('[R130, R201] DS019a · une image détaillée est réduite sur l’appareil jusqu’au budget, son fichier source reste intact', async () => {

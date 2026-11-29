@@ -205,7 +205,7 @@ export async function readCapped(request: Request, max: number): Promise<Uint8Ar
 }
 
 /** Le statut d'un refus de dépôt : trop lourd, type refusé et stockage en panne ont le leur. */
-const DEPOSIT_STATUS: Record<string, number> = { trop_lourd: 413, type_refuse: 415, stockage_indisponible: 503 };
+const DEPOSIT_STATUS: Record<string, number> = { trop_lourd: 413, type_refuse: 415, photo_non_assainie: 415, stockage_indisponible: 503 };
 
 /**
  * Le dépôt d'un fichier fini (X12) : le corps est le fichier, tel quel ; son type dans `content-type`, son empreinte
