@@ -130,7 +130,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé dans e8847096 : 7958 tests, 4 sauts existants, check et garde-fous verts. Nouvelle relecture et Vérifier attendus avant fusion.
 
 ### DS082b · Réponse personnelle du vendeur à une offre
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #862 fusionnée par 0912b6f1 ; Vérifier et Codex propres sur e5b61a3f. Chaque vendeur peut ranger son accord ou son refus personnel à une offre. Réponse datée et conservée, choix de même poids visuel, contrôles de session et de droits côté serveur. Aucun envoi, aucune signature et aucun statut collectif modifié ; textes juridiques de travail provisoires.
 - Qui : Codex · Relecture : forte · Dépend de : DS082a
 - Proposition : #862, réponse datée propre à chaque vendeur, sans signature ni modification du statut global. Texte juridique de travail provisoire. Suite locale 7976 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées.
 
