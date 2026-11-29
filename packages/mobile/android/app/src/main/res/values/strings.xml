@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AIMMO</string>
+    <string name="title_activity_main">AIMMO</string>
+    <string name="package_name">fr.aimmo.agent</string>
+    <string name="custom_url_scheme">fr.aimmo.agent</string>
+</resources>

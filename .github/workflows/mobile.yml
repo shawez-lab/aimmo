@@ -1,0 +1,125 @@
+name: Applications natives
+
+on:
+  pull_request:
+    paths:
+      - 'packages/mobile/**'
+      - 'packages/api/test/mobile-shell.test.ts'
+      - '.github/workflows/mobile.yml'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android non signé
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Construction Android sans signature
+        run: |
+          npm run build:android --workspace @aimmo/mobile
+          cd packages/mobile/android
+          sh gradlew --no-daemon :app:assembleDebugAndroidTest
+      - name: Image système Android pour la vérification
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/aimmo-avd
+          ANDROID_USER_HOME: ${{ runner.temp }}/aimmo-android-user
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name aimmo-verification --package 'system-images;android-35;google_apis;x86_64' --device pixel_7 --path "$ANDROID_AVD_HOME/aimmo-verification.avd"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list avd
+          test -f "$ANDROID_AVD_HOME/aimmo-verification.ini"
+          test "$("$ANDROID_HOME/emulator/emulator" -list-avds)" = 'aimmo-verification'
+      - name: Lancement et transport dans la vraie WebView Android
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/aimmo-avd
+          ANDROID_USER_HOME: ${{ runner.temp }}/aimmo-android-user
+        run: |
+          sudo chmod a+rw /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd aimmo-verification -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/aimmo-emulator.log" 2>&1 &
+          if ! timeout 120 "$ANDROID_HOME/platform-tools/adb" wait-for-device; then
+            cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1
+          fi
+          booted=0
+          for attempt in $(seq 1 60); do
+            if [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then booted=1; break; fi
+            sleep 2
+          done
+          if [ "$booted" != "1" ]; then cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1; fi
+          cd packages/mobile/android
+          sh gradlew --no-daemon :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aimmo-android-emulateur
+          path: ${{ runner.temp }}/aimmo-emulator.log
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aimmo-android-non-signe
+          path: packages/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aimmo-android-resultats
+          path: |
+            packages/mobile/android/app/build/reports/androidTests/
+            packages/mobile/android/app/build/outputs/androidTest-results/
+          retention-days: 7
+
+  ios:
+    name: iPhone simulateur non signé
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Xcode compatible avec Capacitor 8
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+      - run: npm ci
+      - name: Construction iPhone sans signature
+        run: npm run build:ios --workspace @aimmo/mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aimmo-iphone-simulateur
+          path: packages/mobile/build/ios/Build/Products/Release-iphonesimulator/App.app
+          retention-days: 7
+
+  shell:
+    name: Coquille embarquée hors réseau
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Navigateur de vérification
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Types, paquet embarqué et ouverture
+        run: |
+          npm run check
+          npm run build:web --workspace @aimmo/mobile
+          npm test -- packages/api/test/mobile-shell.test.ts
