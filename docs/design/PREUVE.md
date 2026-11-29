@@ -1,0 +1,148 @@
+# Preuve de la refonte du design d'AIMMO (DS00, étape 6)
+
+Rejeu du 29 novembre 2026, sur `main` au commit `b44202bd`. Tout est rejouable : `node scripts/captures.mjs <dossier>` pour les captures des 118 vues, et les 27 états de l'application mesurés un à un (hauteur, boutons pleins, cibles tactiles, focus, reflow à 320 px, texte à 200 %, axe-core WCAG 2.2 AA). Données inventées, base en mémoire, aucun appel au dehors.
+
+## 1. Ce que les mesures disent
+
+| Écran de l'agent | Hauteur à l'audit | Hauteur maintenant | Boutons pleins avant | Maintenant |
+| --- | --- | --- | --- | --- |
+| Journée (portefeuille vide) | 5,7 écrans | 1,2 | n. d. | 0 |
+| Journée (portefeuille chargé) | 288 écrans | 2,7 | n. d. | 5 |
+| Fiche d'un client | 5,2 | 1,6 | 9 | 1 |
+| Mandat | 2,2 | 1,3 | 4 | 0 |
+| Gagner des mandats | 3,1 | 1,4 | 8 | 1 |
+| Vente (mise en vente) | 3,6 | 2,9 | 5 | 0 |
+| Fiche du bien (42 champs) | 7,5 | 4,6 | n. d. | 1 |
+| Réseau (direction) | 12 | 1,4 | n. d. | 0 |
+| Conformité | 6,3 | 1,8 | 7 | 1 |
+
+- axe-core : aucune violation sur les 27 états, clair et sombre.
+- 320 px : aucun débordement. 200 % de texte : aucun débordement (la barre d'onglets en débordait, corrigé par #851).
+- Poids : la coquille tient dans son budget (49 152 octets compressés), le script du mandat dans le sien (14 336).
+- Sur les 118 vues photographiées, 3 débordent à 390 px : le bon de visite, la fiche imprimable et les lettres de quartier. Ce sont des documents faits pour le papier ; ils ne sont pas corrigés ici et restent à regarder.
+- Reste mal servi : la liste des clients et celle des biens font 3,9 écrans (recherche et pagination au-delà de 20 lignes à reprendre), la fiche du bien 4,6.
+
+## 2. Les 89 points de l'audit, un par un
+
+« Corrigé » : la correction est fusionnée, avec son essai et sa capture ou sa mesure. « Corrigé en partie » : ce qui est fait est prouvé, le reste est écrit dans la colonne de droite. « Reporté » : rien de livré, la raison est dite.
+
+| Point | Titre | Verdict | Preuve | Reste ou raison |
+| --- | --- | --- | --- | --- |
+| DS000 | Choisir la direction de design | corrigé | — | — |
+| DS001 | L'accueil est une pile de 23 cartes égales | corrigé | PR #816 ; capture DS001-journee.jpg | — |
+| DS002 | L'accueil n'a pas de limite | corrigé | PR #816 | — |
+| DS003 | Aucune liste ni recherche de clients | corrigé en partie, reste reporté | PR #824 ; capture DS003-clients.jpg | Restent : chercher par téléphone et par bien, filtrer par projet et par étape. |
+| DS004 | Aucune liste de biens | corrigé en partie, reste reporté | PR #827 ; capture DS004-biens.jpg | Restent : la photo, l'adresse et le prix sur chaque ligne, les biens vendus, et au-delà de 200 biens. |
+| DS005 | Aucune navigation permanente | corrigé | PR #812, #851 ; capture DS005-onglets.jpg | — |
+| DS006 | « Se déconnecter » occupe la meilleure place | corrigé | PR #812 | — |
+| DS007 | Aucun écran n'a d'adresse | corrigé en partie, reste reporté | PR #847 ; capture DS007-adresse-par-ecran.jpg | Restent la direction et la conformité. |
+| DS008 | « Le réseau » empile 35 blocs | corrigé | PR #829 ; capture DS008-reseau.jpg | — |
+| DS009 | « Conformité » empile 13 blocs | corrigé | PR #830 ; capture DS009-conformite.jpg | — |
+| DS010 | La fiche d'un client fait cinq écrans, sans synthèse | corrigé en partie, reste reporté | PR #826 ; capture DS010-fiche.jpg | Restent : le rôle et le bien lié dits en tête (la lecture de la fiche ne les donne pas). |
+| DS011 | Les outils secondaires pèsent autant que le cœur du métier | corrigé | PR #812 ; capture DS011-outils.jpg | — |
+| DS012 | Des cartes vides, réduites à un bouton | reporté | — | un bloc vide tient déjà sur une ligne (DS060) ; la carte réduite à un bouton reste sur quelques écrans de l'agent, à reprendre avec les composants (DS042) |
+| DS013 | Un bien n'a pas d'écran à lui | corrigé en partie, reste reporté | PR #822 ; capture DS013-un-bien.jpg | Restent : le fil d'avancement et les étapes en onglets (voir la Suite de DS013 dans `docs/design/AUDIT. |
+| DS014 | « Gagner des mandats » déplie sept outils l'un sous l'autre | corrigé en partie, reste reporté | PR #823 ; capture DS014-gagner.jpg | Reste : ouvrir chaque outil sur son propre écran, avec son « Retour » (voir la Suite de DS014 dans `docs/design/AUDIT. |
+| DS015 | La marque n'a pas de voix typographique tenue | corrigé | — | — |
+| DS016 | Pas de logotype | reporté | — | le logotype est le choix de Shawez, aucun fichier de marque dans le dépôt ; inventer un logo n'a pas de sens |
+| DS017 | En sombre, le bordeaux devient rose | corrigé | — | — |
+| DS018 | La frise rayée se lit comme un ruban de chantier | corrigé | — | — |
+| DS019 | Aucune image dans toute l'application | reporté | — | les photos publiques sont les siennes et haut de gamme ; le jeu de test n'en a aucune, une photo inventée serait fausse |
+| DS020 | Le losange est partout, donc nulle part | corrigé | — | — |
+| DS021 | Rien ne dit le haut de gamme | reporté | — | dépend de DS016 et DS019 (logotype, photos) ; la voix typographique et la palette sont posées (DS015), le reste attend sa marque |
+| DS022 | Trop de boutons pleins : aucune action ne domine | corrigé en partie, reste reporté | PR #826, #828, #835 ; capture DS022-attirer.jpg | Restent : le détail des offres, deux mandats préparés en même temps (chacun garde son contrôle plein), les formulaires des blocs ouverts au geste (coffre, réclamations, dates connues), et l'écran de visite (l'alerte de sécurité et deux moments gardent leur bouton plein). |
+| DS023 | Le bien s'appelle « B-E6B8BB51 » | corrigé en partie, reste reporté | PR #837 ; capture DS023-titres-des-outils.jpg | Restent la rue, et « l'étape est l'onglet ». |
+| DS024 | Toutes les cartes ont le même poids | reporté | — | retouche de hiérarchie visuelle des cartes ; l'effet visé (un seul bouton plein) est déjà mesuré, le poids des cartes attend une seconde passe visuelle |
+| DS025 | Les états s'écrivent en phrases | reporté | — | états en phrases : changer ces mots change le texte client, chaque mot veut son essai ; à prendre écran par écran |
+| DS026 | Les chiffres qui comptent sont en petit gris | reporté | — | chiffres en grand : retouche de style des chiffres, sans effet sur le comportement ; seconde passe visuelle |
+| DS027 | Trop de texte secondaire en gris | reporté | — | gris secondaire : contraste déjà vérifié par axe-core (0 violation) ; le reste est du réglage de teinte, seconde passe |
+| DS028 | Une graisse de 650 qui n'existe pas partout | corrigé | — | — |
+| DS029 | Une seule échelle pour le téléphone et l'ordinateur | reporté | — | échelle téléphone/ordinateur : touche tous les écrans à la fois, trop large pour une petite proposition ; avec DS033 |
+| DS030 | L'action et le danger sont deux rouges voisins | corrigé | — | — |
+| DS031 | Le moutarde a quatre sens | reporté | — | le moutarde a quatre sens : demande de choisir un sens par usage, décision de marque ; avec DS021 |
+| DS032 | Pas de teinte pour « information » ni « attention » | reporté | — | teintes d'information et d'attention : décision de palette liée à DS031 |
+| DS033 | Sur ordinateur, une colonne de 608 px | reporté | — | mise en page large (liste à gauche, détail à droite) : refonte de la coquille pour ordinateur ; l'agent travaille d'abord sur téléphone, à planifier à part |
+| DS034 | Les boutons en ligne se décalent en passant à la ligne | reporté | — | retouche de présentation des boutons en ligne ; aucun effet mesurable sur les parcours, seconde passe |
+| DS035 | Un bouton collé à la phrase | reporté | — | retouche de présentation (espace entre phrase et bouton) ; seconde passe |
+| DS036 | Un seul rythme vertical | reporté | — | rythme vertical unique : touche tous les écrans, avec DS029 |
+| DS037 | « Retour » a trois formes | corrigé en partie, reste reporté | PR #822 | Restent : le poser dans l'en-tête, et nommer l'écran d'où l'on vient. |
+| DS038 | Les formulaires sont toujours ouverts | corrigé en partie, reste reporté | PR #836 ; capture DS038-volets.jpg | Restent : les formulaires encore ouverts de « Louer », des commerces et de la preuve à Dijon, et la feuille elle-même. |
+| DS039 | La fiche du bien : 42 champs d'un seul tenant | corrigé en partie, reste reporté | PR #844 ; capture DS039-fiche-du-bien.jpg | Reste l'enregistrement partie par partie. |
+| DS040 | La preuve de chaque phrase est toujours dépliée | corrigé | PR #838 ; capture DS040-annonce-d-un-trait.jpg | — |
+| DS041 | Une liste ne se touche que par son bouton | corrigé en partie, reste reporté | PR #822 | Restent : les contacts chauds et les rendez-vous, dont la ligne porte encore un bouton. |
+| DS042 | Pas de composant de niveau produit | reporté | — | composants de niveau produit : chantier de fond qui ne se prouve pas écran par écran ; les volets, rangées et fils faits en tiennent lieu |
+| DS043 | Le même composant pour naviguer et pour filtrer | reporté | — | séparer navigation et filtre : à faire avec les composants (DS042) |
+| DS044 | Des listes déroulantes pour deux ou trois choix | reporté | — | listes déroulantes pour deux ou trois choix : remplacement par des boutons à choix, à reprendre avec DS042 |
+| DS045 | Aucune icône | reporté | — | icônes : dépend du choix d'un jeu et du poids (budget de la coquille 49 152 octets, 39 100 utilisés) |
+| DS046 | Le chargement est un mot | reporté | — | chargement : squelette à la place du mot ; à reprendre avec DS042 |
+| DS047 | Rien ne relie une liste à son détail | reporté | — | lien d'une liste à son détail : couvert pour les biens (DS013, DS041), reste pour les autres listes |
+| DS048 | Un geste réussi ne se voit qu'en petit texte | reporté | — | geste réussi visible : confirmation plus visible qu'un petit texte ; à reprendre avec DS042 |
+| DS049 | La signature du mandat n'a pas de fil | corrigé en partie, reste reporté | PR #834 ; capture DS049-fil-du-mandat.jpg | Restent le dossier de vente et l'offre. |
+| DS050 | La fiche n'ouvre pas sur le geste du jour | corrigé en partie, reste reporté | PR #826 | Restent : écrire un message ou un mail depuis la fiche (un lien `sms:` ou `mailto:` passerait à côté du contrôle central des envois : c'est au cahier de le dire). |
+| DS051 | Dix requêtes pour ouvrir l'accueil | reporté | — | requêtes à l'ouverture : travail côté serveur, sans symptôme sur l'écran (1,2 écran, aucune violation) ; à mesurer sur une vraie base |
+| DS052 | La mention de l'assistant dit « de Alex » et « réponse immédiate » hors de propos | corrigé | — | — |
+| DS053 | Une référence interne dans un mot de remerciement | reporté | PR #841 | reporté : ôter la référence rendait identiques deux demandes d'avis au même client (règles R05, R64) ; Codex l'a vu, proposition #841 retirée |
+| DS054 | Des libellés de bouton qui ne disent rien seuls | corrigé | PR #824 | — |
+| DS055 | Une écriture de tableur | corrigé | PR #816 | — |
+| DS056 | Des dates au format des machines dans un document remis au vendeur | corrigé | capture DS056-dossier-de-presentation.jpg | — |
+| DS057 | L'identifiant d'un agent dans un libellé | corrigé | capture DS057-grille-des-commissions.jpg | — |
+| DS058 | L'erreur s'écrit loin du champ | corrigé en partie, reste reporté | PR #849 ; capture DS058-refus-sous-le-champ.jpg | Restent les autres formulaires. |
+| DS059 | Le bouton d'envoi est au bout du formulaire | corrigé en partie, reste reporté | PR #849, #850 ; capture DS059-envoi-a-portee.jpg | reste décrit au PLAN |
+| DS060 | Un état vide prend la place d'un état plein | corrigé en partie, reste reporté | PR #832 ; capture DS060-blocs-vides.jpg | Restent : les blocs vides qui ne sont pas des listes, et « un seul message quand tout est vide ». |
+| DS061 | Une panne ressemble à une information | corrigé en partie, reste reporté | PR #821 ; capture DS061-panne.jpg | Restent les écrans des modules (Studio, partenaires, finances…), qui écrivent encore leur phrase eux-mêmes. |
+| DS062 | L'écran de connexion est nu | corrigé | PR #821 | — |
+| DS063 | Le titre de la page ne change jamais | corrigé en partie, reste reporté | PR #821 | Reste le niveau des titres : le seul `h1` est la marque, chaque écran garde un `h2` ; les changer touche tous les modules à la fois. |
+| DS064 | Le focus se perd à chaque changement d'écran | corrigé | — | — |
+| DS065 | Une cible de 40 px dans l'en-tête | corrigé | PR #812 | — |
+| DS066 | Pas de lien d'évitement ni de repère de navigation | corrigé | PR #812 | — |
+| DS067 | Les documents imprimés n'ont ni repère principal ni titre de niveau 1 | corrigé | — | — |
+| DS068 | Les budgets de poids sont pleins | corrigé en partie, reste reporté | PR #831, #839 | Restent : les scripts de page près de leur plafond (mandat 13 873 pour 14 336), et les composants communs à sortir. |
+| DS069 | Chaque agent télécharge l'écran de la direction | corrigé | PR #811 | — |
+| DS070 | Les gestes sont hors de portée du pouce | reporté | — | gestes au pouce : fait pour l'envoi de la fiche du bien (DS059) et l'offre reçue ; le reste des écrans à reprendre |
+| DS071 | L'accueil du site est une liste de liens | corrigé | PR #814, #833 ; capture DS071-accueil-du-site.jpg | — |
+| DS072 | La page d'un bien ne vend pas le bien | corrigé | PR #813 ; capture DS072-page-du-bien.jpg | — |
+| DS073 | Aucune page en anglais | reporté | — | pages en anglais : chaque texte client doit être écrit et testé (vocabulaire imposé) ; c'est une tâche entière |
+| DS074 | « Rejoindre AIMMO » demande d'agir par un lien souligné | corrigé | PR #817 ; capture DS074-candidature.jpg | — |
+| DS075 | Les listes d'agents et de communes n'ont ni recherche ni index | corrigé | PR #818 ; capture DS075-listes.jpg | — |
+| DS076 | Le jargon de la preuve passe avant le contenu | corrigé | — | — |
+| DS077 | Des liens trop petits pour le doigt | corrigé | — | — |
+| DS078 | L'espace du vendeur montre des valeurs internes | corrigé | capture DS078-espace-du-vendeur.jpg | — |
+| DS079 | La source de chaque chiffre coupe la phrase | corrigé | PR #815 ; capture DS079-espace-du-vendeur.jpg | — |
+| DS080 | Le vendeur voit « REF-V1 · Dijon », pas sa maison | corrigé en partie, reste reporté | PR #815 | Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée. |
+| DS081 | Le seul bouton plein est « Me déconnecter » | corrigé | PR #815 | — |
+| DS082 | Ni avancement, ni prochaine étape, ni agent | corrigé en partie, reste reporté | PR #815 | Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace. |
+| DS083 | La fiche imprimable rejette la description sur une page presque vide | corrigé | PR #820 ; capture DS083-fiche-imprimable.jpg | — |
+| DS084 | L'avis de valeur ne porte pas la marque | corrigé | PR #819 ; capture DS084-avis-de-valeur.jpg | — |
+| DS085 | Les mails sont du texte brut, sans signature | reporté | — | mails en HTML : aucun canal de mail branché, un message n'a qu'un corps en texte (regardé le 2026-11-27) |
+| DS086 | Les captures de référence datent d'un mois et couvrent cinq écrans | corrigé | PR #825 | — |
+| DS087 | Le contrôle ne compte pas les boutons pleins ni la hauteur des écrans | corrigé | — | — |
+| DS087b | La hauteur des écrans mesurée sur le portefeuille chargé | corrigé en partie, reste reporté | — | reste décrit au PLAN |
+
+Les captures avant et après sont dans `docs/design/captures/avant-apres/`.
+
+## 3. Six surfaces face aux concurrents
+
+Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis le poste de travail : la comparaison est faite sur ce qu'ils publient (pages, avis, comparatifs), sources en fin de document. Aucune capture de concurrent.
+
+| Surface | AIMMO maintenant | Concurrent | Ce qu'on sait de lui | Verdict |
+| --- | --- | --- | --- | --- |
+| Journée de l'agent | 1,2 écran : ce qui presse, les rendez-vous, les biens en cours ; trois onglets | Hektor | Les comparatifs jugent son interface vieillissante ; il propose le rapprochement et un assistant vocal | Mieux lisible d'après les comparatifs ; moins de fonctions |
+| Fiche d'un client | une phrase, le geste du jour (« Appeler »), quatre parties dont une seule ouverte | Hektor | Rapprochement des clients et des biens | Plus lisible ; le rapprochement n'y est pas |
+| Mandat | fil Préparer, Contrôler, Signer, Inscrit ; état du mandat de vente et de location | Modelo | Registre électronique alimenté depuis les mandats, signature électronique | Même promesse ; AIMMO dit où en est le mandat sur un fil |
+| Fiche du bien | six parties repliées avec leur compte, une seule action d'enregistrement collée en haut | Hektor | Aucun détail publié sur sa fiche bien | Pas de comparaison possible ; la fiche d'AIMMO se remplit au pouce |
+| Espace du vendeur | titre « Votre bien à Dijon », offres datées | Sextant | Six onglets (résumé, vendeur, documents, visites, offres, contacts), le vendeur accepte ou refuse une offre lui-même | En retard : ni avancement, ni prochaine étape, ni agent (DS080, DS082 reportés en partie) |
+| Site public (accueil et bien) | promesse, recherche, derniers biens en cartes avec photo | Barnes, iad | Barnes sert six langues et un prestige visuel fort ; iad ouvre sur son estimation | En retard : pas d'anglais (DS073), pas de photos propres (DS019) |
+
+En un mot : sur l'outil de l'agent, la refonte passe devant ce que les comparatifs disent de Hektor pour la lisibilité ; sur l'espace du vendeur et sur le site public, AIMMO reste derrière Sextant et Barnes.
+
+## 4. Vérification par un second agent
+
+(à remplir)
+
+## Sources
+
+- Hektor : [comparatif Hackceleration](https://www.hackceleration.com/fr/labs/meilleur/crm-immobilier), [fiche La Fabrique du Net](https://www.lafabriquedunet.fr/logiciel/hektor).
+- Sextant, espace vendeur : [MySweetImmo, février 2020](https://www.mysweetimmo.com/2020/02/18/).
+- iad : [page d'estimation](https://www.iadfrance.fr/en/estimate/housevilla), [avis clients](https://www.iadfrance.fr/en/avis).
+- Barnes : [questions fréquentes](https://www.barnes-international.com/en/about-barnes/frequently-asked-questions.html).
+- Modelo : registre électronique et signature, lu dans les comparatifs d'agence cités par `docs/design/AUDIT.md`.
