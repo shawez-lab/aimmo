@@ -1,0 +1,176 @@
+{
+  "format": "aimmo-ui-capture-review/1",
+  "invented": true,
+  "sourceBefore": "e424c61ad8fc596da72dbc8bb57e11628b9fde20",
+  "sourceAfter": "a235d5971a5402be10d727da90466f583955640c",
+  "browser": "159.0.8154.6",
+  "viewportHeight": 844,
+  "externalOrigins": [],
+  "pageErrors": [],
+  "fixtureMethods": "GET et HEAD seulement, autres demandes refusées sans envoi réel",
+  "captureScriptSha256": "151fedb40688ff04bdc4a1151b9378936d66d4e3cc977b741c4dabb3872b6b35",
+  "exportScriptSha256": "1746b0dd375c210a6b57b7cb41f43fba9791b27672c7362661ecfc5f3e298c20",
+  "diagnosticScriptSha256": "22097d9fa39631e72c0752dd40f9678dc95f39a0ac5c27048357f28289a9a78f",
+  "scenesInspected": [
+    "menu 390 clair et sombre avant et après",
+    "menu 320 et texte 200 pour cent clair et sombre avant et après",
+    "éditeur entier 390 et 320 avec texte 200 pour cent clair et sombre",
+    "champs et validation réellement défilés en 390 clair et sombre"
+  ],
+  "screenshots": [
+    {
+      "file": "avant-menu-light-390.png",
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "70f411d2ed70df390e7ac07ff52d0b07ecd202369558be5272fd5c3d36ac63d5",
+      "widthPx": 390,
+      "heightPx": 844
+    },
+    {
+      "file": "avant-menu-light-320-200.png",
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "label": "320-200",
+      "fullPage": false,
+      "sha256": "4ad0862a224c6273754b32820671357d9b751782f25490a6b37017f60a299b60",
+      "widthPx": 320,
+      "heightPx": 844
+    },
+    {
+      "file": "avant-menu-dark-390.png",
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "c50d0e43a35c2d4b6be610d8e063c8d436e27e9df093e754c4e9a66d8d7cde9a",
+      "widthPx": 390,
+      "heightPx": 844
+    },
+    {
+      "file": "avant-menu-dark-320-200.png",
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "label": "320-200",
+      "fullPage": false,
+      "sha256": "b09ed78c8b29a1891fef85c1a370e0ba6428564ff6f4b8befcaa29025a4b2476",
+      "widthPx": 320,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-menu-light-390.png",
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "0664a751e045792b9ec4c535effeee04c94ea69592463d31ca5e4c849bbf9ad3",
+      "widthPx": 390,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-menu-light-320-200.png",
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "label": "320-200",
+      "fullPage": false,
+      "sha256": "4ad0862a224c6273754b32820671357d9b751782f25490a6b37017f60a299b60",
+      "widthPx": 320,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-relecture-light-390.png",
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "2cffb65766981a6163d78a4429425846c62ffa7f1c313d37b31d7f098c43fbdd",
+      "widthPx": 390,
+      "heightPx": 1405
+    },
+    {
+      "file": "apres-relecture-light-320-200.png",
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "d231a0f290791639d033bd5e1817256ae3f596e0e31e942b802b81584f7483a5",
+      "widthPx": 320,
+      "heightPx": 3170
+    },
+    {
+      "file": "apres-choix-light-390.png",
+      "state": "apres",
+      "theme": "light",
+      "view": "choix",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "69b35f7818155ca2a4f12c88f12bb0fbf08a654af380e16ab3d742421fb6a6fd",
+      "widthPx": 390,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-menu-dark-390.png",
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "6369744fcbbf830030d41fd529b835428f64295f7c08bf4b2136d2fef79e9f9a",
+      "widthPx": 390,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-menu-dark-320-200.png",
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "label": "320-200",
+      "fullPage": false,
+      "sha256": "b09ed78c8b29a1891fef85c1a370e0ba6428564ff6f4b8befcaa29025a4b2476",
+      "widthPx": 320,
+      "heightPx": 844
+    },
+    {
+      "file": "apres-relecture-dark-390.png",
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "87d6efb7219654e8425da79dc52a7f6cc25deb1c577023cd44958b12ef14e6fe",
+      "widthPx": 390,
+      "heightPx": 1405
+    },
+    {
+      "file": "apres-relecture-dark-320-200.png",
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "b021c27e17de52daec01aede7431200ced82d3d596d17b641e382fe690c3000d",
+      "widthPx": 320,
+      "heightPx": 3170
+    },
+    {
+      "file": "apres-choix-dark-390.png",
+      "state": "apres",
+      "theme": "dark",
+      "view": "choix",
+      "label": "390",
+      "fullPage": false,
+      "sha256": "6adbbf717ed3333a757978dc00e1cf39fdc530108a86e81adfddfcdd087f079f",
+      "widthPx": 390,
+      "heightPx": 844
+    }
+  ]
+}

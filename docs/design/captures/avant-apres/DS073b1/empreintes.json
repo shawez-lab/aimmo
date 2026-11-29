@@ -1,0 +1,26 @@
+{
+  "algorithm": "SHA-256",
+  "files": {
+    "PREUVE.md": "1ec3181a11e1bef94a8d8f03dcfddadbabaf4201d44e396c6a8c0bce661c1703",
+    "apres-choix-dark-390.png": "6adbbf717ed3333a757978dc00e1cf39fdc530108a86e81adfddfcdd087f079f",
+    "apres-choix-light-390.png": "69b35f7818155ca2a4f12c88f12bb0fbf08a654af380e16ab3d742421fb6a6fd",
+    "apres-menu-dark-320-200.png": "b09ed78c8b29a1891fef85c1a370e0ba6428564ff6f4b8befcaa29025a4b2476",
+    "apres-menu-dark-390.png": "6369744fcbbf830030d41fd529b835428f64295f7c08bf4b2136d2fef79e9f9a",
+    "apres-menu-light-320-200.png": "4ad0862a224c6273754b32820671357d9b751782f25490a6b37017f60a299b60",
+    "apres-menu-light-390.png": "0664a751e045792b9ec4c535effeee04c94ea69592463d31ca5e4c849bbf9ad3",
+    "apres-relecture-dark-320-200.png": "b021c27e17de52daec01aede7431200ced82d3d596d17b641e382fe690c3000d",
+    "apres-relecture-dark-390.png": "87d6efb7219654e8425da79dc52a7f6cc25deb1c577023cd44958b12ef14e6fe",
+    "apres-relecture-light-320-200.png": "d231a0f290791639d033bd5e1817256ae3f596e0e31e942b802b81584f7483a5",
+    "apres-relecture-light-390.png": "2cffb65766981a6163d78a4429425846c62ffa7f1c313d37b31d7f098c43fbdd",
+    "avant-menu-dark-320-200.png": "b09ed78c8b29a1891fef85c1a370e0ba6428564ff6f4b8befcaa29025a4b2476",
+    "avant-menu-dark-390.png": "c50d0e43a35c2d4b6be610d8e063c8d436e27e9df093e754c4e9a66d8d7cde9a",
+    "avant-menu-light-320-200.png": "4ad0862a224c6273754b32820671357d9b751782f25490a6b37017f60a299b60",
+    "avant-menu-light-390.png": "70f411d2ed70df390e7ac07ff52d0b07ecd202369558be5272fd5c3d36ac63d5",
+    "axe.json": "d75a6b0d7f50511b97eec2cfa97615b0aba39718a7543f5469e47d6d20e86f00",
+    "controle.json": "d8c367a010086becab93ab0f10b24ce35d5dcaf44bc822582f7bffbee3e9a099",
+    "diagnostic-reflow.json": "334e24515072fd0cb38ce65047dca711c8476598faa6b65bd478831bb7727e16",
+    "fixtures.json": "c50c92dbe07d607977a6b6f9c91defe18060908db228c2a9ea1c1dceb3ff6108",
+    "mesures.json": "662f16bc209181832706c9a6db31e4f0ed2d04c2e93d562bc802e7a69979287a",
+    "sources.json": "1f441bd1ee6688dc1ec17d596ccd7a6c44bdc5d124646872c89061f7dedd834c"
+  }
+}

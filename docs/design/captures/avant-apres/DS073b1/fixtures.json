@@ -1,0 +1,39 @@
+{
+  "invented": true,
+  "listing": {
+    "id": "bien-invente",
+    "reference": "REF-1",
+    "city": "Villebrune",
+    "state": "en_vente",
+    "kind": "home",
+    "rooms": 3,
+    "dwelling": "apartment",
+    "photo": null
+  },
+  "screen": {
+    "source": {
+      "id": "d-invente",
+      "title": "Appartement de 62 m²",
+      "body": "Appartement lumineux de 62 m². Le séjour donne sur un jardin arboré."
+    },
+    "translation": {
+      "id": "tr-inventee",
+      "draftId": "d-invente",
+      "title": "Apartment of 62 m²",
+      "body": "A bright apartment of 62 m². The living room looks onto a leafy garden.",
+      "validated": null
+    },
+    "languages": [
+      "en"
+    ],
+    "languageSeq": 1,
+    "canWrite": true,
+    "canValidate": true,
+    "publication": {
+      "version": 1,
+      "priceEur": 240000,
+      "mentions": "Honoraires à la charge du vendeur.",
+      "currentEnglish": false
+    }
+  }
+}
