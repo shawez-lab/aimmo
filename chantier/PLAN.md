@@ -20,6 +20,12 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 - Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
 - Suivi : la régression est reproduite sur main avant le logo. Proposition dépendante de DSQA01, à fusionner seulement après elle et après relecture du dernier commit.
 
+### QA03 · Éprouver le chiffrement hors ligne sans faux positif
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte · Dépend de : DSQA01
+- Résultat : #858 fusionnée, 47ff7029 ; dernier commit 4585b29a relu par Codex sans remarque et Vérifier vert. Suite locale 659 fichiers, 7942 tests réussis, 4 sauts existants ; check et garde-fous verts.
+- Preuve : identifiant inventé contenant 0612 reproduit le faux refus ; schéma fermé de l’enveloppe, PBKDF2 et AES-GCM réels, mauvais code refusé, bon code déchiffré et mutations de données en clair refusées. Aucun code métier ni règle de chiffrement changé.
+
 ### DS00 · Publier les preuves de la passe de design
 - Statut : fait (2026-11-29)
 - Qui : Claude, voie 3 puis relais Codex · Relecture : forte · Dépend de : DS000
@@ -45,8 +51,16 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
 - Attend : H80 pour association du domaine aux signatures des stores.
 
+### NAT02b · Clés d’appareil sur les deux plateformes natives
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Objectif : Credential Manager Android et AuthenticationServices iPhone pour les clés d’appareil et les preuves de confirmation, avec les mêmes droits et délais serveur.
+- Critères : identités de signature et associations H80 vérifiées exactement ; défis et preuves réels ; refus des origines ou applications non déclarées ; aucun assouplissement de R16 ni secret dans le dépôt ; essais système distincts des doubles JavaScript.
+- Motif : conserver une connexion dans Keychain ou Keystore ne rend pas WebAuthn fonctionnel depuis une coquille localhost avec l’identifiant du site officiel. NAT02 ferme cette voie locale et explique le chemin navigateur en attendant cette proposition.
+- Attend : H80 pour les associations des signatures réelles. Aucun blocage pour préparer le code et les essais inventés.
+
 ### NAT03 · Notifications natives sous le contrôle des envois
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : consentement système, abonnement de l'appareil, réception et ouverture au bon écran, sans contourner le contrôle central des envois ni publier de données de client sur l'écran verrouillé.
 - Critères : permission refusée sans panne ; désabonnement/révocation ; aucune donnée sensible dans la notification ; chaque envoi autorisé et journalisé par le contrôle central ; transports simulés dans les tests.
@@ -73,7 +87,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : rien pour la préparation ; NAT05b pour un dossier soumissible.
 
 ### NAT05b · Démonstration, captures natives et dossier final
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a
 - Objectif : démonstration isolée fonctionnelle sur dossiers inventés, sans aucun envoi ni accès de production ; captures des vrais binaires aux tailles requises ; déclarations confrontées aux fonctions livrées, aux SDK et aux services.
 - Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
@@ -8101,6 +8115,19 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
 - Objectif : la photo du bien sur sa carte et sa fiche, en vignette légère servie par `/medias/`. Les initiales du client dans un rond.
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
+
+### DS019b1 · Fermer les photos publiques portant des métadonnées privées
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS019a
+- Objectif : refuser au dépôt et à la lecture publique les blocs EXIF, IPTC, XMP, commentaires et formats non prouvés sûrs ; aucun repli sur un original.
+- Critères : métadonnées inventées seulement ; droits et publication relus ; un ancien fichier non sûr devient indisponible sans réécriture ; les originaux et certificats conservés ne changent pas ; check, tests, garde-fous et relecture du dernier commit.
+- Motif : DS019a assainit les vignettes, mais le circuit sans correction visuelle publie encore le fichier choisi tel quel. Aucune adresse ni nom de client ne doit sortir dans les métadonnées d’une publication.
+
+### DS019b2 · Préparer une version publiable et son certificat technique
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : DS019b1
+- Objectif : préparer sur l’appareil un JPEG sRGB sans métadonnées, même sans correction visuelle, et conserver l’original privé intact.
+- Critères : orientation et rendu vérifiés ; réencodage technique annoncé honnêtement, empreintes contrôlées et certificat en ajout seul ; aucune prétention de conserver les mêmes octets ou pixels ; corrections visuelles et droits inchangés ; aucun import réel pendant les essais.
 
 ### DS020 · Le losange est partout, donc nulle part
 - Statut : fait (2026-11-27)

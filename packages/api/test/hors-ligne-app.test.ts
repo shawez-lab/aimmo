@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { Acces, FicheClient, FicheUnique, RendezVous, SqlJournalStore, Visites, applyMigrations, fromSyncSqlite, horsLigne, type SqlDatabase, type Viewer } from '@aimmo/core';
 import { BUDGETS, budgetProblems } from '../../core/src/design/audit.ts';
-import { HORS_LIGNE_DB, HORS_LIGNE_SCRIPT } from '../app/hors-ligne.ts';
+import { HORS_LIGNE_DB, HORS_LIGNE_SCRIPT, PRIVE } from '../app/hors-ligne.ts';
 import { AGENT_APP_FILES, AGENT_APP_SHELL } from '../src/agent-app.ts';
 import { BATCH_LIMIT, MAX_SAISIES_BODY_BYTES, horsLigneRoutes } from '../src/hors-ligne.ts';
 import { handleRequest, sha256Hex, type ApiConfig } from '../src/index.ts';
@@ -290,7 +290,7 @@ type World = Awaited<ReturnType<typeof setup>>;
  * Le téléphone : l'application et la visite sans réseau, chargées comme la page les charge. `network` décide si le
  * réseau répond ; `loseAnswer` fait perdre la réponse d'un envoi après que le serveur l'a reçu.
  */
-async function phone(w: World, idb: Map<string, unknown>, net: { network: boolean; camera?: FakeCam; loseAnswer?: boolean; hold?: Promise<void>; decode?: Promise<void>; dropPack?: boolean; refuseMe?: boolean; holdDay?: Promise<void> }, who: { key: string; viewer?: Viewer } = { key: KEY }) {
+async function phone(w: World, idb: Map<string, unknown>, net: { network: boolean; firstUuid?: string; camera?: FakeCam; loseAnswer?: boolean; hold?: Promise<void>; decode?: Promise<void>; dropPack?: boolean; refuseMe?: boolean; holdDay?: Promise<void> }, who: { key: string; viewer?: Viewer } = { key: KEY }) {
   const viewer = who.viewer ?? w.agent;
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
   const winListeners: Record<string, () => void> = {};
@@ -336,7 +336,10 @@ async function phone(w: World, idb: Map<string, unknown>, net: { network: boolea
     TextEncoder,
     TextDecoder,
     atob,
-    crypto: { subtle, getRandomValues: (a: Uint8Array) => crypto.getRandomValues(a), randomUUID: () => `7d1c2b3a-2222-4a2b-8c3d-${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}${String(++uuids).padStart(6, '0')}` },
+    crypto: { subtle, getRandomValues: (a: Uint8Array) => crypto.getRandomValues(a), randomUUID: () => {
+      uuids++;
+      return uuids === 1 && net.firstUuid ? net.firstUuid : `7d1c2b3a-2222-4a2b-8c3d-${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}${String(uuids).padStart(6, '0')}`;
+    } },
     // Les attentes longues sont gardées, pas lancées : le test les déclenche quand il avance l'horloge.
     setTimeout: (f: () => void, ms: number) => (ms === 0 ? setTimeout(f, 0) : (later.push({ f, done: false }), later.length)),
     clearTimeout: (id: number) => void (later[id - 1] && (later[id - 1]!.done = true)),
@@ -731,6 +734,52 @@ const until = async (ok: () => unknown, what: string) => {
 };
 const privOf = (idb: Map<string, unknown>) => [...idb.keys()].find((k) => k.startsWith(`${HORS_LIGNE_DB.prive}:`));
 
+/** QA03 · les champs gardés prouvent la confidentialité ; un fragment numérique dans un UUID ne dit rien d'un client. */
+async function expectPrivateCache(idb: Map<string, unknown>, w: World, deviceId: string): Promise<void> {
+  const ownerKey = `cle:${await sha256Hex(KEY)}`;
+  const owner = idb.get(ownerKey);
+  expect(owner).toMatch(/^[0-9a-f]{32}$/);
+  const endAt = (await w.db.first<{ end_at: string }>('SELECT end_at FROM appointments WHERE id = ?', [w.visitId]))!.end_at;
+  const wipeAt = new Date(Date.parse(endAt) + 2 * HOUR).toISOString();
+  const privateKey = `${HORS_LIGNE_DB.prive}:${String(owner)}`;
+  const record = idb.get(privateKey) as { salt: string; items: { id: string; wipeAt: string; iv: string; data: string }[]; tries: number };
+  // Contrat fermé du cache à cet instant : ni champ privé supplémentaire, ni enregistrement à côté du chiffré.
+  expect(idb).toEqual(new Map<string, unknown>([
+    [ownerKey, owner],
+    [`${HORS_LIGNE_DB.paquet}:${String(owner)}`, {
+      day: '2026-12-08', validUntil: '2026-12-08T23:00:00.000Z', appointments: [{
+        appointmentId: w.visitId, kind: 'visite', start: new Date(w.visitStart).toISOString(), end: endAt,
+        property: { reference: 'B1', kind: 'land', city: 'Talant', postalCode: null, surfaceM2: 800, rooms: 0 },
+        shots: horsLigne.shotPlan('land', 0), accepted: [], skipped: [],
+      }],
+    }],
+    [`${HORS_LIGNE_DB.boite}:${String(owner)}`, { deviceId, nextSeq: 1, pending: [], refused: [], uploads: [] }],
+    [privateKey, { salt: expect.any(String), items: [{ id: w.visitId, wipeAt, iv: expect.any(String), data: expect.any(String) }], tries: 0 }],
+  ]));
+  const base64 = (value: string, length?: number): Uint8Array<ArrayBuffer> => {
+    const bytes = Uint8Array.from(Buffer.from(value, 'base64'));
+    expect(Buffer.from(bytes).toString('base64')).toBe(value);
+    if (length !== undefined) expect(bytes.length).toBe(length);
+    return bytes;
+  };
+  const salt = base64(record.salt, 16), item = record.items[0]!;
+  const iv = base64(item.iv, 12), data = base64(item.data);
+  expect(data.length).toBeGreaterThan(16);
+  expect(PRIVE.iterations).toBeGreaterThanOrEqual(310_000);
+  const keyFor = async (code: string) => {
+    const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PRIVE.iterations, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  };
+  // Les octets ne sont pas un JSON ou un simple base64 de texte : le vrai AES-GCM exige le bon code.
+  await expect(crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await keyFor('000000'), data)).rejects.toThrow();
+  const clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await keyFor('482913'), data);
+  expect(JSON.parse(new TextDecoder().decode(clear))).toEqual({
+    appointmentId: w.visitId, wipeAt,
+    address: { street: '12 rue des Vignes', postalCode: '21240', city: 'Talant' },
+    contact: { name: 'Inès Durandal', phone: '+33612345678' },
+  });
+}
+
 describeWithSqlite('AU104 · le mode privé de la visite, sur le téléphone', () => {
   const designate = async (w: World) => {
     const p = (await w.db.first<{ id: string; network_id: string }>("SELECT id, network_id FROM properties WHERE reference = 'B1'"))!;
@@ -758,7 +807,8 @@ describeWithSqlite('AU104 · le mode privé de la visite, sur le téléphone', (
     await designate(w);
     const idb = new Map<string, unknown>();
     w.setClock(w.visitStart - 2 * HOUR);
-    const home = await phone(w, idb, { network: true });
+    const deviceId = '7d1c2b3a-2222-4a2b-8c3d-061256000001';
+    const home = await phone(w, idb, { network: true, firstUuid: deviceId });
     await openDay(home);
     // Le constat d'avant : sans le mode privé, ni l'entrée ni le contact.
     expect(address(home)).toBeUndefined();
@@ -778,8 +828,20 @@ describeWithSqlite('AU104 · le mode privé de la visite, sur le téléphone', (
     const i = home.calls.indexOf('POST /v1/hors-ligne/prive');
     expect(i).toBeGreaterThanOrEqual(0);
     expect(home.bodies[i]).toBeUndefined();
-    const stored = JSON.stringify([...idb.entries()]);
-    for (const secret of ['Vignes', 'Durandal', 'Inès', '33612', '0612', '482913']) expect(stored).not.toContain(secret);
+    // Cet UUID reproduit exactement le faux refus de l'ancien contrôle de toute la chaîne JSON.
+    expect(JSON.stringify([...idb.entries()])).toContain('0612');
+    await expectPrivateCache(idb, w, deviceId);
+    // Le contrôle doit encore refuser une vraie fuite, à côté du chiffré, dans son enveloppe ou dans une visite.
+    for (const leak of ['adresse', 'telephone', 'code', 'texte'] as const) {
+      const damaged = structuredClone(idb);
+      const privateKey = privOf(damaged)!;
+      const envelope = damaged.get(privateKey) as { items: Record<string, unknown>[] } & Record<string, unknown>;
+      if (leak === 'adresse') damaged.set('adresse', '12 rue des Vignes');
+      if (leak === 'telephone') envelope.items[0]!.phone = '+33612345678';
+      if (leak === 'code') envelope.code = '482913';
+      if (leak === 'texte') envelope.items[0]!.data = Buffer.from('12 rue des Vignes, Inès Durandal, +33612345678').toString('base64');
+      await expect(expectPrivateCache(damaged, w, deviceId)).rejects.toThrow();
+    }
     expect(privOf(idb)).toBeDefined();
     await home.click(home.find('button', 'Verrouiller'));
     expect(address(home)).toBeUndefined();
