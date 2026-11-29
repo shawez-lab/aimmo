@@ -38,7 +38,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Résultat : #855 fusionnée, 80a3c2cb ; Vérifier vert et Codex terminé sans remarque sur b819cd3. Trio local vert, 7 934 tests réussis et 4 sauts conditionnels. Aucun calcul ni source produit modifié.
 
 ### NAT01 · Enveloppe native et construction
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #859 fusionnée par a54dcb92 après Vérifier, Android, iPhone et coquille verts sur dd8812a4, Codex terminé sans constat. Quatre vrais essais Android sans échec ; iPhone compilé pour simulateur. Les limites de distribution, connexion iPhone et poids total restent dans NAT02, NAT05 et NAT06.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Capacitor, coquille web embarquée issue de l'application existante, projets iOS et Android, transport HTTPS vers l'API autorisée, lancement plein écran, zones sûres, barres système clair et sombre, préparation et script de construction sans signature.
 - Critères : ouverture de la vraie coquille testée ; aucune navigation ni transmission d'identifiant à une origine non autorisée ; aucun secret ; check, tests, garde-fous verts ; compilation native vérifiée quand les SDK sont présents, sinon limite explicitement signalée.
@@ -46,6 +47,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
+- Proposition : #865 sur 465e20da, 43 fichiers propres ; 8009 tests fonctionnels verts. Essais SDK et nouvelle relecture en cours. Le P2 de continuation replaceKeys et l’échec iPhone sont à corriger avant fusion ; aucun poids natif total annoncé.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -66,6 +68,18 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
 - Motif : les cinq fichiers du catalogue préparé ne comprennent pas tout le JavaScript injecté par Capacitor. Leurs tailles restent une mesure du catalogue, jamais une preuve du total natif. Aucune préparation native n’est annoncée prête à distribuer sur cette seule mesure.
 - Découpe : première proposition de mesure, puis proposition de réduction ; aucun compte ni secret, pas d’accès de production dans les essais.
+
+### NAT07 · Réduire les modules chargés au démarrage
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT06
+- Objectif : extraire au geste les grands formulaires encore initiaux selon la mesure réelle, en gardant le tableau de bord utilisable, les sessions, les liens DS007 et le hors ligne.
+- Critères : gain mesuré sur les vrais octets injectés et chargés ; plafond 49 152 inchangé ; aucun total annoncé depuis des tailles de fonctions isolées ; petites propositions séparées selon les écrans.
+
+### NAT08 · Préparer l’archive iPhone de distribution
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
+- Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
+- Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
 
 ### NAT03 · Notifications natives sous le contrôle des envois
 - Statut : en cours
