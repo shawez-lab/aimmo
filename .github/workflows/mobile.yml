@@ -32,7 +32,7 @@ jobs:
         run: |
           npm run build:android --workspace @aimmo/mobile
           cd packages/mobile/android
-          sh gradlew --no-daemon assembleDebugAndroidTest
+          sh gradlew --no-daemon :app:assembleDebugAndroidTest
       - name: Image système Android pour la vérification
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'system-images;android-35;google_apis;x86_64'
@@ -49,7 +49,7 @@ jobs:
           done
           if [ "$booted" != "1" ]; then cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1; fi
           cd packages/mobile/android
-          sh gradlew --no-daemon connectedDebugAndroidTest
+          sh gradlew --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: aimmo-android-non-signe
