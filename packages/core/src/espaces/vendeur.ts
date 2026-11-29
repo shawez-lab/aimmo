@@ -33,6 +33,13 @@ export interface SellerProperty {
   /** Le prix du mandat en vigueur, avec la date du mandat ; absent : non communiqué. */
   askingPriceEur: number | null;
   mandateSignedAt: string | null;
+  /** DS082a · présentation privée, après contrôle de la période du vendeur seulement. */
+  presentation?: {
+    address: { value: string; at: string } | null;
+    photo: { ref: string; at: string } | null;
+    agent: { name: string; phone: string | null; email: string | null; at: string; contactAt?: string } | null;
+    milestones: readonly { label: string; source: string; at: string }[];
+  };
 }
 
 export interface SellerVisit {
@@ -126,7 +133,7 @@ export interface SourcesVendeur {
 
 /** La liste écrite des champs que le vendeur voit, par rubrique : rien d'autre ne sort [R161]. */
 export const CHAMPS_VENDEUR = {
-  bien: ['reference', 'city', 'status', 'price'],
+  bien: ['reference', 'city', 'status', 'price', 'address', 'photo', 'agent', 'milestones', 'nextStep'],
   visite: ['at', 'state', 'report', 'interest'],
   offre: ['receivedAt', 'amount', 'netSeller', 'conditions', 'validUntil', 'state'],
   document: ['title', 'kind', 'addedAt', 'signature', 'number'],
@@ -177,6 +184,11 @@ export interface VueBienVendeur {
   city: string;
   status: Fait<string>;
   price: Fait<number>;
+  address: Fait<string>;
+  photo: Fait<string>;
+  agent: { name: Fait<string>; phone: Fait<string>; email: Fait<string> };
+  milestones: Fait<string>[];
+  nextStep: { label: Fait<string>; at: Fait<string> };
   visits: VueVisite[];
   offers: VueOffre[];
   documents: VueDocument[];
@@ -279,6 +291,17 @@ export class EspaceVendeur {
     return { ok: true, value: views };
   }
 
+  /** La seule référence d'une photo privée : aucun visiteur, offre ou dossier n'est relu pour charger l'image. */
+  async photoRef(viewer: ClientViewer, propertyId: string): Promise<VueResult<string | null>> {
+    if (!viewer.sides.includes('vendeur')) return this.refuse(viewer, 'side');
+    const p = (await this.sources.sellerPropertiesOf(viewer.networkId, viewer.personId)).find((x) => x.propertyId === propertyId);
+    if (!p) return this.refuse(viewer, 'not_party');
+    const photo = p.presentation?.photo;
+    const ref = photo && /^biens\/([A-Za-z0-9_-]{1,64})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp)$/.exec(photo.ref)?.[1] === p.propertyId ? photo.ref : null;
+    await appendEvent(this.journal, { type: 'espaces.photo', actor: `client:${viewer.sessionId}`, subject: `person:${viewer.personId}`, data: { rule: 'R161', side: 'vendeur', property: p.propertyId, shown: ref !== null } }, this.now);
+    return { ok: true, value: ref };
+  }
+
   /** Un seul bien : refusé s'il n'est pas un bien du vendeur, sans dire s'il existe [R161]. */
   async bien(viewer: ClientViewer, propertyId: string): Promise<VueResult<VueBienVendeur>> {
     if (!viewer.sides.includes('vendeur')) return this.refuse(viewer, 'side');
@@ -316,12 +339,30 @@ export class EspaceVendeur {
       return { value: text, source, at };
     };
     const byDate = <T>(items: readonly T[], date: (x: T) => string) => [...items].sort((a, b) => date(a).localeCompare(date(b)));
+    const upcoming = [
+      ...visits.filter((v) => v.state === 'prevue').map((v) => ({ label: 'Visite prévue', at: v.at })),
+      ...appointments.filter((a) => ['prévu', 'confirmé', 'confirme'].includes(a.state)).map((a) => ({ label: a.kind, at: a.at })),
+    ].filter((a) => !['vendu', 'loué', 'retiré de la vente', 'sold', 'rented', 'withdrawn'].includes(p.status) && Number.isFinite(Date.parse(a.at)) && Date.parse(a.at) >= this.now().getTime()).sort((a, b) => a.at.localeCompare(b.at));
+    const next = upcoming[0];
+    const presentation = p.presentation;
+    const photo = presentation?.photo;
+    const ownPhoto = photo && /^biens\/([A-Za-z0-9_-]{1,64})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp)$/.exec(photo.ref)?.[1] === p.propertyId ? photo : null;
+    const milestones = [...(presentation?.milestones ?? []), ...offers.filter((o) => o.state === 'acceptée').map((o) => ({ label: 'Offre acceptée', source: SOURCES.offres, at: o.stateAt }))].sort((a, b) => a.at.localeCompare(b.at));
     const view: VueBienVendeur = {
       propertyId: p.propertyId,
       reference: p.reference,
       city: p.city,
       status: fait(p.status, SOURCES.bien, p.statusAt),
       price: fait(p.askingPriceEur, SOURCES.mandat, p.mandateSignedAt),
+      address: fait(presentation?.address?.value, 'désignation du bien', presentation?.address?.at),
+      photo: fait(ownPhoto?.ref, SOURCES.bien, ownPhoto?.at),
+      agent: {
+        name: fait(presentation?.agent?.name, 'agent affecté au bien', presentation?.agent?.at),
+        phone: fait(presentation?.agent?.phone, 'coordonnées professionnelles de l’agent', presentation?.agent?.contactAt ?? presentation?.agent?.at),
+        email: fait(presentation?.agent?.email, 'coordonnées professionnelles de l’agent', presentation?.agent?.contactAt ?? presentation?.agent?.at),
+      },
+      milestones: milestones.map((m) => fait(m.label, m.source, m.at)),
+      nextStep: { label: fait(next?.label, SOURCES.agenda, next?.at), at: fait(next?.at, SOURCES.agenda, next?.at) },
       visits: byDate(visits, (v) => v.at).map((v) => ({
         at: fait(v.at, SOURCES.agenda, v.at),
         state: fait(wordOfCode(VISIT_STATE_WORDS, v.state), SOURCES.agenda, v.at),

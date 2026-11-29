@@ -12,6 +12,49 @@ function property(id: string, over: Partial<SellerProperty> = {}): SellerPropert
   return { propertyId: id, reference: `B-${id}`, city: 'Dijon', status: 'available', statusAt: '2027-05-02T09:00:00.000Z', askingPriceEur: 245_000, mandateSignedAt: '2027-05-01T10:00:00.000Z', ...over };
 }
 
+it('[R161, R163] DS082a · le vendeur reconnaît son bien, son agent et les faits de sa vente ; la prochaine étape existe dans son agenda', async () => {
+  const journal = new MemoryJournalStore();
+  const p = property('b1', { presentation: {
+    address: { value: '14 rue des Essais, 00000 Villebrune', at: '2027-05-02T09:00:00.000Z' },
+    photo: { ref: 'biens/b1/00000001-0000-4000-8000-000000000000.jpg', at: '2027-05-03T09:00:00.000Z' },
+    agent: { name: 'Camille Exemple', phone: '+33 3 00 00 00 00', email: 'camille@example.test', at: '2027-05-04T09:00:00.000Z' },
+    milestones: [{ label: 'Mandat signé', source: 'registre des mandats', at: '2027-05-01T10:00:00.000Z' }, { label: 'Annonce publiée', source: 'annonce publiée', at: '2027-05-05T09:00:00.000Z' }],
+  } });
+  const r = await new EspaceVendeur(sources({ properties: { 'p-vendeur': [p] } }), journal, { now: () => NOW }).bien(viewer(), 'b1');
+  if (!r.ok) throw new Error('vue');
+  expect(r.value.address).toMatchObject({ value: '14 rue des Essais, 00000 Villebrune', source: 'désignation du bien' });
+  expect(r.value.photo).toMatchObject({ value: 'biens/b1/00000001-0000-4000-8000-000000000000.jpg', source: 'fiche du bien' });
+  expect(r.value.agent.name.value).toBe('Camille Exemple');
+  expect(r.value.agent.phone.value).toBe('+33 3 00 00 00 00');
+  expect(r.value.milestones.map((f) => f.value)).toContain('Annonce publiée');
+  expect(r.value.nextStep.label.value).toBe('point avec l’agent');
+  expect(r.value.nextStep.at.value).toBe('2027-06-09T16:00:00.000Z');
+  expect(JSON.stringify(r.value)).not.toMatch(/Octave|Fictif|Bérénice|berenice/);
+});
+
+it('[R161, R163] DS082a · pas de date à venir inventée, pas de photo empruntée à un autre bien, aucune visite après une vente terminée', async () => {
+  const src = sources();
+  src.sellerPropertiesOf = async () => [property('b1', { status: 'vendu', presentation: { address: null, photo: { ref: 'biens/autre/00000001-0000-4000-8000-000000000000.jpg', at: NOW.toISOString() }, agent: null, milestones: [] } })];
+  const r = await new EspaceVendeur(src, new MemoryJournalStore(), { now: () => NOW }).bien(viewer(), 'b1');
+  if (!r.ok) throw new Error('vue');
+  expect(r.value.photo.value).toBeNull();
+  expect(r.value.address.value).toBeNull();
+  expect(r.value.agent.name.value).toBeNull();
+  expect(r.value.nextStep.label.value).toBeNull();
+  expect(r.value.nextStep.at.value).toBeNull();
+});
+
+it('[R161, R201] DS082a · charger la photo ne relit aucun visiteur ni aucune offre, et journalise les droits', async () => {
+  const src = sources(), journal = new MemoryJournalStore();
+  const ref = 'biens/b1/00000001-0000-4000-8000-000000000000.jpg';
+  src.sellerPropertiesOf = async () => [property('b1', { presentation: { address: null, photo: { ref, at: NOW.toISOString() }, agent: null, milestones: [] } })];
+  const espace = new EspaceVendeur(src, journal, { now: () => NOW });
+  expect(await espace.photoRef(viewer(), 'b1')).toEqual({ ok: true, value: ref });
+  expect(src.calls).toEqual([]);
+  expect(await espace.photoRef(viewer(), 'autre')).toMatchObject({ ok: false, rule: 'R161' });
+  expect((await journal.all()).map((e) => e.type)).toEqual(['espaces.photo', 'espaces.vue']);
+});
+
 function sources(over: Partial<{ properties: Record<string, SellerProperty[]>; visits: SellerVisit[]; offers: SellerOffer[]; weekly: { weekOf: string; text: string; validatedAt: string | null }[] }> = {}): SourcesVendeur & { calls: string[] } {
   const calls: string[] = [];
   const props = over.properties ?? { 'p-vendeur': [property('b1')], 'p-autre': [property('b2')] };

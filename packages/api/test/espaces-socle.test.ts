@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { FicheUnique, type SqlDatabase } from '@aimmo/core';
 import { Cles } from '../../core/src/cles/index.ts';
 import { handleRequest, sha256Hex, type ApiConfig } from '../src/index.ts';
@@ -59,6 +61,63 @@ async function setup(espaces: ApiConfig['espaces'] | null = { baseUrl: BASE, rel
 }
 
 describeWithSqlite('EC07 · branchement des espaces dans le socle', () => {
+  it('[R160, R161, R163] DS082a · photo privée et adresse du vrai bien, sans accès public, autre partie ou séance expirée', async () => {
+    const t = await setup();
+    await t.db.run('INSERT INTO agent_public_cards (id, agent_id, network_id, phone, email, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['carte-espace-ds082', t.alexId, t.network.id, '+33 3 00 00 00 00', 'agent-pro@example.test', 'test', t.now().toISOString()]);
+    await t.db.run("INSERT INTO appointments (id, network_id, agent_id, person_id, property_id, kind, start_at, end_at, status, token_hash, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'appel', ?, ?, 'booked', ?, 'agent', ?, ?)", ['rdv-espace-ds082', t.network.id, t.alexId, t.personId, t.propertyId, '2027-03-02T10:00:00.000Z', '2027-03-02T10:30:00.000Z', 'h-ds082', t.now().toISOString(), t.now().toISOString()]);
+    const ref = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
+    const bytes = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    const seen: string[] = [];
+    const patch = { media: { get: async (key: string) => { seen.push(key); return key === `vignettes/${ref}` ? { body: bytes.buffer } : null; } } };
+    const seller = await t.enter(t.personId), buyer = await t.enter(t.buyerId);
+    const home = await t.pub('GET', ESPACE_PATH, { cookie: seller }, patch);
+    if (process.env.AIMMO_DS082_HTML) { mkdirSync(dirname(process.env.AIMMO_DS082_HTML), { recursive: true }); writeFileSync(process.env.AIMMO_DS082_HTML, home.text); }
+    expect(home.text).toContain('1 rue de l’Essai, 21000 Dijon');
+    expect(home.text).toContain(`src="/espace/photo?bien=${t.propertyId}"`);
+    expect(home.text).toContain('Où en est votre vente');
+    expect(home.text).toContain('Dossier de vente ouvert');
+    expect(home.text).toContain('Votre agent immobilier');
+    expect(home.text).toContain('agent-pro@example.test');
+    expect(home.text).toContain('2 mars 2027');
+    expect(home.text).not.toMatch(/Acheteur|acheteur\.invente/);
+    expect(home.headers.get('access-control-allow-origin')).toBeNull();
+    const path = `${ESPACE_PATH}photo?bien=${t.propertyId}`;
+    const image = await t.pub('GET', path, { cookie: seller }, patch);
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/jpeg');
+    expect(image.headers.get('cache-control')).toBe('private, no-store');
+    expect(image.headers.get('access-control-allow-origin')).toBeNull();
+    expect(image.headers.get('access-control-allow-credentials')).toBeNull();
+    for (const [cookie, query] of [[buyer, t.propertyId], [seller, 'autre-bien'], [seller, 'x%27%3E'], [seller, `${t.propertyId}&source=ailleurs`]] as const) {
+      const r = await t.pub('GET', `${ESPACE_PATH}photo?bien=${query}`, { cookie }, patch);
+      expect([401, 404]).toContain(r.status);
+      expect(r.headers.get('content-type')).not.toBe('image/jpeg');
+      expect(r.headers.get('access-control-allow-origin')).toBeNull();
+    }
+    expect((await t.pub('GET', path, {}, patch)).status).toBe(401);
+    expect((await t.pub('GET', path, { cookie: seller }, { ...patch, espaces: { networkId: 'autre-reseau', baseUrl: BASE } })).status).toBe(401);
+    const head = await t.pub('HEAD', path, { cookie: seller }, patch);
+    expect(head.status).toBe(200);
+    expect(head.text).toBe('');
+    expect((await t.pub('GET', `/medias/${ref}?vignette=1`, {}, patch)).status).toBe(404);
+    expect(seen.every((key) => key === `vignettes/${ref}`)).toBe(true);
+    const noImage = await t.pub('GET', ESPACE_PATH, { cookie: seller }, { media: { get: async () => null } });
+    expect(noImage.text).toContain('Photo indisponible pour le moment.');
+    expect(noImage.text).not.toContain('src="/espace/photo');
+    // Un co-mandant nommé dans le mandat signé voit le même bien, sans recevoir les pièces propres à l'autre.
+    const co = await t.store.createPerson({ networkId: t.network.id, agentId: t.alexId, firstName: 'Camille', lastName: 'Coexemple' });
+    await t.store.addIdentifier({ networkId: t.network.id, personId: co.id, kind: 'email', value: 'co-vendeur@example.test' });
+    const doc = await t.db.first<{ document_id: string }>('SELECT document_id FROM signed_documents WHERE mandate_id = ?', [t.mandateId]);
+    await t.db.run('INSERT INTO document_co_mandants (document_id, person_id, network_id, position, added_at) VALUES (?, ?, ?, 1, ?)', [doc!.document_id, co.id, t.network.id, t.now().toISOString()]);
+    const coCookie = await t.enter(co.id);
+    expect((await t.pub('GET', path, { cookie: coCookie }, patch)).status).toBe(200);
+    await t.pub('POST', `${ESPACE_PATH}sortie`, { cookie: coCookie }, patch);
+    expect((await t.pub('GET', path, { cookie: coCookie }, patch)).status).toBe(401);
+    t.setClock(new Date(t.now().getTime() + 13 * 3_600_000));
+    expect((await t.pub('GET', path, { cookie: seller }, patch)).status).toBe(401);
+    expect((await t.pub('GET', ESPACE_PATH, { cookie: seller }, patch)).text).not.toContain('rue de l’Essai');
+  });
+
   it('[R16] la route de l’agent répond sous son rôle : l’agent du client oui, un autre agent ou la conformité non, sans clé 401', async () => {
     const t = await setup();
     expect(await t.ouvrir(null, t.personId)).toMatchObject({ status: 401 });
