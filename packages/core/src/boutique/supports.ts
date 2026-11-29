@@ -14,7 +14,7 @@
  *   l'adresse du code : le rendu se relit lui-même et refuse sinon ;
  * - sans téléphone professionnel de l'agent, aucun support : le mot-clé n'aurait nulle part où être envoyé.
  */
-import { PRINT_DESIGN_CSS } from '../design/systeme.ts';
+import { LOGO_SVG, PRINT_DESIGN_CSS } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import type { AgentCard } from '../annonces/page-bien.ts';
 import { DEFAULT_PROFESSIONAL_TITLE, capitalizedTitle } from '../attirer/qualite.ts';
@@ -153,7 +153,7 @@ export function renderSupport(input: SupportInput): RenderedSupport | SupportRef
     const email = agent.email ? `<p>${escapeHtml(agent.email)}</p>` : '';
     const body =
       `<section class="support carte"><div><p class="nom">${escapeHtml(name)}</p><p class="titre">${escapeHtml(capitalizedTitle(agent.title ?? DEFAULT_PROFESSIONAL_TITLE))}</p>` +
-      `<p>${escapeHtml(agent.phone)}</p>${email}<p class="marque">AIMMO</p></div>${qr}</section>`;
+      `<p>${escapeHtml(agent.phone)}</p>${email}<p class="marque">${LOGO_SVG}</p></div>${qr}</section>`;
     const html = document('carte', `Carte de visite · ${name}`, body);
     if (unsourcedFigures(visibleText(html), agentSources).length > 0) return { ok: false, code: 'chiffre_invente' };
     return { ok: true, html, keyword: null, url: input.url };
@@ -172,7 +172,7 @@ export function renderSupport(input: SupportInput): RenderedSupport | SupportRef
   const agentLine = `<p class="agent"><strong>${escapeHtml(name)}</strong>, ${quality} · ${escapeHtml(agent.phone)}${agent.email ? ` · ${escapeHtml(agent.email)}` : ''}</p>`;
   let body: string;
   if (input.support === 'panneau') {
-    body = `<section class="support panneau"><p class="vendre">À vendre</p><p class="tel">${escapeHtml(agent.phone)}</p>${qr}${ref}<p class="marque">${escapeHtml(name)} · ${quality} · AIMMO</p></section>`;
+    body = `<section class="support panneau"><p class="vendre">À vendre</p><p class="tel">${escapeHtml(agent.phone)}</p>${qr}${ref}<p class="marque">${escapeHtml(name)} · ${quality} · ${LOGO_SVG}</p></section>`;
   } else {
     // La première photo de l'annonce publiée, avec sa mention d'aménagement virtuel sur l'image [R48].
     const first = p.media.find((m) => m.kind === 'photo');
@@ -180,7 +180,7 @@ export function renderSupport(input: SupportInput): RenderedSupport | SupportRef
       ? `<div class="cadre"><img class="photo" src="${escapeHtml(mediaUrl(new URL(input.url).origin, first.ref))}" alt="${first.overlay ? 'Photo du bien, aménagement virtuel' : 'Photo du bien'}">${first.overlay ? `<span class="virtuel">${escapeHtml(first.overlay)}</span>` : ''}</div>`
       : '';
     body =
-      `<section class="support ${input.support}"><p class="marque">AIMMO · ${escapeHtml(SUPPORT_LABEL[input.support])}</p><div class="frise" aria-hidden="true"></div>` +
+      `<section class="support ${input.support}"><p class="marque">${LOGO_SVG} · ${escapeHtml(SUPPORT_LABEL[input.support])}</p><div class="frise" aria-hidden="true"></div>` +
       `${photo}<h1>${escapeHtml(p.title)}</h1><p class="prix">${escapeHtml(euros(p.priceEur))}</p>` +
       `<p class="mentions">${escapeHtml(p.mentions)}</p>${qr}${ref}${agentLine}</section>`;
   }

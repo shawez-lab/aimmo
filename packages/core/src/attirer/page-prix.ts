@@ -11,7 +11,7 @@
  */
 import type { EstimatedKind } from '../estimation/fourchette.ts';
 import { euros } from '../annonces/mentions.ts';
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import type { CommunePrices, HeldCell, PublicCell } from './prix-versions.ts';
 import type { HoldReason } from './prix.ts';
@@ -179,7 +179,7 @@ export function renderPricePage(prices: CommunePrices, options: PricePageOptions
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}">` +
     `<title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(`Prix médian au mètre carré des appartements et des maisons à ${place}, sur les ventes réelles, avec leur source et leur date.`)}"><style>${CSS}</style>` +
     `<script type="application/ld+json">${structuredData(place, url, shownForData)}</script></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
     `<section class="intro" aria-labelledby="titre">${crumbs}<p class="metier">Ventes réelles · votre agent immobilier</p><h1 id="titre">${escapeHtml(title)}</h1>` +
     `<p>Ce que les logements se sont vraiment vendus, au mètre carré : la moitié des ventes au-dessous du prix médian, la moitié au-dessus.</p></section>` +
     `<h2>Prix au mètre carré</h2><div class="cases">${blocks}</div>` +

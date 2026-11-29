@@ -33,7 +33,7 @@ import { unsourcedFigures, visibleText } from '../boutique/supports.ts';
 import { FicheClient } from '../db/fiche-client.ts';
 import type { SqlDatabase } from '../db/sql.ts';
 import type { Property } from '../db/types.ts';
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { Diffusion } from '../documents/retractation.ts';
 import { plain } from '../envoi/texte.ts';
@@ -152,7 +152,7 @@ export function renderPresentation(input: { visited: PresentedProperty; rooms: r
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="${THEME_COLOR}">` +
     `<title>Votre visite</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><h1 class="visuellement-cache">Votre visite</h1><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><h1 class="visuellement-cache">Votre visite</h1><main>` +
     `<section class="bien" aria-labelledby="visite">${propertyBlock(input.visited, 'visite', 'h2')}</section>` +
     `<section aria-labelledby="noter"><h2 id="noter">Votre avis, pièce par pièce</h2>` +
     `<form class="notes-pieces" method="post" action="${escapeHtml(input.action)}">${rooms}<button type="submit">Donner mon avis</button></form></section>` +

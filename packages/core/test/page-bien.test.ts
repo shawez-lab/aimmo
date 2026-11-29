@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESIGN_CSS, ETIQUETTES_CSS, ETIQUETTES_DPE } from '../src/design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, ETIQUETTES_CSS, ETIQUETTES_DPE } from '../src/design/systeme.ts';
 import { contrastRatio, filledButtons, htmlProblems, screenCssProblems } from '../src/design/audit.ts';
 import { PageBien, computeMentions, energyClassesOf, energyLabels, renderListingPage, renderListingPrint, type PageInput } from '../src/annonces/index.ts';
 import { printHeightMm } from '../src/annonces/page-bien.ts';
@@ -82,7 +82,7 @@ describe('P05 · page du bien et fiche imprimable', () => {
     expect(html).toContain('.page{width:210mm;height:297mm;padding:14mm 16mm;overflow:hidden;display:flex;flex-direction:column;');
     // Dans l'ordre de lecture : la marque, les photos, le titre, le prix et l'état, la description, les mentions, l'agent.
     const page = html.split('<section class="page">')[1]!;
-    const order = ['<p class="marque">AIMMO <span>Réf. REF-T-1</span></p>', '<ul class="photos p4">', '<h1>Appartement 3 pièces à Dijon</h1>', '<span class="prix">', '<span class="etat">En vente</span>', '<p class="texte">', '<div class="mentions">', '<section class="agent"'].map((part) => page.indexOf(part));
+    const order = [`<p class="marque">${LOGO_SVG} <span>Réf. REF-T-1</span></p>`, '<ul class="photos p4">', '<h1>Appartement 3 pièces à Dijon</h1>', '<span class="prix">', '<span class="etat">En vente</span>', '<p class="texte">', '<div class="mentions">', '<section class="agent"'].map((part) => page.indexOf(part));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // Quatre photos au plus, et aucune n'attend un défilement qui n'existe pas sur le papier.

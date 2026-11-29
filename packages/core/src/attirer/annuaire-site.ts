@@ -7,7 +7,7 @@
  * page tient quel que soit le nombre d'agents ou de communes [R201]. Une longue liste se feuillette par lettre : l'index,
  * en haut de chaque page, mène à la page où la lettre commence, sans script (DS075).
  */
-import { THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { SITE_CSS } from './liste-biens.ts';
 import { mentionsLine, type PublicAgent } from './page-agent.ts';
@@ -48,7 +48,7 @@ const CSS =
 function page(title: string, intro: string, body: string): string {
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p><a class="lien" href="/">Accueil</a></header><div class="frise" aria-hidden="true"></div><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p>${body}</main></body></html>`
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p><a class="lien" href="/">Accueil</a></header><div class="frise" aria-hidden="true"></div><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p>${body}</main></body></html>`
   );
 }
 

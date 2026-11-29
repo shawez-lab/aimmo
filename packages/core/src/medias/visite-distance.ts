@@ -42,7 +42,7 @@ import { plain } from '../envoi/texte.ts';
 import { trialChannels } from '../captation/essai.ts';
 import { FicheClient } from '../db/fiche-client.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml, sha256 } from '../documents/modeles.ts';
 import { Diffusion } from '../documents/retractation.ts';
 import { CODE_TTL_MINUTES, MAX_CODE_ATTEMPTS, newSignatureCode, sameSignatureHash } from '../documents/signature-en-ligne.ts';
@@ -141,7 +141,7 @@ export function renderDossier(v: PublishedVersion): string {
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="${THEME_COLOR}">` +
     `<title>Le bien avant votre visite</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
     `<h1>${escapeHtml(v.title)}</h1><p class="prix">${escapeHtml(euros(v.priceEur))}</p>` +
     `${photos ? `<section class="photos" aria-label="Photos du bien">${photos}</section>` : ''}` +
     `<p class="texte">${escapeHtml(v.body)}</p><p class="mentions">${escapeHtml(v.mentions)}</p>` +

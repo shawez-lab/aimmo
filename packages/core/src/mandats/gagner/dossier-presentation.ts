@@ -17,7 +17,7 @@
 import type { Viewer } from '../../acces/droits.ts';
 import { frenchDate, frenchMonth } from '../../attirer/page-prix.ts';
 import type { SqlDatabase, SqlValue } from '../../db/sql.ts';
-import { DESIGN_CSS, LIEN_CSS } from '../../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, LIEN_CSS } from '../../design/systeme.ts';
 import { checkText, plain } from '../../envoi/texte.ts';
 import { localTime } from '../../envoi/horaires.ts';
 import { appendEvent } from '../../journal/journal.ts';
@@ -386,7 +386,7 @@ export function renderDossier(d: Dossier, agentName: string): string {
 <title>Dossier de présentation</title>
 <style>${DOSSIER_CSS}</style>
 </head>
-<body><header class="tete"><p class="marque">AIMMO</p><span class="doux">${escape(agentName)}, agent immobilier</span></header><main><h1>Dossier de présentation</h1><p>${escape(d.welcome)}</p>
+<body><header class="tete"><p class="marque">${LOGO_SVG}</p><span class="doux">${escape(agentName)}, agent immobilier</span></header><main><h1>Dossier de présentation</h1><p>${escape(d.welcome)}</p>
 ${sales}
 <section><h2>Le plan de vente</h2><ul>${d.plan.map((p) => `<li>${escape(p)}</li>`).join('')}</ul></section>
 <section><h2>Mes engagements, et ce que j’ai réellement tenu</h2><p class="doux">Du ${escape(frenchDate(d.period.from))} au ${escape(frenchDate(d.period.to))}, recalculé depuis la base AIMMO.</p><ul class="engagements">${commitments}</ul></section>

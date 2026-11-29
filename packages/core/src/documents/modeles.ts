@@ -11,7 +11,7 @@
  * produit qu'un document d'essai, marqué comme tel, qu'aucune signature réelle n'acceptera. Les droits sont ceux de la
  * fiche et du bien [R16] ; le journal ne porte que des identifiants et des nombres [R13].
  */
-import { PRINT_DESIGN_CSS } from '../design/systeme.ts';
+import { LOGO_SVG, PRINT_DESIGN_CSS } from '../design/systeme.ts';
 import { Acces } from '../acces/acces.ts';
 import type { Viewer } from '../acces/droits.ts';
 import type { SqlDatabase } from '../db/sql.ts';
@@ -260,7 +260,7 @@ export function renderDocument(
     })
     .join('\n');
   const banner = options.trial ? '<p class="essai">DOCUMENT D’ESSAI : modèle non validé, sans aucune valeur juridique.</p>\n' : '';
-  return `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(options.title)}</title>\n<style>${PRINT_CSS}</style>\n</head>\n<body>\n<main>\n<h1 class="cache">${escapeHtml(options.title)}</h1>\n${banner}${html}\n</main>\n</body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(options.title)}</title>\n<style>${PRINT_CSS}</style>\n</head>\n<body>\n<main>\n<header><p class="marque">${LOGO_SVG}</p></header>\n<h1 class="cache">${escapeHtml(options.title)}</h1>\n${banner}${html}\n</main>\n</body>\n</html>\n`;
 }
 
 export const signatureSpan = (name: string): string => `<span class="a-signer">[${escapeHtml(TEMPLATE_FIELDS[name]!.label)} à la signature]</span>`;

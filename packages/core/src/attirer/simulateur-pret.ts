@@ -11,7 +11,7 @@
  *
  * Aucun avis de solvabilité [R14] : ni revenu demandé, ni capacité d'emprunt, ni taux d'endettement.
  */
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 
 /** La mention toujours visible à côté des résultats [R157]. */
 export const LOAN_SIMULATOR_NOTICE = 'Simulation indicative : ce n’est pas une offre de prêt.';
@@ -141,7 +141,7 @@ export function renderLoanSimulatorPage(): string {
   const out = (id: string, value: number) => `<output id="${id}" for="montant duree taux assurance">${eurosCents(value)}</output>`;
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>Simulateur de prêt immobilier</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
     `<section class="intro" aria-labelledby="titre"><p class="metier">Votre agent immobilier</p><h1 id="titre">Combien par mois ?</h1>` +
     `<p>Changez un chiffre, le calcul suit. Il se fait dans votre téléphone ou votre ordinateur : rien de ce que vous tapez ne quitte cette page, ni n’est gardé.</p></section>` +
     `<form id="sim" novalidate><div class="champs">` +

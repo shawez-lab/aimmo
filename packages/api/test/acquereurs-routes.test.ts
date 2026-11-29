@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ALERT_PURPOSE, FakeAgenda, PointSemaine, RendezVous, SELLER_UPDATE_PURPOSE, verifyChain } from '@aimmo/core';
+import { ALERT_PURPOSE, FakeAgenda, LOGO_SVG, PointSemaine, RendezVous, SELLER_UPDATE_PURPOSE, verifyChain } from '@aimmo/core';
 import type { AgendaDirectory } from '../src/agenda-reel.ts';
 import { handleRequest } from '../src/app.ts';
 import { bonVisiteLinkBase } from '../src/bon-visite-public.ts';
@@ -351,7 +351,7 @@ describeWithSqlite('AU075b · les pages publiques du bon de visite', () => {
     expect(html).toContain('REF-T-1');
     expect(html).toContain(`<form method="post" action="/visite/signer/${token}">`);
     expect(html).toContain('autocomplete="one-time-code"');
-    expect(html).toContain('class="marque">AIMMO');
+    expect(html).toContain(`<p class="marque">${LOGO_SVG}</p>`);
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/https?:\/\/(?!aimmo\.example\.test)/);
     // Le bon est celui du visiteur, avec son nom ; jamais son téléphone ni rien d'autre de sa fiche.

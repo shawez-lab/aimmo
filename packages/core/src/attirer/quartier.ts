@@ -32,7 +32,7 @@ import type { Viewer } from '../acces/droits.ts';
 import { publicTextProblems, sentences } from '../annonces/annonce-sourcee.ts';
 import { euros } from '../annonces/mentions.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import type { EstimatedKind } from '../estimation/fourchette.ts';
 import { appendEvent } from '../journal/journal.ts';
@@ -911,7 +911,7 @@ export function renderNeighbourhoodPage(page: PublishedNeighbourhood, options: N
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}">` +
     `<title>${escapeHtml(page.title)}</title><meta name="description" content="${escapeHtml(`${page.zone.name}, ${page.zone.communeName} : prix, services et données du quartier, chacun avec sa source.`)}"><style>${CSS}</style>` +
     `<script type="application/ld+json">${data}</script></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
     `<section class="intro" aria-labelledby="titre">${crumbs}<p class="metier">${escapeHtml(page.zone.communeName)} · votre agent immobilier</p><h1 id="titre">${escapeHtml(page.title)}</h1></section>` +
     `<article class="texte">${paragraphs}</article>` +
     `<section class="sources" aria-labelledby="t-sources"><h2 id="t-sources">Sources</h2><p>Chaque chiffre et chaque fait de cette page vient de ces données, relues avant publication.</p><ul>${sources}</ul></section>` +

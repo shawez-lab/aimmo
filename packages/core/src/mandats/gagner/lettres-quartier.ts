@@ -13,7 +13,7 @@
 import type { Viewer } from '../../acces/droits.ts';
 import { mentionsReward } from '../../apres-vente/recommandations.ts';
 import type { SqlDatabase } from '../../db/sql.ts';
-import { PRINT_DESIGN_CSS } from '../../design/systeme.ts';
+import { LOGO_SVG, PRINT_DESIGN_CSS } from '../../design/systeme.ts';
 import { plain } from '../../envoi/texte.ts';
 import type { Geocoder } from '../../estimation/collecte.ts';
 import { appendEvent } from '../../journal/journal.ts';
@@ -385,7 +385,7 @@ export function renderLetters(recipient: LetterRecipient, text: string, agentNam
   const pages = letters
     .map(
       (l) =>
-        `<article class="lettre"><p class="marque">AIMMO</p><address class="dest">${escape(who)}<br>${escape(l.number)} ${escape(l.street)}<br>${escape(l.postcode)} ${escape(l.city)}</address>` +
+        `<article class="lettre"><p class="marque">${LOGO_SVG}</p><address class="dest">${escape(who)}<br>${escape(l.number)} ${escape(l.street)}<br>${escape(l.postcode)} ${escape(l.city)}</address>` +
         `<p>Madame, Monsieur,</p><p>${escape(text)}</p><p class="signe">${escape(agentName)}<br>Agent immobilier, réseau AIMMO</p></article>`,
     )
     .join('');

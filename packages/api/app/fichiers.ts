@@ -1,4 +1,4 @@
-import { DESIGN_CSS, DESIGN_ICON_SVG, PALETTE, THEME_COLOR } from '@aimmo/core';
+import { LOGO_SVG, DESIGN_CSS, DESIGN_ICON_SVG, PALETTE, THEME_COLOR } from '@aimmo/core';
 import { COFFRE_JS, CONFORMITE_CSS, CONFORMITE_HTML } from './conformite.ts';
 import { LOUER_CSS, LOUER_HOME_HTML, LOUER_HTML, LOUER_JS, LOUER_MODELES_ENTRY_HTML } from './louer.ts';
 import { INVESTIR_CSS, INVESTIR_HOME_HTML, INVESTIR_HTML, INVESTIR_JS } from './investir.ts';
@@ -128,7 +128,7 @@ export const INDEX_HTML = `<!doctype html>
 </head>
 <body>
 <button id="vers-contenu" type="button" class="evitement" hidden>Aller au contenu</button>
-<header class="tete"><h1 class="marque">AIMMO</h1></header>
+<header class="tete"><h1 class="marque">${LOGO_SVG}</h1></header>
 <div class="frise" aria-hidden="true"></div>
 <nav id="onglets" class="onglets" aria-label="Sections" hidden>
 <button id="journee-ouvrir" type="button" class="discret"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Journée</button>

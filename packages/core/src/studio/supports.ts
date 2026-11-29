@@ -15,7 +15,7 @@ import type { PageBien, PageInput } from '../annonces/page-bien.ts';
 import { renderListingPrint } from '../annonces/page-bien.ts';
 import { euros } from '../annonces/mentions.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { PRINT_DESIGN_CSS } from '../design/systeme.ts';
+import { LOGO_SVG, PRINT_DESIGN_CSS } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { appendEvent } from '../journal/journal.ts';
 import { agentGone } from '../reseau/depart.ts';
@@ -98,7 +98,7 @@ export function renderPanel(input: PageInput): string | null {
   return doc(
     `Panneau · ${p.title}`,
     style,
-    `<section class="page"><div><p class="marque">AIMMO · Réf. ${escapeHtml(p.reference)}</p><p class="etat">${STATE_STAMP[p.state] ?? 'À vendre'}</p><h1>${escapeHtml(p.title!)}</h1><p class="prix">${escapeHtml(euros(p.priceEur!))}</p><p class="mentions">${escapeHtml(p.mentions!)}</p></div>${agentLines(input)}</section>`,
+    `<section class="page"><div><p class="marque">${LOGO_SVG} · Réf. ${escapeHtml(p.reference)}</p><p class="etat">${STATE_STAMP[p.state] ?? 'À vendre'}</p><h1>${escapeHtml(p.title!)}</h1><p class="prix">${escapeHtml(euros(p.priceEur!))}</p><p class="mentions">${escapeHtml(p.mentions!)}</p></div>${agentLines(input)}</section>`,
   );
 }
 
@@ -118,7 +118,7 @@ export function renderFlyer(input: PageInput): string | null {
   return doc(
     `Flyer · ${p.title}`,
     style,
-    `<section class="page"><p class="marque">AIMMO · Réf. ${escapeHtml(p.reference)}</p><div class="frise" aria-hidden="true"></div><h1>${escapeHtml(p.title!)}</h1><p class="prix">${escapeHtml(euros(p.priceEur!))}</p>${photos(input, 2)}<p class="mentions">${escapeHtml(p.mentions!)}</p>${agentLines(input)}</section>`,
+    `<section class="page"><p class="marque">${LOGO_SVG} · Réf. ${escapeHtml(p.reference)}</p><div class="frise" aria-hidden="true"></div><h1>${escapeHtml(p.title!)}</h1><p class="prix">${escapeHtml(euros(p.priceEur!))}</p>${photos(input, 2)}<p class="mentions">${escapeHtml(p.mentions!)}</p>${agentLines(input)}</section>`,
   );
 }
 
@@ -144,7 +144,7 @@ export function renderNeighbourhoodLetter(input: PageInput): string | null {
   return doc(
     `Lettre de quartier · ${p.title}`,
     style,
-    `<section class="page"><p class="marque">AIMMO</p><div class="frise" aria-hidden="true"></div><h1>Du nouveau dans votre quartier</h1>${letter.map((l) => `<p class="lettre">${escapeHtml(l)}</p>`).join('')}` +
+    `<section class="page"><p class="marque">${LOGO_SVG}</p><div class="frise" aria-hidden="true"></div><h1>Du nouveau dans votre quartier</h1>${letter.map((l) => `<p class="lettre">${escapeHtml(l)}</p>`).join('')}` +
       `<div class="bien"><h2>${escapeHtml(p.title!)}</h2><p class="prix">${escapeHtml(euros(p.priceEur!))}</p><p class="mentions">${escapeHtml(p.mentions!)}</p></div>${agentLines(input)}</section>`,
   );
 }
@@ -169,7 +169,7 @@ export function renderBusinessCard(card: BusinessCard): string {
   return doc(
     `Carte de visite · ${card.firstName} ${card.lastName}`,
     style,
-    `<section class="page"><div><h1>${escapeHtml(`${card.firstName} ${card.lastName}`)}</h1><p class="metier">Agent immobilier</p></div><div><p class="coord">${coord}</p><div class="frise" aria-hidden="true"></div><p class="marque">AIMMO</p></div></section>`,
+    `<section class="page"><div><h1>${escapeHtml(`${card.firstName} ${card.lastName}`)}</h1><p class="metier">Agent immobilier</p></div><div><p class="coord">${coord}</p><div class="frise" aria-hidden="true"></div><p class="marque">${LOGO_SVG}</p></div></section>`,
   );
 }
 
