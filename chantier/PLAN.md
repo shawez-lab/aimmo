@@ -14,7 +14,7 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 - Suivi : #854 fusionnée le 2026-11-29, commit f1840a61. Relecture forte et Codex du dernier commit sans P0 ni P1, Vérifier vert. En local : 658 fichiers, 7 934 tests réussis, 4 cas conditionnels ignorés ; check et garde-fous verts. Aucun style produit changé. DSQA02 traite séparément le faux refus dû à un identifiant aléatoire.
 
 ### DSQA02 · Ne pas lire un identifiant de source comme un montant de prêt
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex · Relecture : forte · Dépend de : DSQA01
 - Objectif : rendre déterministe le contrôle AU100 sans confondre un fragment d’identifiant inventé avec une somme en euros ; aucun code métier ni règle R125 changé.
 - Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
@@ -23,6 +23,8 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
 Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
+
+- Résultat : #855 fusionnée, 80a3c2cb ; Vérifier vert et Codex terminé sans remarque sur b819cd3. Trio local vert, 7 934 tests réussis et 4 sauts conditionnels. Aucun calcul ni source produit modifié.
 
 ### NAT01 · Enveloppe native et construction
 - Statut : en cours
@@ -57,6 +59,20 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Objectif : nom, sous-titre, descriptions courte et longue, mots-clés, catégorie, captures aux tailles officielles sur jeu inventé, confidentialité et collecte provisoires, questionnaire d'âge, notes au relecteur et démonstration isolée inventée. Rien n'est soumis.
 - Critères : limites et vocabulaire testés ; sources officielles datées ; aucune fonction annoncée absente ; aucune vraie personne ni mot de passe dans le dossier ; démonstration fonctionnelle et captures contrôlées avant soumission.
 - Attend : H79, H80, H81 et vérification des déclarations au moment de publier.
+
+### NAT05a · Fiches et captures de préparation des stores
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS016, DS019a pour le rendu final
+- Objectif : fiches françaises et anglaises, textes juridiques provisoires, questionnaires préparés et huit captures web réellement rendues sur un parcours inventé. Provenance et statut non soumissible explicites.
+- Critères : dimensions, empreintes, limites et vocabulaire testés ; aucun compte, paiement, secret ni donnée réelle ; trio vert et Codex du dernier commit avant proposition.
+- Attend : rien pour la préparation ; NAT05b pour un dossier soumissible.
+
+### NAT05b · Démonstration, captures natives et dossier final
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a
+- Objectif : démonstration isolée fonctionnelle sur dossiers inventés, sans aucun envoi ni accès de production ; captures des vrais binaires aux tailles requises ; déclarations confrontées aux fonctions livrées, aux SDK et aux services.
+- Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
+- Attend : H79 à H81 pour identité des comptes, signature et transports réels. Aucun compte ni paiement par Codex.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
@@ -8071,6 +8087,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS019 · Aucune image dans toute l'application
+- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
 - Statut : à faire
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
@@ -8540,6 +8557,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS073 · Aucune page en anglais
+- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
 - Statut : à faire
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
@@ -8600,6 +8618,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
+- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
 - Statut : à faire
 - Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
@@ -8618,6 +8637,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
+- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
 - Statut : à faire
 - Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
