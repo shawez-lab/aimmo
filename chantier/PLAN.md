@@ -34,7 +34,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H79 et H80 pour signature et distribution, aucun blocage pour préparer le code.
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -48,7 +48,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H81 pour les transports de production.
 
 ### NAT04 · Icônes et lancement issus du logo
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : normale · Dépend de : DS016, NAT01
 - Objectif : générer toutes les tailles Apple et Android depuis le monogramme SVG partagé, icône adaptative et monochrome Android, écran de lancement clair et sombre.
 - Critères : dimensions, opacité, zones protégées et manifeste testés ; génération reproductible ; aucun ancien logo ; captures sur jeu inventé.
@@ -8060,13 +8060,15 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS016 · Pas de logotype
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS016 (majeur, identité, effort M), endroit : en-tête, icône de l'application — `systeme.ts` (`.marque`, `ICON_SVG`)
 - Constat de l’audit : la marque est le mot AIMMO en capitales espacées, précédé d'un losange de 12 px. L'icône est une maison générique.
 - Objectif : un logotype dessiné, en SVG, avec son monogramme pour l'icône.
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 - Décidé le 2026-11-29 : Shawez autorise la création originale du logo et son intégration dans toutes les surfaces ; SVG partagé, sans police téléchargée. Branche `codex/DS016-logo`. Photos réelles réservées au stockage de production, jamais aux fixtures.
+
+- Suivi : #856 fusionnée le 2026-11-29, 16b55c68. Logotype original partagé en SVG de 561 octets, application, site, espaces et nouveaux documents ; icône issue du monogramme. Coquille web 39 932 / 49 152 octets compressés. Trio local vert, 659 fichiers et 7 938 tests réussis, 4 sauts conditionnels ; 54 contrôles Axe sans violation, captures avant/après dans docs/design/captures/avant-apres/DS016. Relecture forte et Codex du dernier commit sans P0/P1, Vérifier vert. Les documents déjà signés restent figés. La ligne DS016 de PREUVE sera corrigée après fusion de #853.
 
 ### DS017 · En sombre, le bordeaux devient rose
 - Statut : fait (2026-11-27)
@@ -8088,7 +8090,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS019 · Aucune image dans toute l'application
 - Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
-- Statut : à faire
+- Statut : en cours
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
@@ -8558,7 +8560,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS073 · Aucune page en anglais
 - Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
-- Statut : à faire
+- Statut : en cours
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
@@ -8619,7 +8621,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
 - Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
-- Statut : à faire
+- Statut : en cours
 - Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
@@ -8638,7 +8640,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
 - Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
-- Statut : à faire
+- Statut : en cours
 - Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
