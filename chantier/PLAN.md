@@ -20,6 +20,11 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 - Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
 - Suivi : la régression est reproduite sur main avant le logo. Proposition dépendante de DSQA01, à fusionner seulement après elle et après relecture du dernier commit.
 
+### DS00 · Publier les preuves de la passe de design
+- Statut : fait (2026-11-29)
+- Qui : Claude, voie 3 puis relais Codex · Relecture : forte · Dépend de : DS000
+- Résultat : #853 fusionnée, b471c9c8 ; PREUVE et les mesures ponctuelles distinguent ce qui est rejouable de ce qui a été mesuré manuellement. Correction P2 relue sur 90d7b1d, Codex terminé sans remarque et Vérifier vert. Trio local vert, 7 934 tests réussis, 4 sauts conditionnels. Les restes deviennent les tâches de la reprise ; aucun classement de concurrent non vérifié ajouté.
+
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
 Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
@@ -8068,7 +8073,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 - Décidé le 2026-11-29 : Shawez autorise la création originale du logo et son intégration dans toutes les surfaces ; SVG partagé, sans police téléchargée. Branche `codex/DS016-logo`. Photos réelles réservées au stockage de production, jamais aux fixtures.
 
-- Suivi : #856 fusionnée le 2026-11-29, 16b55c68. Logotype original partagé en SVG de 561 octets, application, site, espaces et nouveaux documents ; icône issue du monogramme. Coquille web 39 932 / 49 152 octets compressés. Trio local vert, 659 fichiers et 7 938 tests réussis, 4 sauts conditionnels ; 54 contrôles Axe sans violation, captures avant/après dans docs/design/captures/avant-apres/DS016. Relecture forte et Codex du dernier commit sans P0/P1, Vérifier vert. Les documents déjà signés restent figés. La ligne DS016 de PREUVE sera corrigée après fusion de #853.
+- Suivi : #856 fusionnée le 2026-11-29, 16b55c68. Logotype original partagé en SVG de 561 octets, application, site, espaces et nouveaux documents ; icône issue du monogramme. Coquille web 39 932 / 49 152 octets compressés. Trio local vert, 659 fichiers et 7 938 tests réussis, 4 sauts conditionnels ; 54 contrôles Axe sans violation, captures avant/après dans docs/design/captures/avant-apres/DS016. Relecture forte et Codex du dernier commit sans P0/P1, Vérifier vert. Les documents déjà signés restent figés. La ligne DS016 de PREUVE est actualisée après la fusion de #853, avec ses preuves.
 
 ### DS017 · En sombre, le bordeaux devient rose
 - Statut : fait (2026-11-27)

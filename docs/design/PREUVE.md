@@ -44,7 +44,7 @@ Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son stat
 | DS013 | Un bien n'a pas d'écran à lui | corrigé en partie, reste reporté | PR #822 ; capture DS013-un-bien.jpg | Restent : le fil d'avancement et les étapes en onglets (voir la Suite de DS013 dans `docs/design/AUDIT. |
 | DS014 | « Gagner des mandats » déplie sept outils l'un sous l'autre | corrigé en partie, reste reporté | PR #823 ; capture DS014-gagner.jpg | Reste : ouvrir chaque outil sur son propre écran, avec son « Retour » (voir la Suite de DS014 dans `docs/design/AUDIT. |
 | DS015 | La marque n'a pas de voix typographique tenue | corrigé | essai `design.test.ts` | — |
-| DS016 | Pas de logotype | reporté | — | le logotype est le choix de Shawez, aucun fichier de marque dans le dépôt ; inventer un logo n'a pas de sens |
+| DS016 | Pas de logotype | corrigé | PR #856 ; docs/design/LOGO.md ; captures avant-après DS016 | Dessin original autorisé par Shawez le 29 novembre : SVG partagé de 561 octets, application, site et nouveaux documents. Coquille 39 932 sur 49 152 octets compressés ; 54 contrôles Axe sans violation. Les documents signés restent figés. |
 | DS017 | En sombre, le bordeaux devient rose | corrigé | essai `design.test.ts` | — |
 | DS018 | La frise rayée se lit comme un ruban de chantier | corrigé | essai `design.test.ts` | — |
 | DS019 | Aucune image dans toute l'application | reporté | — | les photos publiques sont les siennes et haut de gamme ; le jeu de test n'en a aucune, une photo inventée serait fausse |
