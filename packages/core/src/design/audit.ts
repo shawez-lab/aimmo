@@ -124,7 +124,8 @@ export function htmlProblems(html: string, options: HtmlAuditOptions = {}): stri
   const page = html.replace(/<!--[\s\S]*?-->/g, '');
   const body = page.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
   if (!/^<!doctype html>/i.test(page.trim())) problems.push('pas de « <!doctype html> »');
-  if (!/<html\s[^>]*lang="fr"/i.test(page)) problems.push('langue de la page absente');
+  // DS073a : le site livre le français et l'anglais. Une langue déclarée reste obligatoire sur la racine.
+  if (!/<html\b[^>]*\slang="(?:fr|en)"/i.test(page)) problems.push('langue de la page absente');
   const title = /<title>([\s\S]*?)<\/title>/i.exec(page);
   if (!title || !textOf(title[1]!)) problems.push('titre de la page absent');
   if (!/<meta\s+charset="utf-8"/i.test(page)) problems.push('jeu de caractères absent');
