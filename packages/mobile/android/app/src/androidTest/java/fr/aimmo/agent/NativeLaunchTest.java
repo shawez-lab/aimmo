@@ -6,8 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.app.UiModeManager;
-import android.os.Build;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.view.WindowCompat;
 import androidx.core.content.ContextCompat;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -17,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.Arrays;
-import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -57,14 +55,12 @@ public class NativeLaunchTest {
 
     @Test
     public void statusBarGlyphsRemainReadableInBothThemes() throws Exception {
-        Assume.assumeTrue(Build.VERSION.SDK_INT >= 31);
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var context = instrumentation.getTargetContext();
-        var mode = context.getSystemService(UiModeManager.class);
-        int previous = mode.getApplicationNightMode();
+        int previous = AppCompatDelegate.getDefaultNightMode();
         try {
-            for (int theme : new int[] { UiModeManager.MODE_NIGHT_NO, UiModeManager.MODE_NIGHT_YES }) {
-                mode.setApplicationNightMode(theme);
+            for (int theme : new int[] { AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.MODE_NIGHT_YES }) {
+                instrumentation.runOnMainSync(() -> AppCompatDelegate.setDefaultNightMode(theme));
                 Intent intent = new Intent(context, MainActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 MainActivity activity = (MainActivity) instrumentation.startActivitySync(intent);
@@ -74,7 +70,7 @@ public class NativeLaunchTest {
                         var latch = new CountDownLatch(1);
                         var value = new AtomicReference<String>();
                         instrumentation.runOnMainSync(() -> activity.getBridge().getWebView().evaluateJavascript(
-                            "!!document.getElementById('connexion') && getComputedStyle(document.getElementById('connexion')).display !== 'none'",
+                            "!!document.getElementById('connexion') && getComputedStyle(document.getElementById('connexion')).display !== 'none' && matchMedia('(prefers-color-scheme: dark)').matches === " + (theme == AppCompatDelegate.MODE_NIGHT_YES),
                             result -> { value.set(result); latch.countDown(); }
                         ));
                         assertTrue(latch.await(2, TimeUnit.SECONDS));
@@ -87,9 +83,9 @@ public class NativeLaunchTest {
                     var lightAppearance = new AtomicBoolean();
                     instrumentation.runOnMainSync(() -> lightAppearance.set(WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView()).isAppearanceLightStatusBars()));
                     // La propriété Android "light appearance" produit des glyphes sombres sur fond clair.
-                    assertEquals(theme == UiModeManager.MODE_NIGHT_NO, lightAppearance.get());
+                    assertEquals(theme == AppCompatDelegate.MODE_NIGHT_NO, lightAppearance.get());
                 } finally { instrumentation.runOnMainSync(activity::finish); }
             }
-        } finally { mode.setApplicationNightMode(previous); }
+        } finally { instrumentation.runOnMainSync(() -> AppCompatDelegate.setDefaultNightMode(previous)); }
     }
 }
