@@ -307,6 +307,9 @@ globalThis.AIMMO_OFFRES = function (t) {
     var sheet = el('ul', null, 'constats');
     box.appendChild(button('Voir le contrôle', act(function () { return control(sheet, o.id); })));
     box.appendChild(sheet);
+    var personal = el('div');
+    box.appendChild(button('Voir les réponses personnelles des vendeurs', act(function () { return sellerResponses(personal, o.id); })));
+    box.appendChild(personal);
     var hist = Array.isArray(o.history) ? o.history : [];
     if (hist.length) {
       var d = el('details');
@@ -335,6 +338,28 @@ globalThis.AIMMO_OFFRES = function (t) {
     if (l.check === 'pret' && l.status === 'different') return 'Prêt de la condition : ' + money(l.conditionLoanEur) + ', prêt déclaré : ' + money(l.declaredLoanEur) + '.';
     return (LINES[l.check] && LINES[l.check][l.status]) || 'Constat à relire.';
   }
+  // Des constats, ligne par ligne : jamais une note [R14].
+  function sellerResponses(box, id) {
+    var mine = ++seq;
+    clear(box);
+    state('Lecture des réponses…');
+    return send('/v1/offres/' + encodeURIComponent(id) + '/reponses-vendeurs').then(function (res) {
+      if (res.gone || mine !== seq) return false;
+      if (!res.ok) { state(why(res, 'Les réponses personnelles sont indisponibles : réessayez.')); return false; }
+      state('');
+      var rows = Array.isArray(res.body.data) ? res.body.data : [];
+      box.appendChild(el('p', 'Ces choix ne changent pas la réponse collective de l’offre. La réponse rapportée garde sa preuve.', 'doux'));
+      if (!rows.length) box.appendChild(el('p', 'Aucune réponse personnelle enregistrée.', 'doux'));
+      var list = el('ul');
+      rows.forEach(function (r) {
+        if (r.outcome !== 'acceptee' && r.outcome !== 'refusee') return;
+        list.appendChild(el('li', (r.sellerName || 'Vendeur') + ' · ' + (r.outcome === 'acceptee' ? 'accord personnel' : 'refus personnel') + ' · ' + when(r.respondedAt)));
+      });
+      box.appendChild(list);
+      return true;
+    });
+  }
+
   // Des constats, ligne par ligne : jamais une note [R14].
   function control(sheet, id) {
     var mine = ++seq;

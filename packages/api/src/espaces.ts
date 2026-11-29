@@ -41,6 +41,7 @@ import {
 import type { SellerKeyEntry } from '../../core/src/cles/cles.ts';
 import type { MediaStore } from './vitrine.ts';
 import { PHOTO_REF, thumbnailBytes, thumbnailKey } from './vignettes.ts';
+import { SellerOfferResponses } from '../../core/src/offres/seller-responses.ts';
 
 export const ESPACE_PATH = '/espace/';
 export const SESSION_COOKIE = '__Host-aimmo_espace';
@@ -116,6 +117,7 @@ export function espacesCore(s: EspacesServices) {
   const entree = new EntreeEspace(s.db, s.journal, s.parties, { now: s.now, baseUrl: s.baseUrl, ...(s.newToken ? { newToken: s.newToken } : {}), ...(s.newId ? { newId: s.newId } : {}) });
   return {
     entree,
+    reponsesVendeur: new SellerOfferResponses(s.db, s.acces, s.journal, { now: s.now, ...(s.newId ? { newId: s.newId } : {}) }),
     vendeur: new EspaceVendeur(s.vendeur, s.journal, { now: s.now }),
     proprietaire: new EspaceProprietaire(s.proprietaire, s.journal, { now: s.now }),
     acquereur: new EspaceAcquereur(s.db, s.acquereur, s.gestes, s.journal, { now: s.now, ...(s.newId ? { newId: s.newId } : {}) }),
@@ -330,7 +332,7 @@ function sellerHtml(biens: Extract<Awaited<ReturnType<EspaceVendeur['vue']>>, { 
       const visits = new Preuve();
       lists.add('Visites', b.visits.map((v) => (visits.next(), `<li>${shown(v.at, visits, 'date')} · ${shown(v.state, visits, 'état')}<br>${shown(v.report, visits, 'compte rendu')}</li>`)), 'Aucune visite pour l’instant.', visits);
       const offers = new Preuve();
-      lists.add('Offres', b.offers.map((o) => (offers.next(), `<li>${shown(o.amount, offers, 'montant', true)} · net vendeur ${shown(o.netSeller, offers, 'net vendeur', true)} · ${shown(o.state, offers, 'état')}<br>Reçue le ${shown(o.receivedAt, offers, 'réception')} · conditions : ${shown(o.conditions, offers, 'conditions')} · valable jusqu’au ${shown(o.validUntil, offers, 'validité')}</li>`)), 'Aucune offre pour l’instant.', offers);
+      lists.add('Offres', b.offers.map((o) => (offers.next(), `<li>${shown(o.amount, offers, 'montant', true)} · net vendeur ${shown(o.netSeller, offers, 'net vendeur', true)} · ${shown(o.state, offers, 'état')}<br>Reçue le ${shown(o.receivedAt, offers, 'réception')} · conditions : ${shown(o.conditions, offers, 'conditions')} · valable jusqu’au ${shown(o.validUntil, offers, 'validité')}${/^[A-Za-z0-9_-]{1,64}$/.test(o.id) ? `<br><a href="${ESPACE_PATH}offre?offre=${encodeURIComponent(o.id)}">Ma réponse à cette offre</a>` : ''}</li>`)), 'Aucune offre pour l’instant.', offers);
       const documents = new Preuve();
       lists.add('Documents', b.documents.map((d) => (documents.next(), `<li>${escape(d.title)} · ${shown(d.signature, documents, 'signature')}${d.number.value === null ? '' : ` · n° ${shown(d.number, documents, 'numéro')}`}</li>`)), 'Aucun document.', documents);
       const appointments = new Preuve();
@@ -449,6 +451,22 @@ async function spaceHtml(s: EspacesServices, viewer: ClientViewer): Promise<{ ht
   return { html, views };
 }
 
+/** Les refus du module, sans exposer un état interne ni le dossier d'une autre personne. */
+function sellerResponseReason(code: string): string {
+  const reasons: Record<string, string> = {
+    invalid: 'Choisissez votre accord ou votre refus avec les boutons de la page.',
+    expired: 'Cette offre est échue. Aucune nouvelle réponse ne peut être enregistrée ici.',
+    withdrawn: 'Ce bien n’est plus en vente. Aucune nouvelle réponse ne peut être enregistrée ici.',
+    not_transmitted: 'Votre agent immobilier doit encore vous présenter cette offre.',
+    already_decided: 'Cette offre a déjà reçu une réponse. Votre agent immobilier vous confirme la suite.',
+    already_answered: 'Votre réponse personnelle est déjà enregistrée. Elle reste telle que vous l’avez donnée.',
+    negotiating: 'Une proposition est en cours. Relisez-la avec votre agent immobilier.',
+    other_accepted: 'Une autre offre a été retenue pour ce bien. Votre agent immobilier vous confirme la suite.',
+    offer_changed: 'La situation de cette offre a changé. Rouvrez la page avant de répondre.',
+  };
+  return reasons[code] ?? 'La réponse n’est pas enregistrée. Revenez à votre espace et réessayez.';
+}
+
 /** Une page de l'espace client, ou `null` si l'adresse n'est pas à lui. */
 export async function handleEspacePublic(request: Request, s: EspacesServices): Promise<Response | null> {
   const url = new URL(request.url);
@@ -463,6 +481,35 @@ export async function handleEspacePublic(request: Request, s: EspacesServices): 
     const viewer = t ? await c.entree.session(t) : null;
     return viewer?.networkId === s.networkId ? viewer : null;
   };
+
+  if (path === 'offre') {
+    if (method !== 'GET' && method !== 'HEAD' && !writing) return page(405, 'Méthode non admise', '<p>Utilisez les boutons de votre espace.</p>');
+    const viewer = await session();
+    if (!viewer) return redirect(ESPACE_PATH);
+    const asked = url.searchParams.get('offre') ?? '';
+    const id = url.searchParams.size === 1 && /^[A-Za-z0-9_-]{1,64}$/.test(asked) ? asked : '?';
+    const back = `<p><a href="${ESPACE_PATH}">Revenir à votre espace</a></p>`;
+    if (writing) {
+      const form = await readForm(request);
+      const input = form?.size === 1 && form.has('choix') ? { outcome: form.get('choix') } : { invalid_form: true };
+      const r = await c.reponsesVendeur.respond(viewer, id, input);
+      if (r.ok) return redirect(`${ESPACE_PATH}offre?offre=${encodeURIComponent(id)}`);
+      if (r.rule === 'R161') return page(403, 'Offre non visible', `<p>Cette offre n’est pas accessible dans votre espace.</p>${back}`);
+      return page(r.code === 'invalid' ? 400 : 409, 'Réponse non enregistrée', `<p>${escape(sellerResponseReason(r.code))}</p><p><a href="${ESPACE_PATH}offre?offre=${encodeURIComponent(id)}">Revoir cette offre</a></p>${back}`);
+    }
+    const r = await c.reponsesVendeur.forSeller(viewer, id);
+    if (!r.ok) return page(403, 'Offre non visible', `<p>Cette offre n’est pas accessible dans votre espace.</p>${back}`);
+    const o = r.value;
+    const conditions: Record<string, string> = { pret: 'prêt immobilier', vente_autre_bien: 'vente d’un autre bien', permis_construire: 'permis de construire', certificat_urbanisme: 'certificat d’urbanisme', autre: 'autre condition à relire avec votre agent immobilier' };
+    const facts = `<p>Montant de l’offre reçue<br><strong>${escape(o.amountEur.toLocaleString('fr-FR'))} €</strong></p><p>Reçue le ${escape(frenchDate(o.receivedAt))}<br>Valable jusqu’au ${escape(frenchDate(o.validUntil))}</p><p>Conditions : ${escape(o.conditions.length ? o.conditions.map((kind) => conditions[kind] ?? 'non communiquée').join(', ') : 'sans condition suspensive')}</p><details><summary>Source et date de l’offre</summary><p>Source : registre des offres<br>Rangée le ${escape(frenchDate(o.recordedAt))}</p></details>`;
+    const note = '<p>Vous répondez pour vous. Les autres vendeurs répondent de leur côté. Ce geste ne crée aucune signature.</p>';
+    const response = o.response
+      ? `<p role="status">${o.response.outcome === 'acceptee' ? 'Votre accord personnel est enregistré' : 'Votre refus personnel est enregistré'} le ${escape(frenchDate(o.response.respondedAt))}.</p><details><summary>Source et date de votre réponse</summary><p>Source : votre réponse dans l’espace<br>Rangée le ${escape(frenchDate(o.response.respondedAt))}</p></details>`
+      : o.mayRespond
+        ? `<p>Votre agent immobilier conserve l’offre reçue et ses conditions complètes. Vérifiez-les avec lui avant de répondre.</p><form method="post" action="${ESPACE_PATH}offre?offre=${encodeURIComponent(id)}"><button name="choix" value="acceptee" type="submit" class="secondaire">Indiquer mon accord</button><button name="choix" value="refusee" type="submit" class="secondaire">Indiquer mon refus</button></form>`
+        : `<p>${escape(sellerResponseReason(o.reason ?? 'offer_changed'))}</p>`;
+    return page(200, 'Ma réponse à cette offre', `<section>${facts}${note}${response}</section>${back}`);
+  }
 
   if (path === 'photo' && (method === 'GET' || method === 'HEAD')) {
     const privateHeaders = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex, nofollow' };

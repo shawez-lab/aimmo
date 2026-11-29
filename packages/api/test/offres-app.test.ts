@@ -95,6 +95,29 @@ describe('O10 · écran des offres', () => {
     expect(text).toContain('Prochain pas : la transmettre au vendeur.');
   });
 
+
+  it('[R16, R57] DS082b · les réponses personnelles se lisent par geste, sans décision collective ni envoi', async () => {
+    const t = await run({ [SUIVI]: ok(board([OFFER])), 'GET /v1/offres/o1/reponses-vendeurs': ok([{ id: 'r1', outcome: 'acceptee', respondedAt: '2027-03-01T10:00:00.000Z', sellerName: 'Camille <b>Exemple</b>' }]) });
+    await t.open();
+    expect(t.calls.some((c) => c.url.endsWith('/reponses-vendeurs'))).toBe(false);
+    await t.click(t.byText('Voir les réponses personnelles des vendeurs'));
+    expect(t.body().textContent).toContain('Camille <b>Exemple</b>');
+    expect(t.body().textContent).toContain('accord personnel');
+    expect(t.body().textContent).toContain('Ces choix ne changent pas la réponse collective de l’offre');
+    expect(t.posts()).toEqual([]);
+    expect(t.calls.filter((c) => c.url.endsWith('/reponses-vendeurs'))).toHaveLength(1);
+  });
+
+  it('[R16] DS082b · un refus ou une panne de lecture reste explicite, sans inventer de réponse', async () => {
+    const t = await run({ [SUIVI]: ok(board([OFFER])), 'GET /v1/offres/o1/reponses-vendeurs': no(403, 'role') });
+    await t.open();
+    await t.click(t.byText('Voir les réponses personnelles des vendeurs'));
+    expect(t.state()).toContain('Ce bien n’est pas dans vos droits');
+    expect(t.body().textContent).not.toContain('accord personnel');
+    t.table['GET /v1/offres/o1/reponses-vendeurs'] = () => Promise.reject(new TypeError('réseau'));
+    await t.click(t.byText('Voir les réponses personnelles des vendeurs'));
+    expect(t.state()).toContain('Pas de réseau');
+  });
   it('[R56] un registre abîmé se dit, et l’ordre reste celui du serveur', async () => {
     const t = await run({ [SUIVI]: ok(board([OFFER, { ...OFFER, id: 'o2', seq: 2, amountEur: 300000 }], false)) });
     await t.open();
