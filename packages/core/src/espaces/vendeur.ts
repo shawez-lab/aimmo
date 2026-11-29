@@ -135,7 +135,7 @@ export interface SourcesVendeur {
 export const CHAMPS_VENDEUR = {
   bien: ['reference', 'city', 'status', 'price', 'address', 'photo', 'agent', 'milestones', 'nextStep'],
   visite: ['at', 'state', 'report', 'interest'],
-  offre: ['receivedAt', 'amount', 'netSeller', 'conditions', 'validUntil', 'state'],
+  offre: ['id', 'receivedAt', 'amount', 'netSeller', 'conditions', 'validUntil', 'state'],
   document: ['title', 'kind', 'addedAt', 'signature', 'number'],
   rendezVous: ['at', 'kind', 'state'],
   point: ['weekOf', 'text'],
@@ -150,6 +150,7 @@ export interface VueVisite {
 }
 
 export interface VueOffre {
+  id: string;
   receivedAt: Fait<string>;
   amount: Fait<number>;
   netSeller: Fait<number>;
@@ -371,6 +372,7 @@ export class EspaceVendeur {
       })),
       // Dans l'ordre d'arrivée, sans tri ni note [R14, R57].
       offers: byDate(offers, (o) => o.receivedAt).map((o) => ({
+        id: o.id,
         receivedAt: fait(o.receivedAt, SOURCES.offres, o.receivedAt),
         amount: fait(o.amountEur, SOURCES.offres, o.receivedAt),
         netSeller: fait(o.netSellerEur, SOURCES.mandat, o.receivedAt),
