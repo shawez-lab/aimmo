@@ -35,7 +35,7 @@ describe('EC05 · relevé prouvé de l’espace (Jamais vu)', () => {
   it('[R164] un relevé intact est vérifié avec sa date, à partir du relevé seul', async () => {
     const { made } = await releve();
     expect(made).not.toBeNull();
-    expect(made!.text).toContain('Prix : 245000 (mandat en vigueur, 2027-05-01T10:00:00.000Z)');
+    expect(made!.text).toContain('Prix : 245000 · Source : mandat en vigueur · Date : 2027-05-01T10:00:00.000Z');
     expect(made!.text).toContain('Compte rendu : Lumineux, réserve sur la cuisine.');
     expect(made!.text).toContain('Fait le : 2027-06-08T08:00:00.000Z');
     // Un autre vérificateur, avec la seule clé : aucune base, aucun journal à lire.
@@ -43,6 +43,31 @@ describe('EC05 · relevé prouvé de l’espace (Jamais vu)', () => {
     expect(await verifier.verify(made!.text)).toEqual({ status: 'intact', madeAt: '2027-06-08T08:00:00.000Z' });
     // Les sauts de ligne Windows d'une copie ne changent rien.
     expect(await verifier.verify(made!.text.replace(/\n/g, '\r\n'))).toEqual({ status: 'intact', madeAt: '2027-06-08T08:00:00.000Z' });
+  });
+
+  it('[R161, R164] DS082a · le relevé signé nomme en français les nouvelles rubriques du vendeur', async () => {
+    const extended: SourcesVendeur = { ...sources,
+      sellerPropertiesOf: async () => [{ propertyId: 'b1', reference: 'B-1', city: 'Villebrune', status: 'available', statusAt: '2027-05-02T09:00:00.000Z', askingPriceEur: 245_000, mandateSignedAt: '2027-05-01T10:00:00.000Z', presentation: {
+        address: { value: '14 rue des Essais, 00000 Villebrune', at: '2027-05-02T09:00:00.000Z' },
+        photo: { ref: 'biens/b1/00000001-0000-4000-8000-000000000000.jpg', at: '2027-05-03T09:00:00.000Z' },
+        agent: { name: 'Camille Exemple', phone: '+33 3 00 00 00 00', email: 'camille@example.test', at: '2027-05-04T09:00:00.000Z' },
+        milestones: [{ label: 'Mandat signé', source: 'registre des mandats', at: '2027-05-01T10:00:00.000Z' }],
+      } }],
+      appointmentsOf: async () => [{ id: 'r1', at: '2027-06-09T16:00:00.000Z', kind: 'Point avec votre agent immobilier', state: 'confirme' }],
+    };
+    const journal = new MemoryJournalStore();
+    const view = await new EspaceVendeur(extended, journal, { now: () => NOW }).vue(viewer);
+    if (!view.ok) throw new Error('vue');
+    const signed = new ReleveEspace([KEY], journal, { now: () => NOW });
+    const report = (await signed.make(viewer, 'vente de B-1', view.value))!;
+    for (const label of ['Adresse du bien', 'Photo du bien', 'Votre agent immobilier', 'Nom', 'Téléphone', 'Adresse e-mail', 'Avancement de la vente', 'Prochaine étape']) expect(report.text).toMatch(new RegExp(`^\\s*${label}(?: :|$)`, 'mu'));
+    expect(report.text).toContain('Camille Exemple');
+    expect(report.text).toContain('Point avec votre agent immobilier');
+    expect(report.text).not.toMatch(/^\s*(?:address|photo|agent|name|phone|email|milestones|nextStep)(?: :|$)/mu);
+    expect(report.text).not.toMatch(/[()]/u);
+    expect(await signed.verify(report.text)).toEqual({ status: 'intact', madeAt: NOW.toISOString() });
+    expect(await signed.verify(report.text.replace('Camille Exemple', 'Autre Exemple'))).toEqual({ status: 'modifie' });
+    expect(renderView({ address: { value: null, label: 'non communiquée' }, agent: { name: { value: null, label: 'non communiquée' } }, milestones: [], nextStep: { label: { value: null, label: 'non communiquée' }, at: { value: null, label: 'non communiquée' } } })).toContain('Adresse du bien : non communiquée');
   });
 
   it('[R164] un relevé modifié d’un seul caractère, n’importe où, est refusé', async () => {
