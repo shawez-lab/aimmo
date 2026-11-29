@@ -1,0 +1,197 @@
+{
+  "sourceSha256": "982c0b1b54fdfe37e4867ee7a7b3da69ffdf4c04b4ab6b977e926e2586a646c8",
+  "files": [
+    {
+      "path": "android/app/src/main/res/drawable/aimmo_launch_background.xml",
+      "sha256": "ce1bee248da386723b1b6820f88bd63105b60635ccd94335a401f0946e16b492"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/aimmo_launch_icon.xml",
+      "sha256": "66bdffe3667945184a2205474348fee8494d857cfee9d7cd6d93cdbb1e202f43"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_aimmo_notification.xml",
+      "sha256": "66c87c735d92aebb7d189b34a8810896914fd5ede6597379bf31ed53eca70838"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_launcher_background.xml",
+      "sha256": "61c4fa39cc36497050514650963d5e77d8ced7bf9409da5ee8e3dab541dd0481"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "sha256": "92d60fc9a53f20140baf61b9cd6d4a6f0218b361d35ceae3becfb8f50abf0f47"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha256": "b55af43405cc762d80dede59a378379c094f644a4640d0af58f128013c945163"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "b55af43405cc762d80dede59a378379c094f644a4640d0af58f128013c945163"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "sha256": "201bfade343e5a0ea58b1b3991f79ef65fb20b17d8d2705711862df1cc07b973"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "sha256": "201bfade343e5a0ea58b1b3991f79ef65fb20b17d8d2705711862df1cc07b973"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "sha256": "0d38e08254a6a8f69dd0683e49d0cb31bdb9c9d6d1a52ce07a13f5c3b37c3234"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "sha256": "0d38e08254a6a8f69dd0683e49d0cb31bdb9c9d6d1a52ce07a13f5c3b37c3234"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "sha256": "7ccd133831e421e5f317b5337b00007b384484f8a85de87d52e1fef028b95ade"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "sha256": "7ccd133831e421e5f317b5337b00007b384484f8a85de87d52e1fef028b95ade"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "sha256": "16ea15b1dedf3e75c7c95a5761b60354214c0a5a7a9c8f82e23739d02fdbf2be"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "sha256": "16ea15b1dedf3e75c7c95a5761b60354214c0a5a7a9c8f82e23739d02fdbf2be"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha256": "c1e525ee619893511285f3d5b59c1a79d246b16816346e90641de1a2c0be87a4"
+    },
+    {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sha256": "c1e525ee619893511285f3d5b59c1a79d246b16816346e90641de1a2c0be87a4"
+    },
+    {
+      "path": "android/app/src/main/res/values-night/aimmo-assets.xml",
+      "sha256": "5bc889f7cafa30e9fefee6153298619e482b0dd6a47cd71e64c1a0c4413814a9"
+    },
+    {
+      "path": "android/app/src/main/res/values/aimmo-assets.xml",
+      "sha256": "7863ab7dcfffc4f9957411bbdbe29fd5c04d82da55216cb8d2d3aedefd2a4f3a"
+    },
+    {
+      "path": "android/app/src/main/res/values/styles.xml",
+      "sha256": "4a9bbc324bcaed5cc3bae1655150190aa758265acf28b5c0c489d1b239e3a089"
+    },
+    {
+      "path": "assets/generated/icon-foreground.svg",
+      "sha256": "cc1fff05ea7c2e2062fcbf5b99dcb546f1916ddf4004721019e4c7957ad95642"
+    },
+    {
+      "path": "assets/generated/icon.svg",
+      "sha256": "fca5ab01393399ebd41a0703b10fbf3a6b6ce26a594e930969008f9838520952"
+    },
+    {
+      "path": "assets/generated/launch-dark.svg",
+      "sha256": "5a77749bbea4f6d7bec8adba230e8c5ad77d0e86b0ac1c40ea55ec49f0315db1"
+    },
+    {
+      "path": "assets/generated/launch-light.svg",
+      "sha256": "7277064226ba39e40cd1d78606ed9c2b8aae839da492f90384e3385a08974a29"
+    },
+    {
+      "path": "assets/generated/stores/app-store-1024.png",
+      "sha256": "5de6ae3864ab245a751b56fe6109741538d2d94ed839bb9ba52283a7a9b07e67"
+    },
+    {
+      "path": "assets/generated/stores/google-play-512.png",
+      "sha256": "0e47d569d3d4270549bc701fb59563e18abd1d7872bc7685386cec25bb4ab8d8"
+    },
+    {
+      "path": "assets/generated/stores/google-play-feature-1024x500.png",
+      "sha256": "69662dc26fd64dbb19c58f51aef36c03d00b529a65b255a5eedede7360742d19"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "sha256": "7654a1f0be09d4d837ceab7f06dd7195cace5717e4c47013bb85f271c4663be0"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-20@2x.png",
+      "sha256": "df1eac8259ec3a43b68bb4c263d5f39abc1f6420e7dad07bb804344c1a98bb79"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-20@3x.png",
+      "sha256": "5079822ebe7d6f1c8b637e3d36ae9f2733f182bcb3ffb6de0400490a996e7475"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-29@2x.png",
+      "sha256": "1c413e9ab5aaab82e33e3134f04a51cfeaa5ed02d602a6552cf410a03f158034"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-29@3x.png",
+      "sha256": "ad3a50c03b2d9d565d5653c092fc6a568568a74794bd91eaa52200b4208cd368"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-40@2x.png",
+      "sha256": "ea8ac09c41675bb646d885bdf3ef1419f67cb73dc3b40ed6a0c112186aeeeec7"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-40@3x.png",
+      "sha256": "495ba43b9e90a5bec8e5708d95bb97e003f851453cbc01cbf40133309a7821e7"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-60@2x.png",
+      "sha256": "495ba43b9e90a5bec8e5708d95bb97e003f851453cbc01cbf40133309a7821e7"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-60@3x.png",
+      "sha256": "99ec1c7b34530db76cd56e4522aa51807f0e22c1d46b7640cf6f20e51bb8c710"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-dark-1024.png",
+      "sha256": "6b12d97576bb1e026ab14f6d1911be606c64d8e36d6351f7ae577909222545a8"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-default-1024.png",
+      "sha256": "5de6ae3864ab245a751b56fe6109741538d2d94ed839bb9ba52283a7a9b07e67"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/AppIcon.appiconset/icon-tinted-1024.png",
+      "sha256": "6648ccc8fb823ff1459ee754673280091f7a83db67d6ec0f2ae52b29605bfb7a"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+      "sha256": "9eeed57f00e8c6acb3690e108066987b8417b770104b52dd1577898e1ff424f7"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/Contents.json",
+      "sha256": "460b11b1e1949250a438e78083373944f7d00c089b43e585e23c0142174334df"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-dark@1x.png",
+      "sha256": "505d78c7d0598d9bea822b19d30ebddf48233ed1ad8802dce8cb821a035e6b2d"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-dark@2x.png",
+      "sha256": "aa053ab4b721f253b923862256aef595cfa05ca4fafb5eb58fd70b1b5bcbd560"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-dark@3x.png",
+      "sha256": "20fe84f1495f1c4082a14befc96ea876693cd8ab327ff52c58fbb7710e9cfba4"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-light@1x.png",
+      "sha256": "bc51c8f7c1fde6f78a545562b2aa087b505a21aa87c74bac47309e533a9bedac"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-light@2x.png",
+      "sha256": "c2af59e791fe4c3a6a3819702be127fbc81b122febf89704428f1637fdfcd0a5"
+    },
+    {
+      "path": "ios/App/App/Assets.xcassets/Splash.imageset/launch-light@3x.png",
+      "sha256": "602273f5eeb21cb18ba38f00f527ebbb274a3493ccf9d74386cebb405e0efa2d"
+    },
+    {
+      "path": "ios/App/App/Base.lproj/LaunchScreen.storyboard",
+      "sha256": "f1a2f2f70781795ac5610d682fdc064326aa138ad2c4ce12122cfe595c263745"
+    }
+  ]
+}

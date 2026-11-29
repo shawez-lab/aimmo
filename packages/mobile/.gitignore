@@ -7,3 +7,4 @@ build/
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+.assets-export*.mjs

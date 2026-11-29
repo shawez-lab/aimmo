@@ -14,10 +14,12 @@ function withoutSDK(platform: 'ios' | 'android') {
     mkdirSync(join(directory, 'path-sans-sdk'));
     writeFileSync(join(mobile, 'scripts/build-native.mjs'), readFileSync(new URL('../../mobile/scripts/build-native.mjs', import.meta.url)));
     writeFileSync(join(mobile, 'scripts/build.mjs'), "console.log('fixture-web-prepared');\n");
+    writeFileSync(join(mobile, 'scripts/assets.mjs'), "console.log('fixture-assets-prepared');\n");
     writeFileSync(join(directory, 'node_modules/@capacitor/cli/bin/capacitor'), "console.log('fixture-cap-sync-' + process.argv[3]);\n");
     const env = { PATH: join(directory, 'path-sans-sdk') };
     const result = spawnSync(process.execPath, [join(mobile, 'scripts/build-native.mjs'), platform], { cwd: mobile, env, encoding: 'utf8' });
     expect(result.error).toBeUndefined();
+    expect(result.stdout).toContain('fixture-assets-prepared');
     expect(result.stdout).toContain('fixture-web-prepared');
     expect(result.stdout).toContain('fixture-cap-sync-' + platform);
     expect(result.status).not.toBeNull();

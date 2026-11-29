@@ -11,6 +11,7 @@ const run = (command, args, cwd = root) => {
   if (result.error) throw new Error(`${command} indisponible : installer le SDK décrit dans docs/mobile/CONSTRUCTION.md.`);
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
+run(process.execPath, ['scripts/assets.mjs']);
 run(process.execPath, ['scripts/build.mjs']);
 run(process.execPath, ['../../node_modules/@capacitor/cli/bin/capacitor', 'sync', platform]);
 if (platform === 'ios') {
