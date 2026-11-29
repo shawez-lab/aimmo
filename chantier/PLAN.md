@@ -7,22 +7,29 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 ## Fiabilité des preuves de design
 
 ### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : corriger le faux refus du contrôle Chromium sur les polices dont les glyphes dépassent leur ligne sans être masqués ; aucun style produit changé.
 - Critères : cas inventés de ligne visible admise, contenu coupé sur chaque axe refusé, élément hors feuille refusé et chevauchement des coordonnées de l’agent refusé ; dimensions et pagination existantes conservées ; check, tests et garde-fous verts.
-- Suivi : le faux refus est reproduit sur la base de main et corrigé dans le contrôle seul. Les propositions #852 et #853 attendent cette correction pour reprendre leur vérification complète.
+- Suivi : #854 fusionnée le 2026-11-29, commit f1840a61. Relecture forte et Codex du dernier commit sans P0 ni P1, Vérifier vert. En local : 658 fichiers, 7 934 tests réussis, 4 cas conditionnels ignorés ; check et garde-fous verts. Aucun style produit changé. DSQA02 traite séparément le faux refus dû à un identifiant aléatoire.
 
 ### DSQA02 · Ne pas lire un identifiant de source comme un montant de prêt
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex · Relecture : forte · Dépend de : DSQA01
 - Objectif : rendre déterministe le contrôle AU100 sans confondre un fragment d’identifiant inventé avec une somme en euros ; aucun code métier ni règle R125 changé.
 - Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
 - Suivi : la régression est reproduite sur main avant le logo. Proposition dépendante de DSQA01, à fusionner seulement après elle et après relecture du dernier commit.
 
+### DS00 · Publier les preuves de la passe de design
+- Statut : fait (2026-11-29)
+- Qui : Claude, voie 3 puis relais Codex · Relecture : forte · Dépend de : DS000
+- Résultat : #853 fusionnée, b471c9c8 ; PREUVE et les mesures ponctuelles distinguent ce qui est rejouable de ce qui a été mesuré manuellement. Correction P2 relue sur 90d7b1d, Codex terminé sans remarque et Vérifier vert. Trio local vert, 7 934 tests réussis, 4 sauts conditionnels. Les restes deviennent les tâches de la reprise ; aucun classement de concurrent non vérifié ajouté.
+
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
 Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
+
+- Résultat : #855 fusionnée, 80a3c2cb ; Vérifier vert et Codex terminé sans remarque sur b819cd3. Trio local vert, 7 934 tests réussis et 4 sauts conditionnels. Aucun calcul ni source produit modifié.
 
 ### NAT01 · Enveloppe native et construction
 - Statut : en cours
@@ -32,7 +39,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H79 et H80 pour signature et distribution, aucun blocage pour préparer le code.
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -46,7 +53,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H81 pour les transports de production.
 
 ### NAT04 · Icônes et lancement issus du logo
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : normale · Dépend de : DS016, NAT01
 - Objectif : générer toutes les tailles Apple et Android depuis le monogramme SVG partagé, icône adaptative et monochrome Android, écran de lancement clair et sombre.
 - Critères : dimensions, opacité, zones protégées et manifeste testés ; génération reproductible ; aucun ancien logo ; captures sur jeu inventé.
@@ -57,6 +64,20 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Objectif : nom, sous-titre, descriptions courte et longue, mots-clés, catégorie, captures aux tailles officielles sur jeu inventé, confidentialité et collecte provisoires, questionnaire d'âge, notes au relecteur et démonstration isolée inventée. Rien n'est soumis.
 - Critères : limites et vocabulaire testés ; sources officielles datées ; aucune fonction annoncée absente ; aucune vraie personne ni mot de passe dans le dossier ; démonstration fonctionnelle et captures contrôlées avant soumission.
 - Attend : H79, H80, H81 et vérification des déclarations au moment de publier.
+
+### NAT05a · Fiches et captures de préparation des stores
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS016, DS019a pour le rendu final
+- Objectif : fiches françaises et anglaises, textes juridiques provisoires, questionnaires préparés et huit captures web réellement rendues sur un parcours inventé. Provenance et statut non soumissible explicites.
+- Critères : dimensions, empreintes, limites et vocabulaire testés ; aucun compte, paiement, secret ni donnée réelle ; trio vert et Codex du dernier commit avant proposition.
+- Attend : rien pour la préparation ; NAT05b pour un dossier soumissible.
+
+### NAT05b · Démonstration, captures natives et dossier final
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a
+- Objectif : démonstration isolée fonctionnelle sur dossiers inventés, sans aucun envoi ni accès de production ; captures des vrais binaires aux tailles requises ; déclarations confrontées aux fonctions livrées, aux SDK et aux services.
+- Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
+- Attend : H79 à H81 pour identité des comptes, signature et transports réels. Aucun compte ni paiement par Codex.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
@@ -8044,13 +8065,15 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS016 · Pas de logotype
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS016 (majeur, identité, effort M), endroit : en-tête, icône de l'application — `systeme.ts` (`.marque`, `ICON_SVG`)
 - Constat de l’audit : la marque est le mot AIMMO en capitales espacées, précédé d'un losange de 12 px. L'icône est une maison générique.
 - Objectif : un logotype dessiné, en SVG, avec son monogramme pour l'icône.
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 - Décidé le 2026-11-29 : Shawez autorise la création originale du logo et son intégration dans toutes les surfaces ; SVG partagé, sans police téléchargée. Branche `codex/DS016-logo`. Photos réelles réservées au stockage de production, jamais aux fixtures.
+
+- Suivi : #856 fusionnée le 2026-11-29, 16b55c68. Logotype original partagé en SVG de 561 octets, application, site, espaces et nouveaux documents ; icône issue du monogramme. Coquille web 39 932 / 49 152 octets compressés. Trio local vert, 659 fichiers et 7 938 tests réussis, 4 sauts conditionnels ; 54 contrôles Axe sans violation, captures avant/après dans docs/design/captures/avant-apres/DS016. Relecture forte et Codex du dernier commit sans P0/P1, Vérifier vert. Les documents déjà signés restent figés. La ligne DS016 de PREUVE est actualisée après la fusion de #853, avec ses preuves.
 
 ### DS017 · En sombre, le bordeaux devient rose
 - Statut : fait (2026-11-27)
@@ -8071,8 +8094,9 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS019 · Aucune image dans toute l'application
-- Statut : à faire
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Statut : en cours
+- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
 - Objectif : la photo du bien sur sa carte et sa fiche, en vignette légère servie par `/medias/`. Les initiales du client dans un rond.
@@ -8405,6 +8429,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS058 · L'erreur s'écrit loin du champ
 - Statut : en cours (voie 3)
+- Suivi du 2026-11-29 : Offre reçue livrée par #852, d680e2a3 : refus sous le champ, curseur sur le champ, y compris la durée du prêt après correction P2. Codex sans remarque sur 2bd1029 et Vérifier vert ; trio local vert, 7 938 tests réussis. Les autres formulaires restent à reprendre.
 - Suivi : #849 fusionnée le 2026-11-29 (15cd84b9), pour la fiche du bien d'abord (le champ marqué, le refus dessous, le curseur dessus ; un refus du serveur va au champ qu'il nomme). Puis l'offre reçue, branche voie3/DS058-offre, en fin de pile (avec son bouton d'envoi à portée, DS059). Restent les autres formulaires.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : rien
 - Audit : `docs/design/AUDIT.md`, DS058 (mineur, formulaires, effort M), endroit : tous les formulaires
@@ -8414,6 +8439,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS059 · Le bouton d'envoi est au bout du formulaire
 - Statut : en cours (voie 3)
+- Suivi du 2026-11-29 : Offre reçue livrée par #852 avec son bouton d’enregistrement à portée ; les autres écrans restent à reprendre.
 - Suivi : #850 fusionnée le 2026-11-29 (28a13f6e), pour la fiche du bien (« Enregistrer la fiche » collé au-dessus des onglets pendant la saisie), à part de #849. L'offre reçue suit, branche voie3/DS058-offre.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS059 (mineur, formulaires, une main, effort S), endroit : fiche du bien (42 champs), offre reçue (16 champs)
@@ -8540,8 +8566,9 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS073 · Aucune page en anglais
-- Statut : à faire
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Statut : en cours
+- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
 - Objectif : l'anglais sur les pages de biens, l'accueil et la page de l'agent, avec les prix dans la devise choisie à titre indicatif. Les textes traduits sont relus par l'agent avant publication : c'est une tâche de fond, à découper à part.
@@ -8600,9 +8627,10 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
-- Statut : à faire
+- Statut : en cours
+- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
 - Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
 - Constat de l’audit : Le vendeur voit « REF-V1 · Dijon », pas sa maison.
 - Objectif : la photo et l'adresse du bien, que le vendeur connaît déjà.
@@ -8618,9 +8646,10 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
-- Statut : à faire
+- Statut : en cours
+- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
 - Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
 - Constat de l’audit : `espace-client.jpg` : des listes (« Visites », « Offres », « Documents », « Rendez-vous », « Points de la semaine »), la plupart vides.
 - Objectif : en tête, où en est la vente, ce qui se passe ensuite et quand, et l'agent avec son moyen de contact.
