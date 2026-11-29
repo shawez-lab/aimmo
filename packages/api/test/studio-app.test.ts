@@ -1,3 +1,4 @@
+import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { htmlProblems } from '../../core/src/design/audit.ts';
@@ -14,7 +15,8 @@ const JS = AGENT_APP_FILES['/app/app.js']!;
 const INJECTED = '<img src=x onerror="alert(1)">';
 const R1 = 'biens/b1/00000001-0000-4000-8000-000000000000.jpg';
 const R2 = 'biens/b1/00000002-0000-4000-8000-000000000000.jpg';
-const SMALL_JPEG = [255, 216, 255, 192, 0, 11, 8, 0, 30, 0, 40, 1, 1, 17, 0, 255, 217];
+const SMALL_JPEG = [...publicPhotoFixture()];
+const PREPARED_JPEG = [...publicPhotoFixture('corrected')];
 type Answer = () => Promise<Response>;
 const ok = (data: unknown): Answer => async () => Response.json({ ok: true, mode: 'essai', data });
 const no = (status: number, body: unknown): Answer => async () => Response.json(body, { status });
@@ -97,6 +99,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
   const table: Record<string, Answer> = { ...BASE, ...answers };
   // La toile du téléphone, inventée : elle compte ce qu'on y dessine et rend une image corrigée.
   const drawn: { rotate: number[]; images: number } = { rotate: [], images: 0 };
+  const revoked: string[] = [];
   const createElement = (tag: string) => {
     const e = document.createElement(tag) as FakeElement & Record<string, unknown>;
     if (tag === 'canvas') {
@@ -110,7 +113,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
         putImageData() {},
       });
       e.toBlob = (cb: (b: unknown) => void) => {
-        const bytes = e.attributes['aria-label'] ? [9, 9, 9] : SMALL_JPEG;
+        const bytes = e.attributes['aria-label'] ? PREPARED_JPEG : SMALL_JPEG;
         cb({ size: bytes.length, arrayBuffer: async () => new Uint8Array(bytes).buffer });
       };
     }
@@ -131,7 +134,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
     Blob,
     Uint8Array,
     createImageBitmap: async () => ({ width: 40, height: 30 }),
-    URL: Object.assign(class extends URL {}, { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: () => {} }),
+    URL: Object.assign(class extends URL {}, { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: (url: string) => revoked.push(url) }),
   };
   runInNewContext(JS, context);
   listeners.DOMContentLoaded!();
@@ -167,7 +170,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
     await settle();
     await loadScript();
   };
-  return { els, calls, table, byText, click, input, body, state, openB1, scripts, drawn, screen: () => screen! };
+  return { els, calls, table, byText, click, input, body, state, openB1, scripts, drawn, revoked, screen: () => screen! };
 }
 
 const screenCalls = <T extends { url: string }>(calls: T[]): T[] => calls.filter((c) => !/^\/v1\/(moi|plan-du-jour|alertes-agent|contacts-chauds|rendez-vous|usage|annonces$|offres\/a-tenir|apres-vente)/.test(c.url));
@@ -223,15 +226,15 @@ describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () 
     pick.files = [{ name: 'IMG 1.jpg', type, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }];
     pick.listeners.change!({});
     await new Promise((r) => setTimeout(r, 20));
-    if (correct) t.input('Contraste (sur 100)').value = '12';
-    await t.click(t.byText('Préparer la photo corrigée'));
+    if (correct) t.input('Contraste · sur 100').value = '12';
+    await t.click(t.byText('Préparer la photo pour la publication'));
     await new Promise((r) => setTimeout(r, 20));
   };
 
   it('[R130] l’original puis la photo corrigée partent tels quels, avec l’empreinte du téléphone, puis le certificat est rangé', async () => {
     const t = await run();
     const original = await hex([1, 2, 3]);
-    const corrected = await hex([9, 9, 9]);
+    const corrected = await hex(PREPARED_JPEG);
     t.table['POST /v1/studio/biens/b1/fichiers/original'] = ok({ kind: 'original', ref: ORIGINAL_REF, sha256: original, size: 3, sheetVersion: null });
     t.table['POST /v1/studio/biens/b1/fichiers/photo?retouche=lumiere_cadrage'] = ok({ kind: 'photo', ref: PHOTO_REF, sha256: corrected, size: 3, sheetVersion: 2 });
     t.table['POST /v1/studio/biens/b1/photos'] = ok({});
@@ -247,13 +250,13 @@ describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () 
     expect(sent[0]).toMatchObject({ type: 'image/jpeg', sha: original, auth: `Bearer ${KEY}` });
     expect((sent[0]!.raw as { name: string }).name).toBe('IMG 1.jpg');
     expect(sent[1]).toMatchObject({ type: 'image/jpeg', sha: corrected, auth: `Bearer ${KEY}` });
-    expect(Buffer.from(await (sent[1]!.raw as { arrayBuffer: () => Promise<ArrayBuffer> }).arrayBuffer()).toString('hex')).toBe('090909');
-    expect(JSON.parse(sent[2]!.body!)).toEqual({ resultRef: PHOTO_REF, resultSha256: corrected, originalRef: ORIGINAL_REF, originalSha256: original, operations: [{ op: 'contraste', amount: 12 }], processedOn: 'appareil' });
+    expect(Buffer.from(await (sent[1]!.raw as { arrayBuffer: () => Promise<ArrayBuffer> }).arrayBuffer()).toString('hex')).toEqual(Buffer.from(PREPARED_JPEG).toString('hex'));
+    expect(JSON.parse(sent[2]!.body!)).toEqual({ resultRef: PHOTO_REF, resultSha256: corrected, originalRef: ORIGINAL_REF, originalSha256: original, operations: [{ op: 'contraste', amount: 12 }], processedOn: 'appareil', preparation: 'jpeg_srgb' });
     expect(sent[3]).toMatchObject({ type: 'image/jpeg', sha: await hex(SMALL_JPEG), auth: `Bearer ${KEY}` });
     for (const c of sent) expect(c.url).not.toContain(KEY);
   });
 
-  it('[R130] sans correction, l’original est aussi la photo publiée ; un refus arrête tout, sans certificat', async () => {
+  it('[R130] sans correction visuelle, une version JPEG distincte est envoyée ; un refus arrête tout, sans certificat', async () => {
     const t = await run();
     const original = await hex([1, 2, 3]);
     t.table['POST /v1/studio/biens/b1/fichiers/original'] = ok({ kind: 'original', ref: ORIGINAL_REF, sha256: original, size: 3, sheetVersion: null });
@@ -265,17 +268,76 @@ describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () 
     expect(t.state()).toBe('Le fichier reçu n’est pas celui préparé sur ce téléphone : rien n’est rangé. Réessayez.');
     const sent = t.calls.slice(before);
     expect(sent.map((c) => c.url)).toEqual(['/v1/studio/biens/b1/fichiers/original', '/v1/studio/biens/b1/fichiers/photo?retouche=aucune']);
-    expect(sent[1]).toMatchObject({ type: 'image/png', sha: original });
-    expect((sent[1]!.raw as { name: string }).name).toBe('IMG 1.jpg');
+    expect(sent[1]).toMatchObject({ type: 'image/jpeg', sha: await hex(PREPARED_JPEG) });
+    expect(new Uint8Array(await (sent[1]!.raw as Blob).arrayBuffer())).toEqual(new Uint8Array(PREPARED_JPEG));
   });
 
   it('X12 · un type que la fiche n’admet pas est dit sur le téléphone, sans rien envoyer', async () => {
     const t = await run();
-    await prepared(t, 'image/heic', false);
+    await prepared(t, 'image/inconnue', false);
     const before = t.calls.length;
     await t.click(t.byText('Ranger la photo, son original et son certificat'));
-    expect(t.state()).toBe('Sans correction, la photo doit être en JPEG, PNG ou WebP : appliquez une correction ou choisissez une autre photo.');
+    expect(t.state()).toBe('Cette photo n’est pas en JPEG, PNG, WebP, HEIC ou DNG : elle ne peut pas être rangée.');
     expect(t.calls.length).toBe(before);
+  });
+
+  it('[R130, R201] DS019b2 · répéter la préparation ne conserve aucun ancien bouton ni sa copie JPEG', async () => {
+    const t=await run(); await prepared(t,'image/jpeg',false);
+    const detachedWrites: unknown[]=[];
+    for(let n=0;n<5;n++){
+      const old=t.byText('Ranger la photo, son original et son certificat')!;
+      let disabled=false;
+      Object.defineProperty(old,'disabled',{get:()=>disabled,set:(value:boolean)=>{disabled=value;if(!t.body().all().includes(old))detachedWrites.push(value);}});
+      await t.click(t.byText('Préparer la photo pour la publication'));
+      expect(t.byText('Ranger la photo, son original et son certificat')).not.toBe(old);
+      expect(t.body().all().filter(e=>e.tagName==='button'&&e.textContent==='Ranger la photo, son original et son certificat')).toHaveLength(1);
+    }
+    expect(detachedWrites).toEqual([]);
+    // Les réglages abandonnent eux aussi la copie proposée et sa fermeture avant toute nouvelle préparation.
+    t.input('Contraste · sur 100').listeners.input!({});
+    expect(t.byText('Ranger la photo, son original et son certificat')).toBeUndefined();
+    expect(t.revoked.filter(url=>url==='blob:aimmo/blob')).toHaveLength(6);
+    await t.click(t.byText('Préparer la photo pour la publication')); expect(detachedWrites).toEqual([]);
+  });
+
+  it('[R130] DS019b2 · un HEIC lisible reste privé tandis que la copie publiable est un JPEG préparé', async () => {
+    const t = await run(), original = await hex([1,2,3]), corrected = await hex(PREPARED_JPEG), heic = ORIGINAL_REF.replace('.jpg','.heic');
+    t.table['POST /v1/studio/biens/b1/fichiers/original'] = ok({ref:heic,sha256:original});
+    t.table['POST /v1/studio/biens/b1/fichiers/photo?retouche=aucune'] = ok({ref:PHOTO_REF,sha256:corrected});
+    t.table['POST /v1/studio/biens/b1/photos'] = ok({});
+    t.table['POST /v1/studio/biens/b1/vignettes?source='+encodeURIComponent(PHOTO_REF)] = ok({});
+    await prepared(t,'image/heic',false); await t.click(t.byText('Ranger la photo, son original et son certificat'));
+    const sent=t.calls.filter(c=>c.method==='POST');
+    expect(sent[0]).toMatchObject({type:'image/heic',sha:original}); expect(sent[1]).toMatchObject({type:'image/jpeg',sha:corrected});
+    expect(JSON.parse(sent[2]!.body!)).toMatchObject({originalRef:heic,operations:[],preparation:'jpeg_srgb'});
+    expect(t.state()).toContain('Photo rangée');
+  });
+
+  it('[R130] DS019b2 · un seul geste pendant la réponse retardée ; refus libère les champs et conserve la sélection', async () => {
+    const t=await run(); let release: ((r:Response)=>void) | undefined;
+    t.table['POST /v1/studio/biens/b1/fichiers/original']=()=>new Promise(resolve=>{release=resolve;});
+    await prepared(t,'image/jpeg',true);
+    const save=t.byText('Ranger la photo, son original et son certificat')!;
+    await t.click(save); await t.click(save);
+    expect(t.input('Prendre ou choisir une photo').disabled).toBe(true); expect(t.input('Contraste · sur 100').disabled).toBe(true);
+    expect(t.calls.filter(c=>c.method==='POST')).toHaveLength(1);
+    release!(Response.json({ok:false,code:'stockage_indisponible'},{status:503})); await settle();
+    expect(t.state()).toContain('Stockage indisponible'); expect(t.input('Prendre ou choisir une photo').disabled).toBe(false);
+    expect(t.input('Contraste · sur 100').value).toBe('12'); expect(t.byText('Ranger la photo, son original et son certificat')).toBe(save);
+    // Une saisie après le refus reste possible ; une copie préparée avec d'anciens réglages disparaît.
+    t.input('Contraste · sur 100').value='14'; t.input('Contraste · sur 100').listeners.input!({});
+    expect(t.byText('Ranger la photo, son original et son certificat')).toBeUndefined();
+    expect(t.body().textContent).toContain('Réglages modifiés');
+  });
+
+  it('[R16, R130] DS019b2 · quitter la photo pendant le dépôt interdit toute suite à la réponse ancienne', async () => {
+    const t=await run(); let release: ((r:Response)=>void) | undefined;
+    t.table['POST /v1/studio/biens/b1/fichiers/original']=()=>new Promise(resolve=>{release=resolve;});
+    await prepared(t,'image/jpeg',false); await t.click(t.byText('Ranger la photo, son original et son certificat'));
+    await t.click(t.byText('Plan'));
+    release!(Response.json({ok:true,data:{ref:ORIGINAL_REF,sha256:await hex([1,2,3])}})); await settle();
+    expect(t.calls.filter(c=>c.method==='POST')).toHaveLength(1); expect(t.body().textContent).toContain('Plan');
+    expect(t.state()).not.toContain('Photo rangée');
   });
 
   it('[R130] la vidéo montée est rangée, puis son montage et ses textes', async () => {
@@ -345,11 +407,11 @@ describe('X11 · écran « Studio » de l’application', () => {
     pick.files = [{ name: 'IMG 1.jpg', arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }];
     pick.listeners.change!({});
     await new Promise((r) => setTimeout(r, 20));
-    t.input('Exposition (IL)').value = '0.5';
-    t.input('Verticales redressées (°)').value = '-1.5';
-    t.input('Recadrage (% gardés)').value = '80';
+    t.input('Exposition · IL').value = '0.5';
+    t.input('Verticales redressées · °').value = '-1.5';
+    t.input('Recadrage · % gardés').value = '80';
     await t.click(t.byText('Voir les corrections'));
-    await t.click(t.byText('Préparer la photo corrigée'));
+    await t.click(t.byText('Préparer la photo pour la publication'));
     await new Promise((r) => setTimeout(r, 20));
     const text = t.body().textContent;
     expect(text).toContain('Exposition : +0,5 IL, sur toute l’image');
@@ -358,25 +420,27 @@ describe('X11 · écran « Studio » de l’application', () => {
     // L'empreinte de l'original, calculée sur le téléphone (SHA-256 des octets 1, 2, 3).
     expect(text).toContain('Empreinte de l’original : 039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81');
     expect(text).toContain('Rien n’a quitté ce téléphone.');
-    // L'original et la photo corrigée, chacun avec son lien ; l'empreinte dite est celle du fichier corrigé (9, 9, 9).
+    // L'original et la version préparée ont chacun leur lien ; l'empreinte dite est celle des octets finaux.
     const links = t.body().all().filter((e) => e.tagName === 'a');
     expect(links.map((l) => [l.textContent, l.attributes.download])).toEqual([
       ['Enregistrer l’original sur ce téléphone', 'original-IMG_1.jpg'],
-      ['Enregistrer la photo corrigée sur ce téléphone', 'corrigee-IMG_1.jpg'],
+      ['Enregistrer la photo publiable sur ce téléphone', 'publication-IMG_1.jpg'],
     ]);
     expect(links[0]!.attributes.href).toBe('blob:aimmo/file');
     expect(links[1]!.attributes.href).toBe('blob:aimmo/blob');
-    const corrected = Buffer.from(await crypto.subtle.digest('SHA-256', new Uint8Array([9, 9, 9]))).toString('hex');
-    expect(text).toContain('Empreinte de la photo corrigée : ' + corrected);
-    // Sans correction : seul l'original est proposé, aucune copie réencodée annoncée comme l'original.
-    for (const k of ['Exposition (IL)', 'Verticales redressées (°)']) t.input(k).value = k.startsWith('Exp') ? '0' : '0';
-    t.input('Recadrage (% gardés)').value = '100';
-    await t.click(t.byText('Préparer la photo corrigée'));
+    const corrected = await hex(PREPARED_JPEG);
+    expect(text).toContain('Empreinte de la photo publiable : ' + corrected);
+    // Sans correction visuelle, la copie technique reste distincte et décrite honnêtement.
+    for (const k of ['Exposition · IL', 'Verticales redressées · °']) t.input(k).value = k.startsWith('Exp') ? '0' : '0';
+    t.input('Recadrage · % gardés').value = '100';
+    await t.click(t.byText('Préparer la photo pour la publication'));
     await new Promise((r) => setTimeout(r, 20));
     const plain = t.body().all().filter((e) => e.tagName === 'a');
-    expect(plain.map((l) => l.attributes.download)).toEqual(['original-IMG_1.jpg']);
-    expect(t.body().textContent).not.toContain('Empreinte de la photo corrigée');
-    expect(t.body().textContent).toContain('Aucune correction : la photo publiée sera l’original, tel quel.');
+    expect(plain.map((l) => l.attributes.download)).toEqual(['original-IMG_1.jpg', 'publication-IMG_1.jpg']);
+    expect(t.body().textContent).toContain('Empreinte de la photo publiable : ' + corrected);
+    expect(t.body().textContent).toContain('Aucune correction visuelle demandée.');
+    expect(t.body().textContent).toContain('Le réencodage peut modifier les pixels.');
+    expect(t.body().textContent).not.toContain('sera l’original, tel quel');
     expect(t.drawn.images).toBeGreaterThan(1);
     expect(t.drawn.rotate[t.drawn.rotate.length - 1]).toBeCloseTo((-1.5 * Math.PI) / 180);
     // Aucune demande au serveur pendant toute la correction.

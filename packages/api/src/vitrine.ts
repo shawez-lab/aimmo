@@ -127,6 +127,11 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   if (!object) return notFound();
   const type = MEDIA_TYPES[file![3]!]!, bytes = await publicImageBytes(object.body, type);
   if (!bytes) return notFound();
+  const certificate = await db.first<{ result_sha256: string }>('SELECT result_sha256 FROM photo_certificates WHERE property_id = ? AND result_ref = ?', [propertyId, ref]);
+  if (certificate) {
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (digest !== certificate.result_sha256) return notFound();
+  }
   return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers: { ...headers(type), ...cache, 'access-control-allow-origin': '*', 'content-length': String(bytes.length) } });
 }
 

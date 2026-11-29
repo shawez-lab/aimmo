@@ -1,4 +1,4 @@
-import { OPERATION_LABELS } from '../../core/src/studio/certificats.ts';
+import { JPEG_PREPARATION, OPERATION_LABELS } from '../../core/src/studio/certificats.ts';
 import { ROOM_KINDS } from '../../core/src/studio/plan.ts';
 import { LOCAL_THUMBNAIL_JS } from './vignette.ts';
 import { PHOTO_REF } from '../src/vignettes.ts';
@@ -149,6 +149,7 @@ export const STUDIO_SCRIPT = `'use strict';
 globalThis.AIMMO_STUDIO = function (t) {
   var $ = t.$, el = t.el, clear = t.clear, send = t.send, upload = t.upload, button = t.button, field = t.field, checkbox = t.checkbox, show = t.show, ID = t.ID;
   var OPS = ${JSON.stringify(OPERATION_LABELS)};
+  var PREPARATION = ${JSON.stringify(JPEG_PREPARATION)};
   var EVENTS = ${JSON.stringify(EVENT_LABELS)};
   var CHANNELS = ${JSON.stringify(CHANNEL_LABELS)};
   var ROOMS = ${JSON.stringify(ROOM_LABELS)};
@@ -164,7 +165,7 @@ globalThis.AIMMO_STUDIO = function (t) {
     if (res.status === 403 || res.status === 404) return 'Ce bien n’est pas dans vos droits.';
     return (res.body && NO[res.body.code]) || fallback;
   }
-  function forget() { if (photo) [photo.url, photo.originalUrl].forEach(function (u) { if (u) { try { URL.revokeObjectURL(u); } catch (e) { /* rien */ } } }); photo = null; }
+  function forget() { if (photo) { [photo.url, photo.originalUrl].forEach(function (u) { if (u) { try { URL.revokeObjectURL(u); } catch (e) { /* rien */ } } }); if (photo.bitmap.close) photo.bitmap.close(); } photo = null; }
   function safe(n) { return String(n).replace(/[^A-Za-z0-9._-]/g, '_'); }
   function wipe() { forget(); clear(body()); state(''); $('studio-titre').textContent = 'Studio'; cur = null; }
   function base() { return '/v1/studio/biens/' + encodeURIComponent(cur.id); }
@@ -351,7 +352,8 @@ globalThis.AIMMO_STUDIO = function (t) {
     var sw = crop ? crop.width * bmp.width : bmp.width, sh = crop ? crop.height * bmp.height : bmp.height;
     canvas.width = Math.round(sw);
     canvas.height = Math.round(sh);
-    var g = canvas.getContext('2d');
+    var g = canvas.getContext('2d', { colorSpace: 'srgb' });
+    if (!g) throw new Error('photo_indisponible');
     g.save();
     g.translate(canvas.width / 2, canvas.height / 2);
     if (turn) g.rotate(turn.degrees * Math.PI / 180);
@@ -364,94 +366,102 @@ globalThis.AIMMO_STUDIO = function (t) {
     g.putImageData(img, 0, 0);
   }
   function photoPart() {
-    var b = block('Corriger une photo sur ce téléphone');
+    var b = block('Préparer une photo sur ce téléphone');
     existingThumbnail(b);
-    b.appendChild(el('p', 'Seulement des corrections d’ensemble : exposition, balance des blancs, contraste, verticales, netteté, recadrage. Aucune retouche locale, aucun défaut effacé ; enregistrez toujours l’original avec la photo corrigée.', 'doux'));
+    b.appendChild(el('p', 'Une version JPEG sans métadonnées est préparée sur cet appareil, même sans correction visuelle. L’original privé reste intact. Seules les corrections d’ensemble proposées ici sont admises.', 'doux'));
     var pick = field(b, 'studio-photo-fichier', 'Prendre ou choisir une photo');
     pick.setAttribute('type', 'file');
     pick.setAttribute('accept', 'image/*');
     pick.setAttribute('capture', 'environment');
-    var knobs = {};
+    var knobs = {}, controls = [pick], currentSave = null, pending = false, selection = 0;
+    function lock(value) { pending = value; controls.forEach(function (c) { c.disabled = value; }); if (currentSave) currentSave.disabled = value; }
+    function discard() {
+      currentSave = null; clear(out); prepare.className = '';
+      if (photo && photo.url) { URL.revokeObjectURL(photo.url); photo.url = null; }
+    }
     KNOBS.forEach(function (k) {
-      var r = field(b, 'studio-reglage-' + k[0], OPS[k[0]] + ' (' + k[6] + ')');
+      var r = field(b, 'studio-reglage-' + k[0], OPS[k[0]] + ' · ' + k[6]);
       r.setAttribute('type', 'range');
       r.setAttribute('min', String(k[2]));
       r.setAttribute('max', String(k[3]));
       r.setAttribute('step', String(k[4]));
       r.value = String(k[5]);
-      knobs[k[0]] = r;
+      knobs[k[0]] = r; controls.push(r);
+      r.addEventListener('input', function () { if (!pending) { discard(); local.textContent = 'Réglages modifiés : préparez de nouveau la version pour la publication.'; } });
     });
     var canvas = el('canvas');
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Aperçu de la photo corrigée');
+    canvas.setAttribute('aria-label', 'Aperçu de la photo préparée');
     b.appendChild(canvas);
-    var out = el('div');
-    b.appendChild(out);
-    var local = el('p', null, 'doux');
-    local.setAttribute('role', 'status');
-    b.appendChild(local);
+    var out = el('div'); b.appendChild(out);
+    var local = el('p', null, 'doux'); local.setAttribute('role', 'status'); b.appendChild(local);
     function values() { var v = {}; KNOBS.forEach(function (k) { v[k[0]] = knobs[k[0]].value; }); return v; }
     pick.addEventListener('change', function () {
-      var file = pick.files && pick.files[0];
-      forget();
-      clear(out);
+      if (pending) return;
+      var file = pick.files && pick.files[0], chosen = ++selection, mine = seq;
+      forget(); discard();
       if (!file) return;
       local.textContent = 'Lecture de la photo sur ce téléphone…';
-      var mine = seq;
       file.arrayBuffer().then(function (buf) {
-        return Promise.all([digest(buf), createImageBitmap(file)]);
+        return Promise.all([digest(buf), createImageBitmap(file, { imageOrientation: 'from-image', colorSpaceConversion: 'default' })]);
       }).then(function (both) {
-        if (mine !== seq) return;
+        if (mine !== seq || chosen !== selection) { if (both[1].close) both[1].close(); return; }
         photo = { name: file.name || 'photo.jpg', file: file, type: String(file.type || '').toLowerCase(), originalSha256: both[0], bitmap: both[1], url: null, originalUrl: URL.createObjectURL(file) };
         draw(canvas, photo.bitmap, []);
-        local.textContent = 'Photo prête : réglez, puis préparez la photo corrigée.';
-      }, function () { if (mine === seq) local.textContent = 'Cette photo ne se lit pas sur ce téléphone.'; });
+        local.textContent = 'Photo prête : réglez, puis préparez la version pour la publication.';
+      }).catch(function () { if (mine === seq && chosen === selection) { forget(); local.textContent = 'Cette photo ne se lit pas sur ce téléphone.'; } });
     });
-    b.appendChild(button('Voir les corrections', function () {
+    var preview = button('Voir les corrections', function () {
+      if (pending) return;
       if (!photo) { local.textContent = 'Prenez ou choisissez d’abord une photo.'; return; }
-      draw(canvas, photo.bitmap, operations(values()));
-      local.textContent = 'Aperçu à jour.';
-    }));
-    b.appendChild(button('Préparer la photo corrigée', function () {
+      try { draw(canvas, photo.bitmap, operations(values())); local.textContent = 'Aperçu à jour.'; }
+      catch (e) { local.textContent = 'Cette photo ne se prépare pas sur ce téléphone.'; }
+    });
+    preview.className = 'secondaire'; b.appendChild(preview); controls.push(preview);
+    var prepare = button('Préparer la photo pour la publication', function () {
+      if (pending) return;
       if (!photo) { local.textContent = 'Prenez ou choisissez d’abord une photo.'; return; }
       var ops = operations(values()), mine = seq, held = photo;
-      draw(canvas, held.bitmap, ops);
+      discard(); lock(true);
+      function failed() { if (mine !== seq || held !== photo) return; lock(false); local.textContent = 'La version pour la publication n’est pas prête. Réessayez sur cet appareil.'; }
+      try { draw(canvas, held.bitmap, ops); } catch (e) { failed(); return; }
       local.textContent = 'Préparation sur ce téléphone…';
-      canvas.toBlob(function (blob) {
-        if (!blob || mine !== seq || held !== photo) return;
-        blob.arrayBuffer().then(digest).then(function (sha) {
-          if (mine !== seq || held !== photo) return;
-          clear(out);
-          out.appendChild(el('h4', 'Ce que dira le certificat'));
-          var ul = el('ul', null, 'liste');
-          if (!ops.length) ul.appendChild(el('li', 'Aucune correction : la photo publiée sera l’original, tel quel.'));
-          ops.forEach(function (o) { ul.appendChild(el('li', say(o) + ', sur toute l’image')); });
-          out.appendChild(ul);
-          out.appendChild(el('p', 'Empreinte de l’original : ' + held.originalSha256, 'doux'));
-          // L'original, tel qu'il a été pris : toujours proposé, pour qu'il reste gardé [R130].
-          var o = el('a', 'Enregistrer l’original sur ce téléphone');
-          o.setAttribute('href', held.originalUrl);
-          o.setAttribute('download', 'original-' + safe(held.name));
-          out.appendChild(o);
-          if (ops.length) {
-            // L'empreinte dite est celle du fichier enregistré, à l'octet près.
-            out.appendChild(el('p', 'Empreinte de la photo corrigée : ' + sha, 'doux'));
+      canvas.toBlob(function (encoded) {
+        if (mine !== seq || held !== photo) return;
+        if (!encoded) { failed(); return; }
+        // Le canvas convertit vers sRGB ; les octets finaux sont assainis avant leur empreinte et leur dépôt.
+        bareSmall(encoded).then(function (blob) {
+          return Promise.all([blob.arrayBuffer().then(digest), createImageBitmap(blob)]).then(function (both) {
+            var sha = both[0], bitmap = both[1];
+            if (mine !== seq || held !== photo) { if (bitmap.close) bitmap.close(); return; }
+            try { draw(canvas, bitmap, []); } finally { if (bitmap.close) bitmap.close(); }
+            if (held.url) URL.revokeObjectURL(held.url);
             held.url = URL.createObjectURL(blob);
-            var a = el('a', 'Enregistrer la photo corrigée sur ce téléphone');
-            a.setAttribute('href', held.url);
-            a.setAttribute('download', 'corrigee-' + safe(held.name));
-            out.appendChild(a);
-          }
-          out.appendChild(button('Ranger la photo, son original et son certificat', function () { keep(held, ops, ops.length ? blob : null, sha); }));
-          local.textContent = (ops.length ? 'Photo corrigée prête' : 'Aucune correction') + '. Rien n’a quitté ce téléphone.';
-        });
+            out.appendChild(el('h4', 'Ce que dira le certificat'));
+            var ul = el('ul', null, 'liste');
+            if (!ops.length) ul.appendChild(el('li', 'Aucune correction visuelle demandée.'));
+            ops.forEach(function (o) { ul.appendChild(el('li', say(o) + ', sur toute l’image')); }); out.appendChild(ul);
+            out.appendChild(el('p', PREPARATION));
+            out.appendChild(el('p', 'Empreinte de l’original : ' + held.originalSha256, 'empreinte'));
+            var o = el('a', 'Enregistrer l’original sur ce téléphone'); o.setAttribute('href', held.originalUrl); o.setAttribute('download', 'original-' + safe(held.name)); out.appendChild(o);
+            out.appendChild(el('p', 'Empreinte de la photo publiable : ' + sha, 'empreinte'));
+            var a = el('a', 'Enregistrer la photo publiable sur ce téléphone'); a.setAttribute('href', held.url); a.setAttribute('download', 'publication-' + safe(held.name.replace(/[.][^.]*$/, '')) + '.jpg'); out.appendChild(a);
+            var save = button('Ranger la photo, son original et son certificat', function () {
+              if (pending || held !== photo || mine !== seq) return;
+              lock(true);
+              keep(held, ops, blob, sha).then(function () { if (mine === seq && held === photo) lock(false); }, function () { if (mine === seq && held === photo) { state('La réponse n’est pas arrivée. Relisez avant de recommencer.'); lock(false); } });
+            });
+            currentSave = save; out.appendChild(save); prepare.className = 'secondaire';
+            lock(false); local.textContent = 'Version pour la publication prête. Rien n’a quitté ce téléphone.';
+          });
+        }).catch(failed);
       }, 'image/jpeg', 0.92);
-    }));
+    });
+    b.appendChild(prepare); controls.push(prepare);
   }
 
   /* ---------- Dépôt (X12) : l'original, puis la photo, rangés tels quels ; enfin le certificat [R130]. ---------- */
   var ORIGINAL_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/x-adobe-dng'];
-  var PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 ${LOCAL_THUMBNAIL_JS}
   // Les photos déjà publiées ne sont lues en plein format qu'à ce geste explicite, jamais par la liste des biens.
   function existingThumbnail(box) {
@@ -493,20 +503,18 @@ ${LOCAL_THUMBNAIL_JS}
     });
   }
   function keep(held, ops, blob, sha) {
-    if (held !== photo) return;
-    if (ORIGINAL_TYPES.indexOf(held.type) < 0) { state('Cette photo n’est pas en JPEG, PNG, WebP, HEIC ou DNG : elle ne peut pas être rangée.'); return; }
-    // Sans correction, la photo publiée est l'original lui-même : il doit être d'un type que la fiche admet.
-    if (!blob && PHOTO_TYPES.indexOf(held.type) < 0) { state('Sans correction, la photo doit être en JPEG, PNG ou WebP : appliquez une correction ou choisissez une autre photo.'); return; }
+    if (held !== photo || !blob) return Promise.resolve(false);
+    if (ORIGINAL_TYPES.indexOf(held.type) < 0) { state('Cette photo n’est pas en JPEG, PNG, WebP, HEIC ou DNG : elle ne peut pas être rangée.'); return Promise.resolve(false); }
     state('Envoi de l’original…');
-    put('original', held.file, held.type, held.originalSha256, '', 'L’original n’est pas rangé.').then(function (o) {
-      if (!o) return null;
+    return put('original', held.file, held.type, held.originalSha256, '', 'L’original n’est pas rangé.').then(function (o) {
+      if (!o || held !== photo) return null;
       state('Envoi de la photo…');
-      return put('photo', blob || held.file, blob ? 'image/jpeg' : held.type, blob ? sha : held.originalSha256, '?retouche=' + (blob ? 'lumiere_cadrage' : 'aucune'), 'La photo n’est pas rangée.').then(function (p) {
-        if (!p) return null;
-        return act(base() + '/photos', { resultRef: p.ref, resultSha256: p.sha256, originalRef: o.ref, originalSha256: o.sha256, operations: ops, processedOn: 'appareil' }, 'Le certificat n’est pas rangé.', 'Photo rangée dans la fiche, avec son original, son certificat et sa vignette.', function (_, done) {
+      return put('photo', blob, 'image/jpeg', sha, '?retouche=' + (ops.length ? 'lumiere_cadrage' : 'aucune'), 'La photo n’est pas rangée.').then(function (p) {
+        if (!p || held !== photo) return null;
+        return act(base() + '/photos', { resultRef: p.ref, resultSha256: p.sha256, originalRef: o.ref, originalSha256: o.sha256, operations: ops, processedOn: 'appareil', preparation: 'jpeg_srgb' }, 'Le certificat n’est pas rangé.', 'Photo rangée dans la fiche, avec son original, son certificat et sa vignette.', function (_, done) {
           var mine = seq;
           function missing() { if (mine !== seq || held !== photo) return false; return part(cur.part, 'Photo et certificat rangés. Vignette indisponible : préparez de nouveau la photo dans le Studio.'); }
-          return smallPhoto(blob || held.file).then(function (small) {
+          return smallPhoto(blob).then(function (small) {
             if (mine !== seq || held !== photo) return false;
             return small.arrayBuffer().then(digest).then(function (hash) {
               if (mine !== seq || held !== photo) return false;

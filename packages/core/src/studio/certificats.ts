@@ -33,6 +33,9 @@ import type { SqlDatabase } from '../db/sql.ts';
 import { appendEvent } from '../journal/journal.ts';
 import type { JournalStore } from '../journal/types.ts';
 import { orderGallery, stagingView, type StagingChangeKind } from '../medias/amenagement.ts';
+import { fileDepositProof } from './preuves-depot.ts';
+
+export const JPEG_PREPARATION = 'Une version JPEG sRGB a été préparée sur l’appareil de l’agent immobilier. Ses métadonnées ont été retirées. Le réencodage peut modifier les pixels. L’original privé est conservé sans modification.';
 
 export const PHOTO_OPERATIONS = ['exposition', 'balance_des_blancs', 'contraste', 'verticales', 'nettete', 'recadrage'] as const;
 export type PhotoOperationKind = (typeof PHOTO_OPERATIONS)[number];
@@ -202,6 +205,8 @@ export interface PhotoCertificate {
   resultSha256: string;
   originalSha256: string;
   originalKept: true;
+  /** Absente sur un certificat historique : aucune attestation rétroactive. */
+  preparation?: { kind: 'jpeg_srgb'; detail: string };
   /** « aucune », l'aménagement virtuel [R48], ou des retouches locales déclarées [R490] ; toujours dits sur l'image. */
   localEdits: 'aucune' | 'amenagement_virtuel' | 'retouches_declarees';
   /** Chaque retouche locale déclarée, dans l'ordre [R490]. */
@@ -246,6 +251,7 @@ interface CertRow {
   local_edits: string;
   virtual_staging: number;
   recorded_at: string;
+  publication_preparation?: 'none' | 'jpeg_srgb';
 }
 
 interface SheetMedia {
@@ -340,7 +346,7 @@ export class CertificatsPhotos {
   async record(
     viewer: Viewer,
     propertyId: string,
-    input: { resultRef: unknown; resultSha256: unknown; originalRef: unknown; originalSha256: unknown; operations: unknown; processedOn: unknown; localEdits?: unknown; mentionOnImage?: unknown },
+    input: { resultRef: unknown; resultSha256: unknown; originalRef: unknown; originalSha256: unknown; operations: unknown; processedOn: unknown; localEdits?: unknown; mentionOnImage?: unknown; preparation?: unknown },
   ): Promise<CertResult<PhotoCertificate>> {
     if (viewer.role !== 'agent' && viewer.role !== 'direction') return this.refused(viewer, propertyId, 'role');
     const seen = await this.full(viewer, propertyId);
@@ -351,6 +357,8 @@ export class CertificatsPhotos {
       return { ok: false, rule, code };
     };
     if (input.processedOn !== 'appareil') return bad('R130', 'traitement_hors_appareil');
+    const preparation = input.preparation === undefined ? 'none' : input.preparation;
+    if (preparation !== 'none' && preparation !== 'jpeg_srgb') return bad('R10', 'preparation_inconnue');
     const ops = checkOperations(input.operations);
     if (!ops.ok) return bad('R130', ops.code);
     const edits = checkLocalEdits(input.localEdits);
@@ -372,16 +380,21 @@ export class CertificatsPhotos {
     if (stored === 'indisponible') return bad('R130', 'stockage_indisponible');
     if (!stored[0]) return bad('R130', 'original_absent');
     if (!stored[1]) return bad('R10', 'photo_absente');
-    // Aucune correction ni aménagement : l'image publiée est l'original, à l'octet près. Sinon : elle en diffère.
+    // Hors préparation technique, aucune correction ni aménagement garde les mêmes octets. Une correction visuelle les change.
     const unchanged = ops.value.length === 0 && edits.value.length === 0 && media.edit !== 'amenagement_virtuel';
-    if (unchanged !== (input.resultSha256 === input.originalSha256)) return bad('R10', 'empreinte_incoherente');
+    const sameBytes = input.resultSha256 === input.originalSha256;
+    if ((!unchanged && sameBytes) || (unchanged && preparation === 'none' && !sameBytes)) return bad('R10', 'empreinte_incoherente');
     // La fiche dit « aucune retouche » : une photo corrigée la contredirait.
     if (media.edit === 'aucune' && (ops.value.length > 0 || edits.value.length > 0)) return bad('R10', 'fiche_dit_aucune');
     const existing = await this.db.first<CertRow>('SELECT * FROM photo_certificates WHERE property_id = ? AND result_ref = ?', [propertyId, media.ref]);
     if (existing) {
-      const same = existing.result_sha256 === input.resultSha256 && existing.original_sha256 === input.originalSha256 && existing.operations === JSON.stringify(ops.value) && existing.local_edits === JSON.stringify(edits.value);
+      const same = existing.result_sha256 === input.resultSha256 && existing.original_ref === input.originalRef && existing.original_sha256 === input.originalSha256 && existing.operations === JSON.stringify(ops.value) && existing.local_edits === JSON.stringify(edits.value) && (existing.publication_preparation ?? 'none') === preparation;
       return same ? { ok: true, value: this.view(existing) } : bad('R10', 'deja_certifiee');
     }
+    const [originalProof, resultProof] = await Promise.all([fileDepositProof(this.db, propertyId, input.originalRef, 'original'), fileDepositProof(this.db, propertyId, media.ref, 'photo')]);
+    if (!originalProof || !resultProof) return bad('R130', 'preuve_depot_absente');
+    if (originalProof.sha256 !== input.originalSha256 || resultProof.sha256 !== input.resultSha256) return bad('R130', 'empreinte_depot_differente');
+    if (preparation === 'jpeg_srgb' && (!media.ref.endsWith('.jpg') || resultProof.publicImage?.contentType !== 'image/jpeg')) return bad('R130', 'preuve_image_absente');
     const token = this.newToken();
     if (!TOKEN.test(token)) throw new Error('Jeton de certificat invalide');
     const row: CertRow = {
@@ -395,19 +408,20 @@ export class CertificatsPhotos {
       local_edits: JSON.stringify(edits.value),
       virtual_staging: media.edit === 'amenagement_virtuel' ? 1 : 0,
       recorded_at: this.now().toISOString(),
+      publication_preparation: preparation,
     };
     const { changes } = await this.db.run(
-      `INSERT INTO photo_certificates (id, token, property_id, network_id, result_ref, result_sha256, original_ref, original_sha256, operations, local_edits, virtual_staging, processed_on, recorded_by, recorded_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appareil', ?, ?) ON CONFLICT DO NOTHING`,
-      [this.newId(), row.token, propertyId, seen.value.network_id, row.result_ref, row.result_sha256, input.originalRef, row.original_sha256, row.operations, row.local_edits, row.virtual_staging, actor, row.recorded_at],
+      `INSERT INTO photo_certificates (id, token, property_id, network_id, result_ref, result_sha256, original_ref, original_sha256, operations, local_edits, virtual_staging, processed_on, recorded_by, recorded_at, publication_preparation)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appareil', ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [this.newId(), row.token, propertyId, seen.value.network_id, row.result_ref, row.result_sha256, input.originalRef, row.original_sha256, row.operations, row.local_edits, row.virtual_staging, actor, row.recorded_at, preparation],
     );
     if (changes !== 1) {
       // Rangé en même temps par un autre geste : on relit ce qui est rangé.
       const now = await this.db.first<CertRow>('SELECT * FROM photo_certificates WHERE property_id = ? AND result_ref = ?', [propertyId, media.ref]);
-      if (now && now.result_sha256 === row.result_sha256 && now.original_sha256 === row.original_sha256 && now.operations === row.operations && now.local_edits === row.local_edits) return { ok: true, value: this.view(now) };
+      if (now && now.result_sha256 === row.result_sha256 && now.original_ref === row.original_ref && now.original_sha256 === row.original_sha256 && now.operations === row.operations && now.local_edits === row.local_edits && (now.publication_preparation ?? 'none') === preparation) return { ok: true, value: this.view(now) };
       return bad('R10', 'deja_certifiee');
     }
-    await appendEvent(this.journal, { type: 'studio.photo.certifiee', actor, subject: `property:${propertyId}`, data: { operations: ops.value.map((o) => o.op), retouches: edits.value.map((e) => e.kind) } }, this.now);
+    await appendEvent(this.journal, { type: 'studio.photo.certifiee', actor, subject: `property:${propertyId}`, data: { operations: ops.value.map((o) => o.op), retouches: edits.value.map((e) => e.kind), ...(preparation === 'jpeg_srgb' ? { preparation } : {}) } }, this.now);
     return { ok: true, value: this.view(row) };
   }
 
@@ -472,6 +486,7 @@ export class CertificatsPhotos {
       resultSha256: row.result_sha256,
       originalSha256: row.original_sha256,
       originalKept: true,
+      ...(row.publication_preparation === 'jpeg_srgb' ? { preparation: { kind: 'jpeg_srgb' as const, detail: JPEG_PREPARATION } } : {}),
       localEdits: staged ? 'amenagement_virtuel' : edits.length > 0 ? 'retouches_declarees' : 'aucune',
       retouches: edits.map((e) => ({ kind: e.kind, label: LOCAL_EDIT_LABELS[e.kind], detail: describeLocalEdit(e) })),
       retouchMention: edits.length > 0 ? RETOUCH_MENTION : null,
@@ -479,7 +494,7 @@ export class CertificatsPhotos {
       virtualStaging: staged,
       mention: staged ? 'Aménagement virtuel' : null,
       ...(stagingChanges ? { stagingChanges } : {}),
-      statement: statementOf(ops, staged, edits, stagingChanges),
+      statement: row.publication_preparation === 'jpeg_srgb' ? `${ops.length === 0 && edits.length === 0 && !staged ? 'Aucune correction visuelle n’a été demandée. Aucune retouche locale n’a été déclarée.' : statementOf(ops, staged, edits, stagingChanges)} ${JPEG_PREPARATION}` : statementOf(ops, staged, edits, stagingChanges),
       path: CERTIFICATE_PATH + row.token,
     };
   }
