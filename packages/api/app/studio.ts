@@ -426,7 +426,7 @@ globalThis.AIMMO_STUDIO = function (t) {
       function failed() { if (mine !== seq || held !== photo) return; lock(false); local.textContent = 'La version pour la publication n’est pas prête. Réessayez sur cet appareil.'; }
       try { draw(canvas, held.bitmap, ops); } catch (e) { failed(); return; }
       local.textContent = 'Préparation sur ce téléphone…';
-      canvas.toBlob(function (encoded) {
+      try { canvas.toBlob(function (encoded) {
         if (mine !== seq || held !== photo) return;
         if (!encoded) { failed(); return; }
         // Le canvas convertit vers sRGB ; les octets finaux sont assainis avant leur empreinte et leur dépôt.
@@ -455,7 +455,7 @@ globalThis.AIMMO_STUDIO = function (t) {
             lock(false); local.textContent = 'Version pour la publication prête. Rien n’a quitté ce téléphone.';
           });
         }).catch(failed);
-      }, 'image/jpeg', 0.92);
+      }, 'image/jpeg', 0.92); } catch (e) { failed(); }
     });
     b.appendChild(prepare); controls.push(prepare);
   }

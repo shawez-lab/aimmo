@@ -92,7 +92,8 @@ const settle = async () => {
   for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) {
+type PhotoFailures = { decoder?: boolean; encoder?: 'throw' | 'null' | 'png' };
+async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string, failures: PhotoFailures = {}) {
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
   const storage = new Map<string, string>([['aimmo.cle', KEY]]);
   const calls: { method: string; url: string; body?: string; auth: string | undefined; type?: string | undefined; sha?: string | undefined; raw?: unknown }[] = [];
@@ -113,6 +114,11 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
         putImageData() {},
       });
       e.toBlob = (cb: (b: unknown) => void) => {
+        if (e.attributes['aria-label']) {
+          if (failures.encoder === 'throw') throw new Error('Encodeur inventé indisponible');
+          if (failures.encoder === 'null') { cb(null); return; }
+          if (failures.encoder === 'png') { const bytes = publicPhotoFixture('image/png'); cb({ size: bytes.length, type: 'image/png', arrayBuffer: async () => bytes.buffer }); return; }
+        }
         const bytes = e.attributes['aria-label'] ? PREPARED_JPEG : SMALL_JPEG;
         cb({ size: bytes.length, arrayBuffer: async () => new Uint8Array(bytes).buffer });
       };
@@ -133,7 +139,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) 
     crypto: globalThis.crypto,
     Blob,
     Uint8Array,
-    createImageBitmap: async () => ({ width: 40, height: 30 }),
+    createImageBitmap: async (file: { name?: string }) => { if (failures.decoder && !file.name) throw new Error('Décodeur de la copie inventé indisponible'); return { width: 40, height: 30 }; },
     URL: Object.assign(class extends URL {}, { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: (url: string) => revoked.push(url) }),
   };
   runInNewContext(JS, context);
@@ -230,6 +236,33 @@ describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () 
     await t.click(t.byText('Préparer la photo pour la publication'));
     await new Promise((r) => setTimeout(r, 20));
   };
+
+  for (const failure of ['decoder', 'encoder', 'null', 'png'] as const) {
+    it('[R130] DS019b2 · échec '+failure+' : refus lisible, sélection conservée et aucun original ou geste de rangement exposé', async () => {
+      const failures: PhotoFailures = {}, t = await run({}, undefined, failures);
+      await prepared(t, 'image/png', true);
+      const selected = t.input('Prendre ou choisir une photo'), original = (selected.files as unknown[])[0];
+      expect(t.byText('Ranger la photo, son original et son certificat')).toBeDefined();
+      const before = t.calls.length;
+      if (failure === 'decoder') failures.decoder = true;
+      else failures.encoder = failure === 'encoder' ? 'throw' : failure;
+      await t.click(t.byText('Préparer la photo pour la publication'));
+      expect(t.body().textContent).toContain('La version pour la publication n’est pas prête. Réessayez sur cet appareil.');
+      expect(selected.disabled).toBe(false); expect(t.input('Contraste · sur 100').disabled).toBe(false);
+      expect(t.byText('Préparer la photo pour la publication')).toMatchObject({ disabled: false });
+      expect(t.byText('Voir les corrections')).toMatchObject({ disabled: false });
+      expect((selected.files as unknown[])[0]).toBe(original); expect(t.input('Contraste · sur 100').value).toBe('12');
+      expect(t.byText('Ranger la photo, son original et son certificat')).toBeUndefined();
+      expect(t.body().all().filter(e => e.tagName === 'a' && (e.attributes.href?.startsWith('blob:') || e.attributes.download))).toEqual([]);
+      expect(t.calls.slice(before).filter(c => c.method === 'POST')).toEqual([]);
+      delete failures.decoder; delete failures.encoder;
+      await t.click(t.byText('Préparer la photo pour la publication'));
+      expect(t.body().textContent).toContain('Version pour la publication prête. Rien n’a quitté ce téléphone.');
+      expect(t.byText('Ranger la photo, son original et son certificat')).toBeDefined();
+      expect((selected.files as unknown[])[0]).toBe(original);
+      expect(t.calls.slice(before).filter(c => c.method === 'POST')).toEqual([]);
+    });
+  }
 
   it('[R130] l’original puis la photo corrigée partent tels quels, avec l’empreinte du téléphone, puis le certificat est rangé', async () => {
     const t = await run();
