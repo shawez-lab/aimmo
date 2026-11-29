@@ -62,6 +62,16 @@ describe('NAT04 · les ressources natives issues du dessin DS016', () => {
       }
       const icons = JSON.parse(await readFile(join(dir, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json'), 'utf8'));
       expect(icons.images.filter((x: any) => x.appearances).map((x: any) => x.appearances[0].value)).toEqual(['dark', 'tinted']);
+      // Le catalogue est le contrat Xcode : chaque PNG doit en réaliser la taille physique et rester opaque.
+      expect(icons.images).toHaveLength(11);
+      for (const icon of icons.images as Array<{ filename: string; size: string; scale?: string }>) {
+        const points = /^(\d+)x\1$/.exec(icon.size);
+        expect(points, icon.filename).not.toBeNull();
+        expect(icon.scale ?? '1x', icon.filename).toMatch(/^[123]x$/);
+        const size = Number(points![1]) * Number((icon.scale ?? '1x').slice(0, -1));
+        expect(await sharp(join(legacy, icon.filename)).metadata(), icon.filename).toMatchObject({ format: 'png', width: size, height: size, hasAlpha: false });
+      }
+
       const adaptive = await readFile(join(dir, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'), 'utf8');
       expect(adaptive).toContain('<monochrome');
       expect(adaptive).toContain('@drawable/ic_launcher_foreground');

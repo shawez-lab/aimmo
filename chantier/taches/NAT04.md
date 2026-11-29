@@ -13,3 +13,8 @@ Demande de Shawez du 29 novembre 2026. Dépend de DS016 et de l'enveloppe NAT01.
 La compilation des projets utilise les vérifications natives de NAT01. La génération des images ne prouve pas seule le bon affichage dans une WebView ou sur un téléphone.
 
 Le lot comprend aussi le visuel de présentation Google Play de 1 024 par 500 pixels, opaque et tiré uniquement du logotype partagé. Aucun texte commercial, photographie ou nom de client ; aucun écran natif simulé. Dimensions et absence de transparence sont vérifiées, après un test d’abord rouge sur la ressource absente.
+
+
+## Relecture Codex de la proposition 864
+
+P1 4732373932 : les PNG iPhone générés n’avaient pas chacun d’assertion de taille et d’opacité. L’essai lit maintenant les onze entrées du catalogue Xcode, convertit points et échelle en pixels et vérifie pour chaque fichier le format PNG, les deux dimensions et l’absence de canal alpha, y compris clair, sombre et teinté. Aucun générateur ni visuel modifié. Les constructions système restent exigées avant fusion.
