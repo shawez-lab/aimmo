@@ -88,6 +88,7 @@ export type {
 export {
   DESIGN_CSS,
   ICON_SVG as DESIGN_ICON_SVG,
+  LOGO_SVG,
   PAIRES_TEXTE,
   PAIRES_TRAIT,
   ETIQUETTES_CSS,

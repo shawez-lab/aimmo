@@ -1,0 +1,272 @@
+[
+  {
+    "screen": "application de l’agent",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "application de l’agent",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "application, page de la direction",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "application, page de la direction",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "espace partenaire",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "espace partenaire",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "candidature",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "candidature",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "candidature pas encore ouverte",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "candidature pas encore ouverte",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "liste des agents",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "liste des agents",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "liste des communes",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "liste des communes",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "mentions légales",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "mentions légales",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "données personnelles",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "données personnelles",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "estimation en ligne",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "estimation en ligne",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "estimation en ligne, sa fourchette",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "estimation en ligne, sa fourchette",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "accueil du réseau",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "accueil du réseau",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "accueil du site d’un agent",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "accueil du site d’un agent",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "page du bien",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "page du bien",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "bon de visite à signer",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "bon de visite à signer",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "exemplaire du bon de visite",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "exemplaire du bon de visite",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "page du bien retiré",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "page du bien retiré",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "fiche imprimable",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "fiche imprimable",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "avis de valeur imprimable",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "avis de valeur imprimable",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "document à signer",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "document à signer",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "désinscription des alertes",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "désinscription des alertes",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "opposition à la prospection",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "opposition à la prospection",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "lien inconnu",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "lien inconnu",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "dossier de présentation",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "dossier de présentation",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "lettres de quartier",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "lettres de quartier",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "certificat de photo",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "certificat de photo",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "désinscription après la vente",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "screen": "désinscription après la vente",
+    "colorScheme": "dark",
+    "violations": []
+  }
+]

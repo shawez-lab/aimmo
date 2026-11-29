@@ -11,7 +11,7 @@
  * Le site d'un agent ne dit le nom de son agent qu'avec ses mentions, et ne mène à sa page que si elle est publiable [R152].
  */
 import { DEFAULT_PROFESSIONAL_TITLE, type ProfessionalTitle } from './qualite.ts';
-import { THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { SITE_CSS, listingCard, when } from './liste-biens.ts';
 import { mentionsLine, type AgentMentions } from './page-agent.ts';
@@ -97,7 +97,7 @@ export function renderSiteHome(input: SiteHomeInput): string {
   const list = listings.length > 0 ? `<ul class="biens">${listings.map(listingCard).join('')}</ul>` : '<p class="doux">Aucun bien en vente en ce moment.</p>';
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div><main>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
     `<section class="ouverture" aria-labelledby="titre"><h1 id="titre">${escapeHtml(title)}</h1>${who}<p class="accroche">${escapeHtml(HOME_LEDE[input.kind])}</p>${publicSearchEntry()}` +
     `<p><a class="appel second" href="/estimation">Estimer mon logement</a></p></section>` +
     `<h2>Les derniers biens</h2>${list}<p class="controle">Mandats vérifiés le ${when(input.checkedAt)} : seuls les biens sous mandat en vigueur sont montrés.</p>` +

@@ -29,7 +29,7 @@ import { euros } from '../annonces/mentions.ts';
 import { encodeQr, qrSvg } from '../boutique/qr.ts';
 import { unsourcedFigures, visibleText } from '../boutique/supports.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { Diffusion } from '../documents/retractation.ts';
 import { appendEvent } from '../journal/journal.ts';
@@ -184,7 +184,7 @@ export function renderVitrinePage(slides: readonly string[], at: Date, seconds: 
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><noscript><meta http-equiv="refresh" content="${VITRINE_REFRESH_SECONDS}"></noscript>` +
     `<meta name="theme-color" content="${THEME_COLOR}"><title>Nos biens en vente</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p></header><div class="frise" aria-hidden="true"></div>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div>` +
     `<h1 class="visuellement-cache">Nos biens en vente</h1><main>${body}</main>` +
     `<footer class="pied doux"><p>Prix et disponibilités vérifiés le ${clock.day} à ${clock.time}.</p></footer>${script(seconds)}</body></html>`
   );

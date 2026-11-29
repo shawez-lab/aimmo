@@ -26,7 +26,7 @@ const PAYLOAD: ListingPayload = {
 };
 const AGENT = { firstName: 'Alex', lastName: 'Agent', phone: '03 00 00 00 01', email: 'alex@exemple.test' };
 const URL_BIEN = 'https://reseau.exemple.test/biens/b1';
-const qrIn = (html: string): string => readQr(modulesFromSvg(/<svg[\s\S]*?<\/svg>/.exec(html)![0]));
+const qrIn = (html: string): string => readQr(modulesFromSvg(/<svg\b[^>]*shape-rendering="crispEdges"[^>]*>[\s\S]*?<\/svg>/.exec(html)![0]));
 const matrixHash = (m: boolean[][]): string => createHash('sha256').update(m.map((r) => r.map((b) => (b ? '1' : '0')).join('')).join('\n')).digest('hex');
 
 describe('HX07 · code QR', () => {

@@ -10,7 +10,7 @@ import { modulesFromSvg, readQr } from './qr-lecture.ts';
 import { describeWithSqlite } from './sqlite.ts';
 
 // Réseau, agents, biens, écrans et messages inventés.
-const qrsIn = (html: string): string[] => [...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => readQr(modulesFromSvg(m[0])));
+const qrsIn = (html: string): string[] => [...html.matchAll(/<svg\b[^>]*shape-rendering="crispEdges"[^>]*>[\s\S]*?<\/svg>/g)].map((m) => readQr(modulesFromSvg(m[0])));
 const SCREEN = 'abcdefghijk2';
 // Des identifiants au hasard, mais toujours les mêmes : le poids compressé de la page ne varie plus d'un essai à l'autre.
 function seededUuids(seed: number): () => string {

@@ -1,4 +1,4 @@
-import { DESIGN_CSS, THEME_COLOR } from '@aimmo/core';
+import { LOGO_SVG, DESIGN_CSS, THEME_COLOR } from '@aimmo/core';
 import type { ProjectKind } from '../../core/src/db/types.ts';
 import { RECOMMENDATION_CONSENT_LABELS, type RecommendationConsentChannel } from '../../core/src/mandats/gagner/recommandations.ts';
 
@@ -38,7 +38,7 @@ export const PARTNER_HTML = `<!doctype html>
 </head>
 <body>
 <header class="tete">
-<div><p class="marque">AIMMO</p><p class="sous-marque">Espace partenaire</p></div>
+<div><p class="marque">${LOGO_SVG}</p><p class="sous-marque">Espace partenaire</p></div>
 <button type="button" id="sortir" class="discret" hidden>Se déconnecter</button>
 </header>
 <div class="frise" aria-hidden="true"></div>

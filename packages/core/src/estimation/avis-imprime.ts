@@ -11,7 +11,7 @@ import type { Acces } from '../acces/acces.ts';
 import type { Viewer } from '../acces/droits.ts';
 import { agentBlock, type AgentCard } from '../annonces/page-bien.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { PRINT_DESIGN_CSS } from '../design/systeme.ts';
+import { LOGO_SVG, PRINT_DESIGN_CSS } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { localTime } from '../envoi/horaires.ts';
 import { appendEvent } from '../journal/journal.ts';
@@ -127,7 +127,7 @@ export function renderValuationPrint(input: ValuationPrintInput): string {
     : '';
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Avis de valeur</title><style>${CSS}</style></head><body><main>` +
-    `<header class="couverture"><p class="marque">AIMMO</p><div class="ouverture"><h1>Avis de valeur</h1><p class="date">Validé le ${escapeHtml(dayLabel(input.validatedOn))}</p>` +
+    `<header class="couverture"><p class="marque">${LOGO_SVG}</p><div class="ouverture"><h1>Avis de valeur</h1><p class="date">Validé le ${escapeHtml(dayLabel(input.validatedOn))}</p>` +
     `<p class="prix">${escapeHtml(euros(input.low))} <span>à</span> ${escapeHtml(euros(input.high))}</p></div>` +
     // L'agent au pied de la couverture : jamais seul sur une dernière page, quelle que soit la longueur du tableau.
     `${agentBlock(agent)}</header>` +

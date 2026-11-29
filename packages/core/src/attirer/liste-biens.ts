@@ -11,7 +11,7 @@
  * contrôle que les biens de sa page : une adresse profonde coûte autant que la première, et les pages restent stables.
  */
 import { euros } from '../annonces/mentions.ts';
-import { DESIGN_CSS, LIEN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, LIEN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import type { PublishedListing } from './referencement.ts';
 import { PUBLIC_SEARCH_ENTRY_CSS, publicSearchEntry } from '../recherche/page-publique.ts';
@@ -171,7 +171,7 @@ export function renderListingsPage(input: ListingsPageInput): string {
   const pages = query.page > 1 || input.hasNext ? `<nav class="suite" aria-label="Pages">${previous}${next}</nav>` : '';
   return (
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(pageTitle)}</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">AIMMO</p><a class="lien" href="/">Accueil</a></header><div class="frise" aria-hidden="true"></div><main><h1>${escapeHtml(pageTitle)}</h1>${publicSearchEntry()}` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p><a class="lien" href="/">Accueil</a></header><div class="frise" aria-hidden="true"></div><main><h1>${escapeHtml(pageTitle)}</h1>${publicSearchEntry()}` +
     `${filters}${list}<p class="controle">Mandats vérifiés le ${when(input.checkedAt)} : seuls les biens sous mandat en vigueur sont montrés.</p>${pages}<p class="doux">Annonces des agents immobiliers du réseau AIMMO. Les adresses exactes ne sont jamais publiées.</p></main></body></html>`
   );
 }

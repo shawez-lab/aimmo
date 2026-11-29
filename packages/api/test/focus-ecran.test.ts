@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
+import { LOGO_SVG } from '@aimmo/core';
 import { AGENT_APP_FILES } from '../src/agent-app.ts';
 import { FakeElement, fakeDocument, pageIds, placeTool } from './fake-dom.ts';
 
@@ -203,7 +204,7 @@ describe('DS063 · le titre de la page dit l’écran, jamais une personne', () 
 
 describe('DS062 · l’écran de connexion n’est plus nu', () => {
   it('la marque dans l’en-tête, un titre, une seule phrase qui dit quoi faire, et la clé personnelle repliée', () => {
-    expect(HTML).toContain('<header class="tete"><h1 class="marque">AIMMO</h1></header>');
+    expect(HTML).toContain(`<header class="tete"><h1 class="marque">${LOGO_SVG}</h1></header>`);
     const login = /<section id="connexion" hidden>([\s\S]*?)<\/section>/.exec(HTML)![1]!;
     expect(login).toContain('<h2 id="connexion-titre">Connexion</h2>');
     // Une phrase, pas un mode d'emploi : hors du formulaire replié, un seul paragraphe.

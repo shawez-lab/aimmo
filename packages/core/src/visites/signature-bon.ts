@@ -155,6 +155,8 @@ export function slipParagraphs(html: string): string[] {
   const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html;
   // Le titre caché du document (DS067) sert aux lecteurs d'écran ; la page de signature a déjà le sien.
   return body
+    // DS016 : l'en-tête de marque du rendu papier ne fait pas partie des paragraphes du bon à signer.
+    .replace(/<header><p class="marque">[\s\S]*?<\/p><\/header>/i, '')
     .replace(/<h1 class="cache">[\s\S]*?<\/h1>/i, '')
     .split(/<\/p>/i)
     .map((part) =>

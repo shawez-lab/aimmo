@@ -130,7 +130,7 @@ const JETONS = [
 ].join(';');
 
 /**
- * La base commune de tout écran. Les classes partagées : `.marque` (le nom AIMMO et son losange), `.bloc` (une carte),
+ * La base commune de tout écran. Les classes partagées : `.marque` (la signature dessinée AIMMO), `.bloc` (une carte),
  * `.liste`, `.doux`, `.etat`, `.pastille`, `.secondaire`, `.retour`, `.danger`, `.case`, `.alerte`, `.notes` (une
  * échelle de choix), `.carte` (le cadre d'une page publique courte).
  */
@@ -148,8 +148,9 @@ export const DESIGN_CSS =
   'img{max-width:100%;height:auto;display:block}' +
   '.doux,.etat{color:var(--doux);font-size:var(--t-s)}' +
   '.etat:empty{display:none}' +
-  // La marque : le nom seul, dans le caractère des titres, en capitales espacées.
+  // Le dessin garde les mêmes proportions à l'écran et sur papier, sans police ni requête de plus.
   '.marque{display:flex;align-items:center;gap:var(--e-2);margin:0;font:400 1.1875rem/1 var(--police-titre);letter-spacing:.2em;text-transform:uppercase;color:var(--encre)}' +
+  '.logo{display:block;width:9rem;height:auto;max-width:100%;min-width:0;flex-shrink:1}' +
   '.frise{height:1px;background:var(--frise);border:0;margin:0}' +
   // Les boutons : encre pleine pour l'action, au trait pour la seconde, texte pour revenir.
   'button,.appel{display:inline-flex;align-items:center;justify-content:center;gap:var(--e-2);min-height:var(--cible);padding:var(--e-3) var(--e-5);margin:var(--e-3) 0 0;border:0;border-radius:var(--r-m);background:var(--accent);color:var(--sur-accent);font:500 var(--t-m)/1.2 var(--police-texte);letter-spacing:.01em;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
@@ -207,8 +208,16 @@ export const LIEN_CSS = '.lien{display:inline-flex;align-items:center;min-height
 /** La couleur de la barre du navigateur, celle du papier clair. */
 export const THEME_COLOR = PALETTE.clair.papier;
 
-/** L'icône d'AIMMO : la maison en papier sur l'encre, et son losange de laiton. */
-export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${PALETTE.clair.accent}"/><path d="M14 33 32 17l18 16v17H38V39H26v11H14z" fill="${PALETTE.clair.surface}"/><path d="m32 6 5 5-5 5-5-5z" fill="${PALETTE.clair.moutarde}"/></svg>`;
+/** DS016 · Le passage : un A ouvert, son seuil décalé vers la droite. Dessin original sur une grille de 32 unités. */
+const MONOGRAM_PATH = 'M1 30 13 2h6l12 28h-7L16 11 8 30ZM13 21h12v5H13Z';
+
+/** Les cinq lettres sont dessinées : la marque reste identique sur chaque appareil et sur papier. */
+export const LOGO_SVG = '<svg class="logo" viewBox="0 0 176 32" width="176" height="32" role="img" aria-label="AIMMO" focusable="false" fill="currentColor"><title>AIMMO</title>' +
+  `<path data-monogram="passage" d="${MONOGRAM_PATH}"/>` +
+  '<path fill-rule="evenodd" d="M42 28 51 4h5l9 24h-5l-2-6h-9l-2 6Zm9-10h6l-3-9ZM71 4h5v24h-5ZM83 28V4h5l8 13 8-13h5v24h-5V13l-8 12-8-12v15ZM116 28V4h5l8 13 8-13h5v24h-5V13l-8 12-8-12v15ZM161 3c8 0 13 5 13 13s-5 13-13 13-13-5-13-13 5-13 13-13Zm0 5c-5 0-8 3-8 8s3 8 8 8 8-3 8-8-3-8-8-8Z"/></svg>';
+
+/** Le même monogramme, agrandi avec des ouvertures franches, reste lisible en icône de 16 px. */
+export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AIMMO"><rect width="64" height="64" rx="12" fill="${PALETTE.clair.accent}"/><path transform="translate(8 8) scale(1.5)" d="${MONOGRAM_PATH}" fill="${PALETTE.clair.surface}"/></svg>`;
 
 /**
  * Les jetons pour le papier imprimé (fiche du bien, documents) : noir sur blanc, l'encre et le bordeaux du système,
@@ -217,7 +226,8 @@ export const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64
 export const PRINT_DESIGN_CSS =
   `:root{${colors(PALETTE.clair)};--papier:#ffffff;--surface:#ffffff;--police-titre:${POLICES.titre};--police-texte:${POLICES.texte}}` +
   '*,*::before,*::after{box-sizing:border-box}' +
-  'body{margin:0;background:var(--papier);color:var(--encre);font-family:var(--police-titre)}';
+  'body{margin:0;background:var(--papier);color:var(--encre);font-family:var(--police-titre)}' +
+  '.logo{display:block;width:9rem;height:auto;max-width:100%;min-width:0;flex-shrink:1}';
 
 const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -249,7 +259,7 @@ export function renderPublicPage(o: PublicPageOptions): string {
 <title>${escape(o.title)}</title>
 <style>${DESIGN_CSS}${PUBLIC_PAGE_CSS}</style>
 </head>
-<body><header class="tete"><p class="marque">AIMMO</p>${kicker}</header><div class="frise" aria-hidden="true"></div><main><div class="carte"><h1>${escape(o.title)}</h1>${o.body}</div></main></body>
+<body><header class="tete"><p class="marque">${LOGO_SVG}</p>${kicker}</header><div class="frise" aria-hidden="true"></div><main><div class="carte"><h1>${escape(o.title)}</h1>${o.body}</div></main></body>
 </html>`;
 }
 

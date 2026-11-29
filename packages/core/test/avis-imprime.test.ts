@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   ADVICE_NOTICE,
+  LOGO_SVG,
   Acces,
   AvisDeValeur,
   AvisImprime,
@@ -169,7 +170,8 @@ describeWithSqlite('E08 · avis de valeur imprimable à la marque de l’agent',
   it('DS084 · une couverture : la marque, le titre, la date, la fourchette en grand, et l’agent à son pied ; le texte commence après', () => {
     const html = renderValuationPrint({ low: 285000, high: 305000, validatedOn: '2026-11-02', text: 'A\n\nB', facts: { medianPerM2: 3720, comparables: 14, radius: 600, cited: [{ month: '2026-01', surface: 62, pricePerM2: 3540, distance: 80, street: 'Rue de l’Essai', town: 'Dijon' }], adjustments: [{ label: 'Balcon', pct: 2 }] }, agent: { firstName: 'Alex', lastName: 'Exemple', phone: '03 00 00 00 00', email: 'alex@exemple.test' } });
     const cover = /<header class="couverture">(.*?)<\/header>/s.exec(html)![1]!;
-    expect(cover).toMatch(/^<p class="marque">AIMMO<\/p><div class="ouverture"><h1>Avis de valeur<\/h1><p class="date">Validé le 2 novembre 2026<\/p><p class="prix">[^<]+<span>à<\/span>[^<]+<\/p><\/div><section class="agent" aria-label="Votre agent">/);
+    expect(cover).toContain(`<p class="marque">${LOGO_SVG}</p>`);
+    expect(cover.replace(LOGO_SVG, 'AIMMO')).toMatch(/^<p class="marque">AIMMO<\/p><div class="ouverture"><h1>Avis de valeur<\/h1><p class="date">Validé le 2 novembre 2026<\/p><p class="prix">[^<]+<span>à<\/span>[^<]+<\/p><\/div><section class="agent" aria-label="Votre agent">/);
     expect(cover).toContain('<strong>Alex Exemple</strong>, agent immobilier');
     expect(cover).toContain('03 00 00 00 00');
     // L'agent n'est écrit qu'une fois, et la couverture vient avant le texte, qui vient avant les ventes.

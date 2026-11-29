@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
+import { LOGO_SVG } from '@aimmo/core';
 import { AGENT_APP_FILES } from '../src/agent-app.ts';
 import { FakeElement, fakeDocument, pageIds } from './fake-dom.ts';
 
@@ -261,7 +262,7 @@ describe('DS011 · les outils ont leur écran, la journée garde la journée', (
 
 describe('DS006, DS065 · « Se déconnecter » a quitté l’en-tête', () => {
   it('l’en-tête ne porte plus que la marque ; le bouton est au pied de l’écran de départ de chaque rôle, à la taille des autres', async () => {
-    expect(HTML).toContain('<header class="tete"><h1 class="marque">AIMMO</h1></header>');
+    expect(HTML).toContain(`<header class="tete"><h1 class="marque">${LOGO_SVG}</h1></header>`);
     expect(HTML.match(/id="sortir"/g)).toHaveLength(1);
     expect(HTML.indexOf('id="sortir"')).toBeGreaterThan(HTML.lastIndexOf('</section>'));
     // DS065 · plus de bouton réduit à 40 px dans l'en-tête : il a la cible du système.
@@ -428,8 +429,8 @@ describe('DS005 · dans Chromium', () => {
       expect(b.top).toBeGreaterThanOrEqual(a.bottom);
       expect(a.height).toBeGreaterThanOrEqual(48);
       // La marque, dans l'en-tête, reste lisible : la colonne passe sous lui.
-      const brand = await page.evaluate(() => { const r = (globalThis as any).document.querySelector('.marque').getBoundingClientRect(); const e = (globalThis as any).document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.className; });
-      expect(brand).toBe('marque');
+      const brand = await page.evaluate(() => { const d = (globalThis as any).document; const b = d.querySelector('.marque'); const r = b.getBoundingClientRect(); const e = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e !== null && b.contains(e); });
+      expect(brand).toBe(true);
     } finally {
       await page.close();
     }

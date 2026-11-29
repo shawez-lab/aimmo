@@ -14,7 +14,7 @@
 import type { Acces } from '../acces/acces.ts';
 import type { Viewer } from '../acces/droits.ts';
 import type { SqlDatabase } from '../db/sql.ts';
-import { DESIGN_CSS, ETIQUETTES_CSS, LIEN_CSS, PRINT_DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
+import { LOGO_SVG, DESIGN_CSS, ETIQUETTES_CSS, LIEN_CSS, PRINT_DESIGN_CSS, THEME_COLOR } from '../design/systeme.ts';
 import { escapeHtml } from '../documents/modeles.ts';
 import { appendEvent } from '../journal/journal.ts';
 import type { JournalStore } from '../journal/types.ts';
@@ -197,7 +197,7 @@ export function renderListingPage(input: PageInput): string {
   const p = input.payload;
   const title = p.state === 'retiree' || !p.title ? 'Bien retiré de la vente' : p.title;
   const head = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="${p.state === 'retiree' ? 'noindex' : 'index'}"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
-  const brand = `<header class="tete"><p class="marque">AIMMO</p><p class="ref">Réf. ${escapeHtml(p.reference)}</p></header><div class="frise" aria-hidden="true"></div>`;
+  const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><p class="ref">Réf. ${escapeHtml(p.reference)}</p></header><div class="frise" aria-hidden="true"></div>`;
   if (p.state === 'retiree' || p.priceEur === null || !p.body || !p.mentions) {
     return `${head}<body>${brand}<main><h1>${escapeHtml(title)}</h1><p class="retire">Ce bien n'est plus proposé à la vente.</p>${agentBlock(input.agent)}</main></body></html>`;
   }
@@ -248,7 +248,7 @@ export function printHeightMm(input: PageInput): number {
 export function renderListingPrint(input: PageInput): string | null {
   const p = input.payload;
   if (p.state === 'retiree' || p.priceEur === null || !p.body || !p.mentions || !p.title) return null;
-  const brand = `<p class="marque">AIMMO <span>Réf. ${escapeHtml(p.reference)}</span></p>`;
+  const brand = `<p class="marque">${LOGO_SVG} <span>Réf. ${escapeHtml(p.reference)}</span></p>`;
   const photos = input.photos.filter((x) => x.kind === 'photo');
   // Sur papier, rien n'attend le défilement : aucune photo n'est chargée « plus tard ».
   const mosaic = (list: typeof photos, extra: string): string =>

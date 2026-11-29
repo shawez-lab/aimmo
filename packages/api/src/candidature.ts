@@ -14,7 +14,7 @@
  * Les communes ouvertes au recrutement par la direction (HX68, BR37) sont dites par leur nom seul, triées, sans aucun
  * chiffre ni promesse [R628] ; aucune ouverte, ou une lecture qui échoue : la section n'est pas là, la page sert quand même.
  */
-import { appendEvent, DESIGN_CSS, LIEN_CSS, SqlJournalStore, THEME_COLOR, type SqlDatabase } from '@aimmo/core';
+import { LOGO_SVG, appendEvent, DESIGN_CSS, LIEN_CSS, SqlJournalStore, THEME_COLOR, type SqlDatabase } from '@aimmo/core';
 import { CANDIDATE_EXPERIENCES, CANDIDATE_SOURCES, CANDIDATE_STATUSES, Candidatures, CommunesAPourvoir, checkRecruitingText } from '../../core/src/reseau/index.ts';
 
 export const CANDIDATURE_PATH = '/rejoindre';
@@ -255,7 +255,7 @@ export function candidaturePage(values: FormValues = {}, error: { message: strin
   const content = values.contenu && CONTENT_CODE.test(values.contenu) ? values.contenu : null;
   const select = (name: 'currentStatus' | 'experience' | 'source', label: string, body: string): string =>
     `<label for="${name}">${escape(label)}</label><select id="${name}" name="${name}" required${inv === name ? ' aria-invalid="true" aria-describedby="erreur"' : ''}>${body}</select>`;
-  return `<p class="marque">${escape(t.kicker)}</p><div class="frise" aria-hidden="true"></div>
+  return `<p class="marque">${LOGO_SVG}</p><p class="doux">${escape(t.kicker)}</p><div class="frise" aria-hidden="true"></div>
 <h1>${escape(t.title)}</h1>
 <p class="chapeau">${escape(t.lede)}</p>
 <p><a class="appel second" href="#candidater">Déposer ma candidature</a></p>
@@ -309,7 +309,7 @@ ${content ? `<input type="hidden" name="contenu" value="${escape(content)}">` : 
 </form>`;
 }
 
-const thanks = (): Response => html(200, 'Candidature reçue · AIMMO', `<p class="marque">${escape(PAGE_TEXT.kicker)}</p><div class="frise" aria-hidden="true"></div><h1>Merci</h1><p class="chapeau">${escape(PAGE_TEXT.thanks)}</p>`);
+const thanks = (): Response => html(200, 'Candidature reçue · AIMMO', `<p class="marque">${LOGO_SVG}</p><p class="doux">${escape(PAGE_TEXT.kicker)}</p><div class="frise" aria-hidden="true"></div><h1>Merci</h1><p class="chapeau">${escape(PAGE_TEXT.thanks)}</p>`);
 
 export interface CandidatureConfig {
   db: SqlDatabase;
@@ -369,7 +369,7 @@ export async function handleCandidature(request: Request, config: CandidatureCon
       if (request.method === 'POST') await appendEvent(journal, { type: 'candidature.reseau_unique', actor: 'system:candidature', subject: `network:${networkId}`, data: {} }, now);
     }
   }
-  if (!networkId) return html(503, 'Bientôt · AIMMO', `<p class="marque">${escape(PAGE_TEXT.kicker)}</p><div class="frise" aria-hidden="true"></div><h1>Bientôt</h1><p class="chapeau">Les candidatures au réseau ne sont pas encore ouvertes. Revenez bientôt.</p>`);
+  if (!networkId) return html(503, 'Bientôt · AIMMO', `<p class="marque">${LOGO_SVG}</p><p class="doux">${escape(PAGE_TEXT.kicker)}</p><div class="frise" aria-hidden="true"></div><h1>Bientôt</h1><p class="chapeau">Les candidatures au réseau ne sont pas encore ouvertes. Revenez bientôt.</p>`);
 
   if (request.method === 'GET' || request.method === 'HEAD') {
     const parrain = url.searchParams.get('parrain') ?? undefined;
