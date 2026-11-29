@@ -13,6 +13,8 @@
  */
 import { SENSITIVE_ACTIONS } from '../../core/src/securite/cles-appareil.ts';
 
+export const NATIVE_KEY_NOTICE = 'La clé d’accès de cet appareil n’est pas disponible dans cette version de l’application. Ouvrez AIMMO dans votre navigateur pour cette étape.';
+
 const REFUSALS: Record<string, string> = {
   role: 'Ce n’est pas dans vos droits.',
   other_network: 'Cette clé ne se trouve pas : relisez la liste.',
@@ -132,7 +134,7 @@ globalThis.AIMMO_CLES = function (t) {
   var OFFLINE = 'Pas de réseau. Réessayez dans un moment.';
   /* Une écriture sans réponse, ou coupée par une panne du serveur, a pu passer : l'écran ne dit ni fait ni pas fait. */
   var LOST = 'La réponse n’est pas arrivée : rien n’est sûr. Relisez l’écran avant de recommencer.';
-  var NO_WEBAUTHN = 'Cet appareil ou ce navigateur ne sait pas tenir de clé d’accès : ouvrez AIMMO dans un navigateur à jour.';
+  var NO_WEBAUTHN = globalThis.AIMMO_NATIVE_SHELL ? ${JSON.stringify(NATIVE_KEY_NOTICE)} : 'Cet appareil ou ce navigateur ne sait pas tenir de clé d’accès : ouvrez AIMMO dans un navigateur à jour.';
   var NO_MEMORY = 'Cet appareil ne peut pas retenir qui il sert : la clé n’est pas rangée. Réessayez dans un moment, hors navigation privée.';
   var BAD_LABEL = 'Le nom de l’appareil : de 1 à 40 lettres, chiffres, espaces, tirets ou apostrophes.';
   var busy = null, showing = 0, place = 'accueil';
@@ -151,7 +153,7 @@ globalThis.AIMMO_CLES = function (t) {
   }
   function supported() {
     var n = globalThis.navigator;
-    return typeof globalThis.PublicKeyCredential === 'function' && !!n && !!n.credentials && typeof n.credentials.create === 'function' && typeof n.credentials.get === 'function';
+    return !globalThis.AIMMO_NATIVE_SHELL && typeof globalThis.PublicKeyCredential === 'function' && !!n && !!n.credentials && typeof n.credentials.create === 'function' && typeof n.credentials.get === 'function';
   }
   /* Ce que dit l'appareil quand il ne fait pas la clé : le refus de la personne, le délai passé, une clé déjà là. */
   function deviceError(e) {

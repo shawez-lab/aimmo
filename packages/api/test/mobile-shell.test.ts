@@ -2,11 +2,12 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { buildSync } from 'esbuild';
+import { buildSync, transformSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import { AGENT_APP_FILES } from '../src/agent-app.ts';
 import { createNativeFiles, nativeConfig, requestTarget } from '../../mobile/src/shell.ts';
 import { nativeFetch, type NativeHttp } from '../../mobile/src/transport.ts';
+import { packNativeFiles, NATIVE_SCRIPT_OPTIONS } from '../../mobile/src/pack.ts';
 import { checkNativeShellBudget } from '../../mobile/src/budget.ts';
 
 const ORIGIN = 'https://api.aimmo.example.test';
@@ -104,9 +105,11 @@ describe('NAT01 · l’application embarquée', () => {
     let failed = false;
     const theme = { matches: false, addEventListener: (_: string, listener: () => void) => { changed = listener; } };
     const context: Record<string, any> = {
+      localStorage: { getItem: () => null, removeItem: () => {} }, sessionStorage: { getItem: () => null, setItem: () => {} },
       fetch: async () => new Response(''), location: { href: 'capacitor://localhost/app/' }, matchMedia: () => theme,
       document: { body: { prepend: (p: any) => messages.push(p) }, createElement: () => ({ setAttribute: () => {} }) },
       require: () => ({
+        registerPlugin: (name: string) => name === 'AimmoSession' ? { read: async () => ({ initialized: true, primary: null, management: null, launchId: 'lancement-invente-theme' }), write: async () => {} } : { addListener: async () => ({ remove: async () => {} }), getLaunchUrl: async () => undefined },
         Capacitor: { isNativePlatform: () => true }, CapacitorHttp: { request: async () => ({ status: 200, headers: {}, data: '' }) },
         SystemBarsStyle: { Light: 'LIGHT', Dark: 'DARK' },
         SystemBars: { setStyle: async ({ style }: { style: string }) => { if (failed) throw new Error('Panne d’essai'); styles.push(style); } },
@@ -159,9 +162,9 @@ describe('NAT01 · l’application embarquée', () => {
     expect(nativeConfig.zoomEnabled).toBe(true);
   });
 
-  it('[R201] impose le budget de coquille, pont natif et styles natifs compris', () => {
-    const files = createNativeFiles(AGENT_APP_FILES, ORIGIN);
-    files['app/native.js'] = buildSync({ entryPoints: [fileURLToPath(new URL('../../mobile/web/bootstrap.js', import.meta.url))], bundle: true, platform: 'browser', target: ['safari15', 'chrome100'], minify: true, write: false }).outputFiles[0]!.text;
+  it('[R201] impose le budget des octets natifs livrés, parseur froid, pont et styles compris', () => {
+    const files = packNativeFiles(AGENT_APP_FILES, transformSync, ORIGIN);
+    files['app/native.js'] = buildSync({ entryPoints: [fileURLToPath(new URL('../../mobile/web/bootstrap.js', import.meta.url))], bundle: true, platform: 'browser', ...NATIVE_SCRIPT_OPTIONS, write: false }).outputFiles[0]!.text;
     expect(checkNativeShellBudget(files)).toBeLessThanOrEqual(49_152);
     const large = Array.from({ length: 20_000 }, (_, i) => `${i.toString(36)}:${Math.imul(i, 2654435761).toString(36)};`).join('');
     expect(() => checkNativeShellBudget({ ...files, 'app/native.js': large })).toThrow('49 152');
@@ -180,8 +183,8 @@ describe('NAT01 · l’application embarquée', () => {
 
   it.skipIf(!chromium)('[R278] ouvre réellement la coquille embarquée dans Chromium, hors réseau et sans accès', async () => {
     const browser = await chromium.launch();
-    const files = createNativeFiles(AGENT_APP_FILES, ORIGIN);
-    const js = buildSync({ entryPoints: [fileURLToPath(new URL('../../mobile/web/bootstrap.js', import.meta.url))], bundle: true, platform: 'browser', write: false }).outputFiles[0]!.text;
+    const files = packNativeFiles(AGENT_APP_FILES, transformSync, ORIGIN);
+    const js = buildSync({ entryPoints: [fileURLToPath(new URL('../../mobile/web/bootstrap.js', import.meta.url))], bundle: true, platform: 'browser', ...NATIVE_SCRIPT_OPTIONS, write: false }).outputFiles[0]!.text;
     files['app/native.js'] = js;
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

@@ -1,9 +1,12 @@
+import { transformSync } from 'esbuild';
+import { packNativeFiles } from '../../mobile/src/pack.ts';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUDGETS, budgetProblems } from '../../core/src/design/audit.ts';
+import { createNativeSession } from '../../mobile/src/session.ts';
 import { MES_BIENS_SCRIPT } from '../app/mes-biens.ts';
 import { AGENT_APP_FILES, AGENT_APP_SHELL } from '../src/agent-app.ts';
 import { type FakeElement, fakeDocument, pageIds } from './fake-dom.ts';
@@ -43,11 +46,16 @@ async function run(answers: Record<string, Answer | null> = {}, nativeOrigin?: u
   const states: { s: string; a: unknown; t: string }[] = [];
   let onPop: ((e: { state: unknown }) => void) | null = null;
   const { els, listeners, document } = fakeDocument(pageIds(HTML, false));
-  const storage = new Map<string, string>([['aimmo.cle', KEY]]);
+  // Dans le natif, seule la vraie session asynchrone ci-dessous fournit la clé.
+  const storage = new Map<string, string>(nativeOrigin === undefined ? [['aimmo.cle', KEY]] : []);
+  const auth = nativeOrigin === undefined ? null : createNativeSession({
+    read: async () => ({ initialized: true, primary: KEY, management: null, launchId: 'medias-natifs-inventes' }),
+    write: async () => undefined,
+  });
   const calls: string[] = [];
   const table: Record<string, Answer | null> = { ...DAY, '/v1/annonces': ok(PLACES), ...answers };
   const context: Record<string, unknown> = {
-    ...(nativeOrigin === undefined ? {} : { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin }),
+    ...(nativeOrigin === undefined ? {} : { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin, AIMMO_NATIVE_AUTH: auth, AIMMO_NATIVE_READY: auth!.ready }),
     document,
     Date,
     URL,
@@ -64,7 +72,7 @@ async function run(answers: Record<string, Answer | null> = {}, nativeOrigin?: u
     setTimeout: () => 0,
     navigator: { serviceWorker: { register: () => Promise.resolve({}) } },
   };
-  runInNewContext(JS, context);
+  runInNewContext(nativeOrigin === undefined ? JS : packNativeFiles(AGENT_APP_FILES, transformSync)['app/app.js']!, context);
   listeners.DOMContentLoaded!();
   await settle();
   const scripts = () => els['mes-biens']!.all().filter((e) => e.tagName === 'script' && e.attributes.src === '/app/mes-biens.js');

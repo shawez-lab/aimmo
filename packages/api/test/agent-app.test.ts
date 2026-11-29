@@ -1,4 +1,5 @@
 import { runInNewContext } from 'node:vm';
+import { packNativeFiles } from '../../mobile/src/pack.ts';
 import { describe, expect, it } from 'vitest';
 import { FicheClient, SqlJournalStore, applyMigrations } from '@aimmo/core';
 import { sha256Hex } from '../src/index.ts';
@@ -54,21 +55,27 @@ describe('A01 · fichiers de l’application', () => {
   });
 
   it('[R13] le script pose les textes sans code, et la clé ne passe que dans l’en-tête', () => {
-    const js = AGENT_APP_FILES['/app/app.js']!;
-    expect(js).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/);
-    expect(js).toContain("authorization: 'Bearer ' + key");
-    // Les seules adresses appelées sont fixes : aucune n'est construite avec la clé.
-    // Les demandes de M08 passent par `send` : chacune vise une adresse fixe de l'API, sans la clé.
-    const sends = js.match(/\bsend\(([^,)]+)/g) ?? [];
-    expect(sends.length).toBeGreaterThan(5);
-    for (const call of sends) expect(call).toMatch(/^send\((?:path|base|'\/v1\/)/);
-    // Le dépôt du Studio (X12) : son adresse est faite par l'écran, sous `/v1/studio/biens/`, jamais avec la clé.
-    expect(js).toContain("'x-aimmo-sha256': sha");
-    // `base` est toujours une adresse fixe de l'API.
-    for (const b of js.match(/var base = [^;]+;/g) ?? []) expect(b).toMatch(/^var base = '\/v1\//);
-    expect(js.match(/(?:api|fetch)\(([^,)]+)/g)?.sort()).toEqual(['api(path', 'api(path', 'api(path', 'fetch(path', 'fetch(path', 'fetch(path', "fetch('/v1/acces/invitation'", "fetch('/app/reseau'", "api('/v1/plan-du-jour'", "api('/v1/alertes-agent'", "api('/v1/offres/a-tenir'", "api('/v1/contacts-chauds'", "api('/v1/annonces'", "api('/v1/rendez-vous/jour'", "api('/v1/usage/matin'", "api('/v1/apres-vente/journee'", "api('/v1/moi'"].sort());
-    // DS019a : la photo publiée se lit sans la clé, sans cookie et sans redirection, au geste du Studio seulement.
-    expect(js).toContain("fetch(path, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })");
+    // Le chemin de paquet choisit la variante ; ici son compilateur conserve les noms pour auditer les adresses.
+    const native = packNativeFiles(AGENT_APP_FILES, (source) => ({ code: source }))['app/app.js']!;
+    const webCalls = ['api(path', 'api(path', 'api(path', 'fetch(path', 'fetch(path', 'fetch(path', "fetch('/v1/acces/invitation'", "fetch('/app/reseau'", "api('/v1/plan-du-jour'", "api('/v1/alertes-agent'", "api('/v1/offres/a-tenir'", "api('/v1/contacts-chauds'", "api('/v1/annonces'", "api('/v1/rendez-vous/jour'", "api('/v1/usage/matin'", "api('/v1/apres-vente/journee'", "api('/v1/moi'"];
+    const nativeCalls = [...webCalls.map((call) => call === "fetch('/app/reseau'" ? "fetch('/app/reseau.html'" : call), "api('/v1/moi'"];
+    for (const [kind, js] of [['web', AGENT_APP_FILES['/app/app.js']!], ['native', native]] as const) {
+      expect(js).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function/);
+      expect(js).toContain("authorization: 'Bearer ' + key");
+      // Les seules adresses appelées sont fixes : aucune n'est construite avec la clé.
+      // Les demandes de M08 passent par `send` : chacune vise une adresse fixe de l'API, sans la clé.
+      const sends = js.match(/\bsend\(([^,)]+)/g) ?? [];
+      expect(sends.length).toBeGreaterThan(5);
+      for (const call of sends) expect(call).toMatch(/^send\((?:path|base|'\/v1\/)/);
+      // Le dépôt du Studio (X12) : son adresse est faite par l'écran, sous `/v1/studio/biens/`, jamais avec la clé.
+      expect(js).toContain("'x-aimmo-sha256': sha");
+      // `base` est toujours une adresse fixe de l'API.
+      for (const b of js.match(/var base = [^;]+;/g) ?? []) expect(b).toMatch(/^var base = '\/v1\//);
+      expect(js.match(/(?:api|fetch)\(([^,)]+)/g)?.sort(), kind).toEqual((kind === 'native' ? nativeCalls : webCalls).slice().sort());
+      // DS019a : la photo publiée se lit sans la clé, sans cookie et sans redirection, au geste du Studio seulement.
+      expect(js).toContain("fetch(path, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })");
+    }
+    expect(native).not.toMatch(/localStorage\.(?:getItem|setItem)\(KEY(?:_DIRECTION)?(?:,|\))/);
     // DS010 · la fiche et « Rappel fait » passent par `send` : la fiche est lue dans l'application, le rappel dans la fiche servie à part.
     const fiche = AGENT_APP_FILES['/app/fiche.js']!;
     expect(fiche.match(/(?:api|fetch)\(/g)).toBeNull();
