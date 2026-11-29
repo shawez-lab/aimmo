@@ -8096,7 +8096,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 ### DS019 · Aucune image dans toute l'application
 - Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
 - Statut : en cours
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
 - Objectif : la photo du bien sur sa carte et sa fiche, en vignette légère servie par `/medias/`. Les initiales du client dans un rond.
@@ -8568,7 +8568,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 ### DS073 · Aucune page en anglais
 - Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
 - Statut : en cours
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
 - Objectif : l'anglais sur les pages de biens, l'accueil et la page de l'agent, avec les prix dans la devise choisie à titre indicatif. Les textes traduits sont relus par l'agent avant publication : c'est une tâche de fond, à découper à part.
@@ -8630,7 +8630,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
 - Statut : en cours
 - Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
 - Constat de l’audit : Le vendeur voit « REF-V1 · Dijon », pas sa maison.
 - Objectif : la photo et l'adresse du bien, que le vendeur connaît déjà.
@@ -8649,7 +8649,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
 - Statut : en cours
 - Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
 - Constat de l’audit : `espace-client.jpg` : des listes (« Visites », « Offres », « Documents », « Rendez-vous », « Points de la semaine »), la plupart vides.
 - Objectif : en tête, où en est la vente, ce qui se passe ensuite et quand, et l'agent avec son moyen de contact.
