@@ -47,7 +47,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
-- Proposition : #865 sur 88d7ab55, 44 fichiers propres ; 8 016 tests locaux verts. Android : six vrais essais système verts. iPhone : démarrage sécurisé et relance verts, visibilité du titre après clavier à reprendre. Le nouveau P2 de pause privée est corrigé en local e905b356 avec six régressions et 54 ciblés ; suite complète en cours avant nouvelle publication. Aucun poids natif total annoncé.
+- Proposition : #865 sur c28ce218, 46 fichiers propres. Android, iPhone et coquille verts ; Vérifier rouge à diagnostiquer. Nouveau P2 sur le lien reçu avant le routeur corrigé en c6b30526 : trois rouges reproduits puis 26 ciblés, check et garde-fous verts. Suite commune relancée avant toute nouvelle publication ; aucune preuve de poids total déduite.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -63,6 +63,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT06 · Mesurer et alléger le vrai démarrage natif
 - Statut : en cours
+- Proposition : #870 sur6bfdba47. P1 document-start Android reproduit sur vrai SDK, correctif CDP d77d4180 relu sans P0/P1 avec34 ciblés verts. iPhone a deux rouges réels ; origine et fichiers binaires écartés par preuves, diagnostic à phases fixes en préparation. Aucun total conforme prétendu ; suite complète et nouveaux jobs exacts requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
 - Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
 - Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
@@ -70,13 +71,15 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Découpe : première proposition de mesure, puis proposition de réduction ; aucun compte ni secret, pas d’accès de production dans les essais.
 
 ### NAT07 · Réduire les modules chargés au démarrage
-- Statut : à faire
+- Statut : en cours
+- Suivi : Trois lots distincts préparés au-dessus9538. Mesure commune du catalogue :44 637 puis41 461 puis39 565 puis38 506 octets gzip ; gain6 131. Cela exclut les injections SDK, dont la mesure et les parcours finaux restent requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT06
 - Objectif : extraire au geste les grands formulaires encore initiaux selon la mesure réelle, en gardant le tableau de bord utilisable, les sessions, les liens DS007 et le hors ligne.
 - Critères : gain mesuré sur les vrais octets injectés et chargés ; plafond 49 152 inchangé ; aucun total annoncé depuis des tailles de fonctions isolées ; petites propositions séparées selon les écrans.
 
 ### NAT08 · Préparer l’archive iPhone de distribution
 - Statut : en cours
+- Suivi : Gel34ec0b84 au-dessus du coffreNAT02e : dix propres, dont plist Debug dérivé en français/arm64 et toujours sans storyboard automatique. Rouge de comparaison des plists reproduit puis47 ciblés verts, check et garde-fous verts. Suite complète, archive SDK appareil réelle et relecture finale attendues.
 - Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
 - Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
 - Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
@@ -143,11 +146,13 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### DS073b1 · Texte anglais relu dans le Studio
 - Statut : en cours
+- Proposition : #869 sur 891bdd68, 34 fichiers propres vérifiés ; 8 037 tests locaux, check et garde-fous verts. Quatorze captures et douze audits Axe sans violation automatisée. Le menu à 320 pixels et texte agrandi conserve son ancien débordement de 86 pixels. Vérifier et Codex verts ; fusion après son parent photo.
 - Qui : Codex · Relecture : forte · Dépend de : DS073a
 - Portée : rédaction et relecture explicites sur la version courante, aucune traduction ni publication implicite. Gel réconcilié et ciblés verts ; suite complète avant proposition.
 
 ### DS073b2 · Fiches de biens et pages d’agent en anglais
 - Statut : en cours
+- Suivi : Gel 847cb175 : 64 propres, 40 captures inventées, 76 mesures, 36 audits Axe sans violation WCAG et 24 avertissements hérités conservés. Suite complète : un seul écart DS039, dû à l’animation d’entrée, corrigé séparément par QA06 sans changer les assertions. Nouvelle suite commune interrompue avant bilan ; QA07 traite la copie compilée du contrôle central détectée comme une nouvelle source.
 - Qui : Codex · Relecture : forte · Dépend de : DS073b1
 - Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
 
@@ -200,10 +205,11 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 ### NAT07a · Charger l’écran Mettre en vente au geste
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT06
-- Objectif : sortir les formulaires et libellés du démarrage, sans retarder un besoin de la journée ni modifier le SDK ou le plafond. Source 50ed57e : gain catalogue de 3 176 octets, 90 ciblés verts. P1 de transport d’un ancien enfant armoire à corriger avant suite complète et proposition. Le total natif injecté reste à mesurer.
+- Objectif : Charger Mettre en vente au geste sans modifier journée, SDK, droits ni plafond. Gelcae84eaf sur9538 : six propres, 90 ciblés et trio partiel check/garde-fous verts. Contrats des enfants armoire et identifiants avec underscore corrigés et relus. Captures, suite complète et total SDK restent attendus.
 
 ### NAT09 · Garder la barre d’état lisible pendant le défilement
-- Statut : à faire
+- Statut : en cours
+- Suivi : Gelc3a0777 préparé, essais Node verts. Captures XCUIScreen entières requises pour lire horloge, clavier et zone sûre ; aucune nouvelle preuve système après correction disponible.
 - Qui : Codex · Relecture : forte · Dépend de : NAT02
 - Objectif : fond opaque de zone sûre en clair et sombre, sans texte défilant derrière l’heure ou Dynamic Island. Le défaut est visible sur la capture réelle de saisie iPhone. Critères : géométrie et captures natives après défilement, clavier fermé et ouvert ; aucun dessin de barre système dans une capture.
 
@@ -211,6 +217,54 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT03
 - Objectif : premier lot fermé d’encodages APNs et FCM, texte fixe sur écran verrouillé et accusés stricts, sans adresse ni contexte client. Aucune sortie branchée avant réservation par appareil et contrôle central ; compatibilité HTTP/2 Apple à prouver sur l’exécution réelle. Aucun compte, secret, transport réel ou nouveau service payant.
+
+### NAT02e · Prouver la paire conservée dans le vrai coffre iPhone
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT06
+- Objectif : paire inventée écrite, relue après terminaison, attributs Security contrôlés, corruption refusée puis effacement confirmé. Gel a1cace8 : 675 fichiers et 8 048 tests locaux verts, quatre sauts, check et garde-fous verts. Cela ne prouve pas encore Keychain sur iPhone ; le vrai XCUITest exact reste attendu.
+- Critères : Contrôleur Debug simulateur avant toute WebView, marqueur non secret de reprise fermée, plist isolé explicite ; aucun accès API ni compte. XCUITest réel vert sur dernier commit exigé ; Node ne prouve pas Keychain.
+
+### NAT07b · Charger la visite au geste
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT07a
+- Objectif : Gel e400d423, huit propres réconciliés ; 181 ciblés verts. Garder journée, alertes et briefs initiaux, fermer les doubles gestes et les anciennes réponses.
+- Critères : Texte conservé sur refus ; accusé perdu dit son incertitude sans POST automatique. Simulation de transport VM distincte d’un essai API. Captures, navigateur, suite complète et mesure SDK requis.
+
+### NAT07c · Charger les ventes conclues au geste
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT07b
+- Objectif : Gel a1464038, sept propres et 211 ciblés verts. Journée après-vente identique, droits et génération conservés dans le module différé.
+- Critères : Ancienne réponse après sortie ou réouverture sans effet, envoi unique, champs gardés sur refus. Captures, navigateur, suite complète et total SDK requis avant proposition.
+
+### NAT05b1 · Moteur de démonstration inventée en mémoire
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT05a
+- Objectif : Vraie API handleRequest et SQLiteWasm dans Worker isolé, jeu inventé créé par les modules, accès éphémère et réinitialisation qui invalide l’ancien accès. Reprise sur le parent anglais final.
+- Critères : Stockages persistants et sorties réseau fermés, empreintes des ressources relues. Aucun écran de démonstration, compte actif ou dossier soumissible prétendu ; suite complète avant proposition.
+
+### DS003a · Recherche privée de clients bornée sur le serveur
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS003
+- Objectif : POST de2048 octets maximum, au moins un filtre téléphone complet, bien, projet ou étape ; cinquante synthèses autorisées et indicateur de suite, aucune liste de téléphones téléchargée.
+- Critères : Filtres combinés sur même projet, fiches réunies et effacées traitées avant limite, droits relus avant réponse. Aucun terme en URL ni journal, aucune réponse cachable, jeux SQLite et handleRequest inventés ; trio et Codex exact avant fusion.
+
+### DS019c · Rattacher les vraies photos haut de gamme hors du dépôt
+- Statut : bloquée : H25 et H45 pour le rattachement réel
+- Qui : Codex · Relecture : forte · Dépend de : DS019b2
+- Objectif : Sélection visuelle privée préparée : trois intérieurs soignés retenus parmi sept candidats, les vues encombrées ou identifiantes écartées. Fichiers et provenance restent hors de tout dépôt et essai.
+- Critères : MEDIA sous H25/H45, copies sRGB sans métadonnées puis rattachement réel sous les droits existants. Aucun client, adresse ou vrai bien dans Git ; aucune association à une annonce inventée, aucune publication faite.
+
+### NAT03b1 · Préparer les encodages APNs et FCM fermés
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT03
+- Objectif : Fondation pure6d5baa11, quatre chemins et quatorze ciblés verts. Texte verrouillé générique, taille bornée, retours strictement corrélés à l’appareil et à l’envoi.
+- Critères : Aucun transport branché, compte, jeton ou service payant. HTTP/2 Apple et contrôle central restent des étapes distinctes ; suite complète et revue exactes avant proposition.
+
+### QA06 · Mesurer la géométrie finale hors de l’animation
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : contrôler la géométrie finale de DS039 avec le mouvement réduit, sans modifier le produit ni ses assertions exactes. Gel 383c56ee : cinquante vrais cas verts, check, garde-fous et relecture indépendante verts.
+- Preuve : sur quatre blobs identiques à main 979e669a, la vraie animation de 220 ms figée à 35 pour cent produit exactement 788 contre 787. Deux options de création de page seulement ; aucune tolérance ni attente ajoutée. Suite complète commune anglaise et native requise avant proposition.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
@@ -8244,7 +8298,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Motif : DS019a assainit les vignettes, mais le circuit sans correction visuelle publie encore le fichier choisi tel quel. Aucune adresse ni nom de client ne doit sortir dans les métadonnées d’une publication.
 
 ### DS019b2 · Préparer une version publiable et son certificat technique
-- Statut : en cours
+- Statut : fait (2026-11-30)
+- Preuve : #868 fusionnée par 31a69b91 ; Vérifier et Codex propres sur b97e1bab. Préparation JPEG sRGB sans métadonnées et preuve technique livrées ; 8 031 tests locaux réussis. Trois intérieurs haut de gamme sélectionnés en privé hors de tout dépôt et essai, sans publication ; H25 et H45 restent attendus.
 - Qui : Codex · Relecture : forte · Dépend de : DS019b1
 - Objectif : préparer sur l’appareil un JPEG sRGB sans métadonnées, même sans correction visuelle, et conserver l’original privé intact.
 - Critères : orientation et rendu vérifiés ; réencodage technique annoncé honnêtement, empreintes contrôlées et certificat en ajout seul ; aucune prétention de conserver les mêmes octets ou pixels ; corrections visuelles et droits inchangés ; aucun import réel pendant les essais.
