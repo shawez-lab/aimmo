@@ -166,7 +166,8 @@ export class DepotsStudio {
     const sha = await sha256Hex(bytes);
     if (sha !== input.sha256) return bad('R130', 'empreinte_differente');
     // Seule une structure publiable sans métadonnées privées entre dans la fiche. L'original privé reste intact.
-    if (kind === 'photo' && !inspectPublicImage(type, bytes)) return bad('R46', 'photo_non_assainie');
+    const publicImage = kind === 'photo' ? inspectPublicImage(type, bytes) : null;
+    if (kind === 'photo' && !publicImage) return bad('R46', 'photo_non_assainie');
     const id = this.newId();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) throw new Error('identifiant de fichier invalide');
     const ref = kind === 'original' ? `biens/${propertyId}/originaux/${id}.${ext}` : `biens/${propertyId}/${id}.${ext}`;
@@ -184,7 +185,7 @@ export class DepotsStudio {
     } catch {
       return bad('R130', 'stockage_indisponible');
     }
-    await appendEvent(this.journal, { type: 'studio.depot', actor, subject: `property:${propertyId}`, data: { rule: 'R130', kind, ref, size: bytes.length, sha256: sha } }, this.now);
+    await appendEvent(this.journal, { type: 'studio.depot', actor, subject: `property:${propertyId}`, data: { rule: 'R130', kind, ref, size: bytes.length, sha256: sha, ...(publicImage ? { publicImage: { contentType: type, width: publicImage.width, height: publicImage.height } } : {}) } }, this.now);
     if (kind === 'original') return { ok: true, value: { propertyId, kind, ref, sha256: sha, size: bytes.length, sheetVersion: null } };
     const added = await this.addToSheet(viewer, propertyId, { ref, kind: kind === 'photo' ? 'photo' : 'video', edit });
     if (!added.ok) {

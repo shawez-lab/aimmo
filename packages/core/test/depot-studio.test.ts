@@ -127,7 +127,7 @@ describeWithSqlite('X12 · dépôt des fichiers finis du Studio', () => {
     expect(s?.sheet.media).toEqual([{ ref: r.value.ref, kind: 'photo', edit: 'lumiere_cadrage' }]);
     // Au journal : la sorte, la taille, la référence ; jamais le contenu [R13].
     const [e] = await t.events('studio.depot');
-    expect(e?.data).toEqual({ rule: 'R130', kind: 'photo', ref: r.value.ref, size: JPEG.length, sha256: await sha(JPEG) });
+    expect(e?.data).toEqual({ rule: 'R130', kind: 'photo', ref: r.value.ref, size: JPEG.length, sha256: await sha(JPEG), publicImage: { contentType: 'image/jpeg', width: 16, height: 12 } });
     expect(JSON.stringify(await t.events('studio.depot'))).not.toContain('Alexandrine');
   });
 

@@ -1705,7 +1705,8 @@ export const COLONNES_SANS_DONNEE_PERSONNELLE: Readonly<Record<string, readonly 
   neighbourhood_validations: ['validated_at'],
   photo_guide_shots: ['id', 'property_id', 'network_id', 'view_key', 'recorded_at'],
   photo_guide_validations: ['id', 'property_id', 'network_id', 'validated_at'],
-  photo_certificates: ['id', 'token', 'property_id', 'network_id', 'operations', 'local_edits', 'virtual_staging', 'processed_on', 'recorded_at'],
+  // Enum de préparation technique seulement : none ou jpeg_srgb. Les références et empreintes restent au traitement photo.
+  photo_certificates: ['id', 'token', 'property_id', 'network_id', 'operations', 'local_edits', 'virtual_staging', 'processed_on', 'recorded_at', 'publication_preparation'],
   photo_exports: ['id', 'network_id', 'property_id', 'certificate_token', 'width', 'height', 'exported_at'],
   virtual_stagings: ['id', 'network_id', 'property_id', 'staged_token', 'real_token', 'changes', 'declared_at'],
   floor_plans: ['id', 'property_id', 'network_id', 'version', 'rooms', 'created_at'],

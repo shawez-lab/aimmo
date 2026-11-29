@@ -22,6 +22,8 @@ import { AmenagementsVirtuels } from '../src/medias/index.ts';
 import { CertificatsPhotos } from '../src/studio/index.ts';
 import { designerTout } from './designation-jeu.ts';
 import { rangerStatut } from './statut-agent-jeu.ts';
+import { inventedStudioDeposit } from './depots-studio-jeu.ts';
+import { publicPhotoFixture } from './photos-publiques-jeu.ts';
 
 // Réseau, bien, vendeur et mandat inventés.
 const MANDATE = 'Mandat de test : {{mandant.nom}}, {{bien.prix}}, {{honoraires.montant}} {{honoraires.charge}}, {{mandat.duree_mois}}.\n\nNuméro : {{registre.numero}} · {{bien.adresse}} · {{bien.cadastre}} · {{mandant.domicile}}.';
@@ -99,9 +101,12 @@ export async function setupAnnonce(options: { card?: boolean; statut?: boolean; 
     const original = `biens/${b.id}/originaux/0b6f1d2e-1111-4a2b-8c3d-00000000000a.jpg`;
     const stored = new Set([real, staged, original]);
     let t = 0;
+    const hashes = await Promise.all([publicPhotoFixture(), publicPhotoFixture('corrected')].map(async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((n) => n.toString(16).padStart(2, '0')).join('')));
     const certs = new CertificatsPhotos(db, acces, journal, { has: async (r: string) => stored.has(r) }, { now, newToken: () => (++t).toString(16).padStart(32, 'e') });
-    for (const [resultRef, c] of [[real, 'a'], [staged, 'c']] as const) {
-      const r = await certs.record(agent, b.id, { resultRef, resultSha256: c.repeat(64), originalRef: original, originalSha256: 'a'.repeat(64), operations: [], processedOn: 'appareil' });
+    await inventedStudioDeposit(journal, b.id, original, hashes[0]!, 'original', now);
+    for (const [resultRef, hash] of [[real, hashes[0]!], [staged, hashes[1]!]] as const) {
+      await inventedStudioDeposit(journal, b.id, resultRef, hash, 'photo', now);
+      const r = await certs.record(agent, b.id, { resultRef, resultSha256: hash, originalRef: original, originalSha256: hashes[0]!, operations: [], processedOn: 'appareil' });
       if (!r.ok) throw new Error(`certificat ${r.code}`);
     }
     const d = await new AmenagementsVirtuels(db, acces, journal, { now }).declare(agent, b.id, { stagedRef: staged, realRef: real, changes: [{ kind: 'meubler', style: 'scandinave' }] });

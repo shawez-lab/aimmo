@@ -4,6 +4,7 @@ import { AmenagementsVirtuels, FiligranePhotos, checkStagingChanges, describeSta
 import { CertificatsPhotos } from '../src/studio/index.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { inventedStudioDeposit } from './depots-studio-jeu.ts';
 
 const AT = Date.parse('2027-11-03T08:00:00.000Z');
 const ref = (p: string, n: number) => `biens/${p}/0000000${n}-0000-4000-8000-000000000000.jpg`;
@@ -73,6 +74,10 @@ async function setup() {
     JSON.stringify({ characteristics: { bedrooms: 1, outdoor: [], parkingSpaces: 0 }, energy: null, coownership: null, risks: null, media }),
   ]);
   for (let n = 1; n <= 4; n += 1) stored.add(ref(p.id, n)).add(orig(p.id, n));
+  for (const [n, source, result] of [[1, 'a', 'b'], [2, 'a', 'c'], [3, 'd', 'e'], [4, '9', 'f']] as const) {
+    await inventedStudioDeposit(journal, p.id, orig(p.id, n), sha(source), 'original', now);
+    await inventedStudioDeposit(journal, p.id, ref(p.id, n), sha(result), 'photo', now);
+  }
   const as = (role: 'agent' | 'direction' | 'assistant', userId: string) => ({ role, userId, networkId: network.id }) as never;
   const alexV = as('agent', alex.id);
   // Le séjour : le même original (photo 1), corrigé d'un côté, aménagé de l'autre.

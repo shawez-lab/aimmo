@@ -314,6 +314,7 @@ const ROUTES: StudioRoute[] = [
           resultSha256: b.resultSha256,
           originalRef: b.originalRef,
           originalSha256: b.originalSha256,
+          preparation: b.preparation,
           operations: b.operations,
           processedOn: b.processedOn,
         }),

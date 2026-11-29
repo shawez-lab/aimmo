@@ -1,0 +1,160 @@
+{
+  "before": "87f5b1dadfe5346b7928ef8e92e5acd74d10d3eb",
+  "after": "8467375a771aab01a39d7c8e439dee0ba70b3078",
+  "browser": "159.0.8154.6",
+  "sourceSha256": "e1b57eeaba533ca9d90978bc5e3a1ba2b48da77e8cc380bba757afac839c8745",
+  "measures": [
+    {
+      "phase": "avant",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scheme": "light",
+      "textScale": 1,
+      "width": 390,
+      "scrollWidth": 547,
+      "height": 2628,
+      "bodyFontSize": "16px",
+      "filled": [
+        "Ranger la photo, son original et son certificat",
+        "Voir les corrections",
+        "Préparer la photo corrigée"
+      ],
+      "overflow": 157,
+      "file": "avant-390-light-1.png"
+    },
+    {
+      "phase": "avant",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scheme": "dark",
+      "textScale": 1,
+      "width": 390,
+      "scrollWidth": 547,
+      "height": 2628,
+      "bodyFontSize": "16px",
+      "filled": [
+        "Ranger la photo, son original et son certificat",
+        "Voir les corrections",
+        "Préparer la photo corrigée"
+      ],
+      "overflow": 157,
+      "file": "avant-390-dark-1.png"
+    },
+    {
+      "phase": "avant",
+      "viewport": {
+        "width": 320,
+        "height": 844
+      },
+      "scheme": "light",
+      "textScale": 2,
+      "width": 320,
+      "scrollWidth": 1049,
+      "height": 4887,
+      "bodyFontSize": "32px",
+      "filled": [
+        "Ranger la photo, son original et son certificat",
+        "Voir les corrections",
+        "Préparer la photo corrigée"
+      ],
+      "overflow": 729,
+      "file": "avant-320-light-2.png"
+    },
+    {
+      "phase": "avant",
+      "viewport": {
+        "width": 320,
+        "height": 844
+      },
+      "scheme": "dark",
+      "textScale": 2,
+      "width": 320,
+      "scrollWidth": 1049,
+      "height": 4887,
+      "bodyFontSize": "32px",
+      "filled": [
+        "Ranger la photo, son original et son certificat",
+        "Voir les corrections",
+        "Préparer la photo corrigée"
+      ],
+      "overflow": 729,
+      "file": "avant-320-dark-2.png"
+    },
+    {
+      "phase": "apres",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scheme": "light",
+      "textScale": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 2768,
+      "bodyFontSize": "16px",
+      "filled": [
+        "Ranger la photo, son original et son certificat"
+      ],
+      "overflow": 0,
+      "file": "apres-390-light-1.png"
+    },
+    {
+      "phase": "apres",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scheme": "dark",
+      "textScale": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 2768,
+      "bodyFontSize": "16px",
+      "filled": [
+        "Ranger la photo, son original et son certificat"
+      ],
+      "overflow": 0,
+      "file": "apres-390-dark-1.png"
+    },
+    {
+      "phase": "apres",
+      "viewport": {
+        "width": 320,
+        "height": 844
+      },
+      "scheme": "light",
+      "textScale": 2,
+      "width": 320,
+      "scrollWidth": 320,
+      "height": 5556,
+      "bodyFontSize": "32px",
+      "filled": [
+        "Ranger la photo, son original et son certificat"
+      ],
+      "overflow": 0,
+      "file": "apres-320-light-2.png"
+    },
+    {
+      "phase": "apres",
+      "viewport": {
+        "width": 320,
+        "height": 844
+      },
+      "scheme": "dark",
+      "textScale": 2,
+      "width": 320,
+      "scrollWidth": 320,
+      "height": 5556,
+      "bodyFontSize": "32px",
+      "filled": [
+        "Ranger la photo, son original et son certificat"
+      ],
+      "overflow": 0,
+      "file": "apres-320-dark-2.png"
+    }
+  ]
+}

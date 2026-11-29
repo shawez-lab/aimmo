@@ -18,6 +18,15 @@ describe('L06 · registre des traitements vérifié contre la base', () => {
     expect(gaps.map(describeGap)).toEqual([]);
   });
 
+  it('[R95] la préparation JPEG du vrai certificat reste technique et ses références restent au traitement photo', () => {
+    const schema = readSchema(loadMigrations());
+    expect(schema.get('photo_certificates')!.columns).toContain('publication_preparation');
+    expect(COLONNES_SANS_DONNEE_PERSONNELLE.photo_certificates).toContain('publication_preparation');
+    const treatment = REGISTRE_TRAITEMENTS.find(t => 'photo_certificates' in t.tables)!;
+    expect(treatment.tables.photo_certificates).toEqual(['result_ref', 'result_sha256', 'original_ref', 'original_sha256', 'recorded_by']);
+    expect(checkRegistry(schema, REGISTRE_TRAITEMENTS, TABLES_SANS_DONNEE_PERSONNELLE)).toEqual([]);
+  });
+
   it('[R95] chaque traitement a sa finalité, sa base légale, ses données, sa durée et ses destinataires', () => {
     expect(REGISTRE_TRAITEMENTS.length).toBeGreaterThan(10);
     for (const t of REGISTRE_TRAITEMENTS) {

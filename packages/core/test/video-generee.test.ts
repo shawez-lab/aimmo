@@ -4,6 +4,7 @@ import { AmenagementsVirtuels, GENERATED_VIDEO_MENTION, VideosGenerees, checkSub
 import { CertificatsPhotos } from '../src/studio/index.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { inventedStudioDeposit } from './depots-studio-jeu.ts';
 
 const AT = Date.parse('2027-11-05T08:00:00.000Z');
 const ref = (p: string, n: number) => `biens/${p}/0000000${n}-0000-4000-8000-000000000000.jpg`;
@@ -91,8 +92,11 @@ async function setup() {
   for (const [prop, viewer] of [[p, alexV], [q, samV]] as const) {
     for (let n = 1; n <= 3; n += 1) stored.add(ref(prop.id, n)).add(orig(prop.id, n));
     const k = prop === p ? 0 : 4;
-    const one = (n: number, o: string, operations: unknown[]) =>
-      certs.record(viewer, prop.id, { resultRef: ref(prop.id, n), resultSha256: sha(String(n + k)), originalRef: orig(prop.id, n), originalSha256: sha(o), operations, processedOn: 'appareil' });
+    const one = async (n: number, o: string, operations: unknown[]) => {
+      await inventedStudioDeposit(journal, prop.id, orig(prop.id, n), sha(o), 'original', now);
+      await inventedStudioDeposit(journal, prop.id, ref(prop.id, n), sha(String(n + k)), 'photo', now);
+      return certs.record(viewer, prop.id, { resultRef: ref(prop.id, n), resultSha256: sha(String(n + k)), originalRef: orig(prop.id, n), originalSha256: sha(o), operations, processedOn: 'appareil' });
+    };
     const lumiere = [{ op: 'exposition', ev: 0.4 }];
     const r = [await one(1, k ? 'c' : 'a', lumiere), await one(2, k ? 'c' : 'a', []), await one(3, k ? 'd' : 'b', lumiere)];
     if (!r.every((x) => x.ok)) throw new Error('certificats ' + JSON.stringify(r));
