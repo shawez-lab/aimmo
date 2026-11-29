@@ -1,0 +1,272 @@
+{
+  "format": "aimmo-ui-measures/1",
+  "invented": true,
+  "browser": "159.0.8154.6",
+  "viewportHeight": 844,
+  "measures": [
+    {
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "light",
+      "view": "menu",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 86,
+      "scrollWidth": 406,
+      "height": 1103,
+      "font": "32px"
+    },
+    {
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "avant",
+      "theme": "dark",
+      "view": "menu",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 86,
+      "scrollWidth": 406,
+      "height": 1103,
+      "font": "32px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "menu",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 86,
+      "scrollWidth": 406,
+      "height": 1167,
+      "font": "32px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 1427,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 1405,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 1249,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "light",
+      "view": "relecture",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 3170,
+      "font": "32px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 844,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "menu",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 86,
+      "scrollWidth": 406,
+      "height": 1167,
+      "font": "32px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "width": 320,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 1427,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "width": 390,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 390,
+      "height": 1405,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "width": 1280,
+      "text": "100%",
+      "overflowPx": 0,
+      "scrollWidth": 1280,
+      "height": 1249,
+      "font": "16px"
+    },
+    {
+      "state": "apres",
+      "theme": "dark",
+      "view": "relecture",
+      "width": 320,
+      "text": "200%",
+      "overflowPx": 0,
+      "scrollWidth": 320,
+      "height": 3170,
+      "font": "32px"
+    }
+  ]
+}
