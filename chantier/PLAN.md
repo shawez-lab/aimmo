@@ -47,7 +47,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
-- Proposition : #865 sur 465e20da, 43 fichiers propres ; 8009 tests fonctionnels verts. Essais SDK et nouvelle relecture en cours. Le P2 de continuation replaceKeys et l’échec iPhone sont à corriger avant fusion ; aucun poids natif total annoncé.
+- Proposition : #865 sur 88d7ab55, 44 fichiers propres ; 8 016 tests locaux verts. Android : six vrais essais système verts. iPhone : démarrage sécurisé et relance verts, visibilité du titre après clavier à reprendre. Le nouveau P2 de pause privée est corrigé en local e905b356 avec six régressions et 54 ciblés ; suite complète en cours avant nouvelle publication. Aucun poids natif total annoncé.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -76,7 +76,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : gain mesuré sur les vrais octets injectés et chargés ; plafond 49 152 inchangé ; aucun total annoncé depuis des tailles de fonctions isolées ; petites propositions séparées selon les écrans.
 
 ### NAT08 · Préparer l’archive iPhone de distribution
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
 - Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
 - Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
@@ -180,6 +180,37 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT02b2
 - Portée : fermer les autorisations natives dans la restauration SQLite avant validation de la cible, rollback en cas de panne. Dépendance obligatoire avant ouverture des routes natives. Le retour direct D1 reste une procédure distincte qui doit prouver la même fermeture.
+
+### QA05 · Comparer les champs privés sans collision avec un identifiant
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte
+- Objectif : vérifier les enveloppes et les données exactes, la forme des identifiants et la chaîne de journal, sans lire un fragment numérique d’UUID ou d’empreinte comme une donnée privée. Aucun masquage des réponses.
+- Preuve : #866 fusionnée par 5c53c854 après Vérifier et Codex propres sur 859cbb3b ; 665 fichiers et 7 980 tests locaux verts, quatre sauts existants, check et garde-fous verts. Quatre collisions ont été reproduites avant correction.
+
+### NAT02c · Reprendre une déconnexion dont l’effacement a échoué
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Objectif : intention locale non secrète, entrée fermée pendant une reprise non confirmée et geste explicite de nouvelle tentative. Gel local 8715434, ciblés verts ; suite complète et proposition restent à faire sur le parent final.
+
+### NAT02d · Conserver un refus connu après relance hors ligne
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02c
+- Objectif : retrait lié à l’empreinte exacte, autre rôle conservé, bouton sélectif, purge privée confirmée avant retrait du marqueur. Fondation fa81d327 relue sans constat restant ; raccord dd0db56c préparé avec 71 ciblés, check et garde-fous verts. Relecture finale, Chromium et suite complète requis avant proposition.
+
+### NAT07a · Charger l’écran Mettre en vente au geste
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT06
+- Objectif : sortir les formulaires et libellés du démarrage, sans retarder un besoin de la journée ni modifier le SDK ou le plafond. Source 50ed57e : gain catalogue de 3 176 octets, 90 ciblés verts. P1 de transport d’un ancien enfant armoire à corriger avant suite complète et proposition. Le total natif injecté reste à mesurer.
+
+### NAT09 · Garder la barre d’état lisible pendant le défilement
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Objectif : fond opaque de zone sûre en clair et sombre, sans texte défilant derrière l’heure ou Dynamic Island. Le défaut est visible sur la capture réelle de saisie iPhone. Critères : géométrie et captures natives après défilement, clavier fermé et ouvert ; aucun dessin de barre système dans une capture.
+
+### NAT03b · Préparer les transports de notifications sous contrôle central
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT03
+- Objectif : premier lot fermé d’encodages APNs et FCM, texte fixe sur écran verrouillé et accusés stricts, sans adresse ni contexte client. Aucune sortie branchée avant réservation par appareil et contrôle central ; compatibilité HTTP/2 Apple à prouver sur l’exécution réelle. Aucun compte, secret, transport réel ou nouveau service payant.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
