@@ -7,11 +7,11 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 ## Fiabilité des preuves de design
 
 ### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : corriger le faux refus du contrôle Chromium sur les polices dont les glyphes dépassent leur ligne sans être masqués ; aucun style produit changé.
 - Critères : cas inventés de ligne visible admise, contenu coupé sur chaque axe refusé, élément hors feuille refusé et chevauchement des coordonnées de l’agent refusé ; dimensions et pagination existantes conservées ; check, tests et garde-fous verts.
-- Suivi : le faux refus est reproduit sur la base de main et corrigé dans le contrôle seul. Les propositions #852 et #853 attendent cette correction pour reprendre leur vérification complète.
+- Suivi : #854 fusionnée le 2026-11-29, commit f1840a61. Relecture forte et Codex du dernier commit sans P0 ni P1, Vérifier vert. En local : 658 fichiers, 7 934 tests réussis, 4 cas conditionnels ignorés ; check et garde-fous verts. Aucun style produit changé. DSQA02 traite séparément le faux refus dû à un identifiant aléatoire.
 
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
