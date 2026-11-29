@@ -9,6 +9,7 @@ import { ESPACE_PATH, SESSION_COOKIE } from '../src/espaces.ts';
 import { setupDossier } from '../../core/test/dossiers-jeu.ts';
 import { describeWithSqlite } from '../../core/test/sqlite.ts';
 import { enClair } from '../../core/test/boite-essai.ts';
+import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
 
 // Tout est inventé : réseau, agents, vendeur, acquéreur, bien, clés et adresses.
 const ORIGIN = 'https://aimmo-api.example.test';
@@ -66,7 +67,7 @@ describeWithSqlite('EC07 · branchement des espaces dans le socle', () => {
     await t.db.run('INSERT INTO agent_public_cards (id, agent_id, network_id, phone, email, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['carte-espace-ds082', t.alexId, t.network.id, '+33 3 00 00 00 00', 'agent-pro@example.test', 'test', t.now().toISOString()]);
     await t.db.run("INSERT INTO appointments (id, network_id, agent_id, person_id, property_id, kind, start_at, end_at, status, token_hash, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'appel', ?, ?, 'booked', ?, 'agent', ?, ?)", ['rdv-espace-ds082', t.network.id, t.alexId, t.personId, t.propertyId, '2027-03-02T10:00:00.000Z', '2027-03-02T10:30:00.000Z', 'h-ds082', t.now().toISOString(), t.now().toISOString()]);
     const ref = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
-    const bytes = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    const bytes = publicPhotoFixture();
     const seen: string[] = [];
     const patch = { media: { get: async (key: string) => { seen.push(key); return key === `vignettes/${ref}` ? { body: bytes.buffer } : null; } } };
     const seller = await t.enter(t.personId), buyer = await t.enter(t.buyerId);

@@ -6,6 +6,7 @@ import { sha256Hex } from '../src/index.ts';
 import { runListingSync } from '../src/vitrine.ts';
 import { DELAY_END, MIN, setupAnnonce } from '../../core/test/annonces-jeu.ts';
 import { describeWithSqlite } from '../../core/test/sqlite.ts';
+import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
 
 // Réseau, agents, bien, sites et clés inventés.
 const API = 'https://aimmo-api.example.test';
@@ -160,7 +161,7 @@ describeWithSqlite('AT11 · branchement des routes de M01 dans le socle', () => 
 
   it('[R153] [R16] le site d’un autre agent ne sert jamais le bien, même vendu ou retiré, ni ses photos', async () => {
     const t = await setup();
-    const stored = new Map<string, string>();
+    const stored = new Map<string, ArrayBuffer>();
     const config: ApiConfig = { ...t.config, media: { get: async (key) => (stored.has(key) ? { body: stored.get(key)! } : null) } };
     for (const site of [
       { kind: 'agent', agentId: t.alexId, baseUrl: ALEX_SITE, active: true },
@@ -169,7 +170,7 @@ describeWithSqlite('AT11 · branchement des routes de M01 dans le socle', () => 
       expect((await t.call('direction', 'POST', '/attirer/sites', site)).status).toBe(200);
     }
     const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
-    stored.set(photo, 'photo-1');
+    stored.set(photo, publicPhotoFixture().buffer);
     await t.publish();
     expect((await t.page(`${ALEX_SITE}/medias/${photo}`, 'GET', config)).status).toBe(200);
     expect((await t.page(`${SAM_SITE}/medias/${photo}`, 'GET', config)).status).toBe(404);

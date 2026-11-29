@@ -6,6 +6,7 @@ import { sha256Hex } from '../src/index.ts';
 import { runListingSync } from '../src/vitrine.ts';
 import { DELAY_END, MIN, setupAnnonce } from '../../core/test/annonces-jeu.ts';
 import { describeWithSqlite } from '../../core/test/sqlite.ts';
+import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
 
 // Réseau, agents, bien, sites et clés inventés.
 const API = 'https://aimmo-api.example.test';
@@ -23,8 +24,8 @@ async function setup(recruiting = true) {
     { sha256: await sha256Hex(KEYS.direction), role: 'direction', userId: 'dir-1', networkId: t.network.id },
     { sha256: await sha256Hex(KEYS.autre), role: 'direction', userId: 'dir-9', networkId: other },
   ]);
-  const stored = new Map<string, string>();
-  const config: ApiConfig = { db: t.db, apiKeys, mode: 'essai', now: t.now, candidatureNetworkId: recruiting ? t.network.id : undefined, media: { get: async (key) => (stored.has(key) ? { body: 'photo' } : null) } };
+  const stored = new Map<string, ArrayBuffer>();
+  const config: ApiConfig = { db: t.db, apiKeys, mode: 'essai', now: t.now, candidatureNetworkId: recruiting ? t.network.id : undefined, media: { get: async (key) => (stored.has(key) ? { body: stored.get(key)! } : null) } };
   const post = async (who: keyof typeof KEYS, path: string, body: unknown) => {
     const res = await handleRequest(new Request(`${API}/v1/attirer/${path}`, { method: 'POST', headers: { authorization: `Bearer ${KEYS[who]}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }), config);
     expect(res.status, path).toBe(200);
@@ -46,7 +47,7 @@ async function setup(recruiting = true) {
     t.setClock(new Date(DELAY_END.getTime() + 5 * MIN));
     await runListingSync(t.db, t.now);
     const version = await t.db.first<{ payload: string }>('SELECT payload FROM listing_versions ORDER BY seq DESC LIMIT 1');
-    for (const m of (JSON.parse(version!.payload) as { media: { ref: string }[] }).media) stored.set(m.ref, 'photo');
+    for (const m of (JSON.parse(version!.payload) as { media: { ref: string }[] }).media) stored.set(m.ref, publicPhotoFixture().buffer);
   };
   return { ...t, page, publish, mentions, post };
 }
