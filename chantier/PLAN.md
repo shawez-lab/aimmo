@@ -4,6 +4,15 @@ Statuts possibles : `à faire`, `en cours`, `chez Codex depuis le <date>`, `fait
 Relecture : `normale` = tests + relecture de Codex. `forte` = tests + relecture de Codex + relecture par un agent séparé.
 Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le découpage des modules suivants se fait au fil de l'eau (protocole, section 5).
 
+## Fiabilité des preuves de design
+
+### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : corriger le faux refus du contrôle Chromium sur les polices dont les glyphes dépassent leur ligne sans être masqués ; aucun style produit changé.
+- Critères : cas inventés de ligne visible admise, contenu coupé sur chaque axe refusé, élément hors feuille refusé et chevauchement des coordonnées de l’agent refusé ; dimensions et pagination existantes conservées ; check, tests et garde-fous verts.
+- Suivi : le faux refus est reproduit sur la base de main et corrigé dans le contrôle seul. Les propositions #852 et #853 attendent cette correction pour reprendre leur vérification complète.
+
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
 Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
