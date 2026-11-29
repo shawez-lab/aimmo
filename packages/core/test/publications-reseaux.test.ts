@@ -48,7 +48,7 @@ const MENTIONS = 'Prix : 230 000 € honoraires inclus, dont 4,55 % TTC à la ch
 const photo = (p: string, n: number) => `biens/${p}/0000000${n}-0000-4000-8000-000000000000.jpg`;
 const consent = (p: string, n: number) => `biens/${p}/accords/0000000${n}-0000-4000-8000-0000000000cc.pdf`;
 
-async function setup(opts: { writer?: SocialWriter | null; failing?: string[]; origin?: NonNullable<ConstructorParameters<typeof Publications>[3]['origin']>; postRef?: string; live?: (propertyId: string) => SocialChannel[] } = {}) {
+async function setup(opts: { newId?: () => string; writer?: SocialWriter | null; failing?: string[]; origin?: NonNullable<ConstructorParameters<typeof Publications>[3]['origin']>; postRef?: string; live?: (propertyId: string) => SocialChannel[] } = {}) {
   const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   let clock = Date.parse('2027-10-10T08:00:00.000Z');
@@ -93,7 +93,7 @@ async function setup(opts: { writer?: SocialWriter | null; failing?: string[]; o
       channels: opts.live ? [...channels.filter((c) => !opts.live!(p.id).some((l) => l.channel === c.channel)), ...opts.live(p.id)] : channels,
       ...(opts.origin ? { origin: opts.origin } : {}),
     },
-    { now, writer: opts.writer === undefined ? null : opts.writer, timeoutMs: 50, ...(opts.live ? { live: true } : {}) },
+    { now, ...(opts.newId ? { newId: opts.newId } : {}), writer: opts.writer === undefined ? null : opts.writer, timeoutMs: 50, ...(opts.live ? { live: true } : {}) },
   );
   const as = (role: 'agent' | 'direction' | 'compliance', userId: string) => ({ role, userId, networkId: network.id }) as never;
   const alexV = as('agent', alex.id);
@@ -737,7 +737,8 @@ describeWithSqlite('AU036 · une publication validée part vraiment sur les comp
 
   it('[R42] le bien ne peut plus être diffusé : chaque vraie publication est retirée chez le réseau, une fois ; une panne reste due', async () => {
     const g = fakeGraph();
-    const t = await setup({ live: () => metaSocialChannels({ network: ACCOUNT, mediaUrl, http: g.fetch }) });
+    let seq = 0;
+    const t = await setup({ newId: () => '90070000-1111-4111-8111-' + String(++seq).padStart(12, '0'), live: () => metaSocialChannels({ network: ACCOUNT, mediaUrl, http: g.fetch }) });
     const id = await t.ready();
     await t.pubs.publish(t.alexV, id, both);
     // Porte ouverte : rien n'est retiré.
@@ -761,12 +762,12 @@ describeWithSqlite('AU036 · une publication validée part vraiment sur les comp
     ]);
     // Au journal : l'issue et la règle, jamais le jeton ni la référence.
     const ev = await t.db.all<{ data: string }>("SELECT data FROM journal WHERE type = 'studio.publication.retrait'");
-    expect(ev.map((e) => JSON.parse(e.data)).map((d) => [d.channel, d.outcome, d.rule])).toEqual([
-      ['facebook', 'echec', 'R42'],
-      ['instagram', 'retiree', 'R42'],
-      ['facebook', 'retiree', 'R42'],
+    // Le post interne inventé porte 9007 ; le jeton et les références externes ne font partie d'aucun objet autorisé.
+    expect(ev.map((e) => JSON.parse(e.data))).toEqual([
+      { post: id, channel: 'facebook', account: 'reseau', outcome: 'echec', code: 'reseau_indisponible', rule: 'R42' },
+      { post: id, channel: 'instagram', account: 'reseau', outcome: 'retiree', rule: 'R42' },
+      { post: id, channel: 'facebook', account: 'reseau', outcome: 'retiree', rule: 'R42' },
     ]);
-    expect(JSON.stringify(ev)).not.toMatch(/111_3|9007|jeton/);
   });
 
   it('[R42] seul un succès explicite retire ; un refus ou une publication dite introuvable reste due ; une issue inconnue est à vérifier', async () => {
