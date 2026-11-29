@@ -111,7 +111,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 ### DS082a · Présentation privée de la vente
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
-- Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé localement ; suite complète du correctif et nouvelle relecture attendues avant fusion.
+- Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé dans e8847096 : 7958 tests, 4 sauts existants, check et garde-fous verts. Nouvelle relecture et Vérifier attendus avant fusion.
 
 ### DS082b · Réponse personnelle du vendeur à une offre
 - Statut : en cours
@@ -144,9 +144,9 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Portée : EUR reste la référence publiée, GBP et USD indicatifs avec source et date. Formulaires seulement sur les quatre pages interactives, aucune permission élargie aux pages juridiques ou imprimées. Gel, navigation Chromium et ciblés verts ; suite complète avant proposition.
 
 ### QA04 · Référence privée et collision de chiffres dans un UUID
-- Statut : en cours
+- Statut : fait (2026-11-29)
 - Qui : Codex · Relecture : forte · Dépend de : rien
-- Proposition : #861, essais uniquement. UUID inventé contenant 222 reproduit le faux refus ; les références privées complètes restent interdites. Suite locale 7942 tests, 4 sauts existants, check et garde-fous verts ; Codex propre, Vérifier attendu.
+- Preuve : #861 fusionnée par 104add97 après Vérifier 141419880385 vert et Codex terminé sans constat sur 3aca85da. Essais uniquement : UUID inventé contenant 222 reproduit le faux refus, références privées complètes toujours interdites. Suite locale 7942 tests, 4 sauts existants, check et garde-fous verts.
 
 ### NAT02b1 · Validation des preuves natives
 - Statut : en cours
