@@ -145,7 +145,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Proposition : #863. Suite locale 7960 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées. Les annonces françaises sont identifiées comme telles.
 
 ### DS073b1 · Texte anglais relu dans le Studio
-- Statut : en cours
+- Statut : fait (2026-11-30)
+- Preuve : #869 fusionnée par e5e27f29 ; Vérifier et Codex propres sur 891bdd68. Éditeur de texte anglais, déclaration de langue et relecture explicites livrés ; 8 037 tests locaux réussis et quatorze captures inventées. Pages publiques de biens et agents restent DS073b2, devises DS073c ; débordement ancien du menu suivi à part.
 - Proposition : #869 sur 891bdd68, 34 fichiers propres vérifiés ; 8 037 tests locaux, check et garde-fous verts. Quatorze captures et douze audits Axe sans violation automatisée. Le menu à 320 pixels et texte agrandi conserve son ancien débordement de 86 pixels. Vérifier et Codex verts ; fusion après son parent photo.
 - Qui : Codex · Relecture : forte · Dépend de : DS073a
 - Portée : rédaction et relecture explicites sur la version courante, aucune traduction ni publication implicite. Gel réconcilié et ciblés verts ; suite complète avant proposition.
