@@ -127,7 +127,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Statut : fait (2026-11-29)
 - Preuve : #860 fusionnée par 8647031f ; Vérifier et Codex propres sur e8847096. Présentation privée de la vente intégrée : bien, photo, adresse, agent immobilier, faits et prochaine étape. Le relevé signé garde ses libellés français et son intégrité. Droits et captures inventées vérifiés ; les photos réelles et MEDIA restent H25/H45, aucune donnée réelle dans le dépôt.
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
-- Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé dans e8847096 : 7958 tests, 4 sauts existants, check et garde-fous verts. Nouvelle relecture et Vérifier attendus avant fusion.
+- Validation de la livraison : P1 Codex sur les libellés du relevé corrigé avant la fusion de #860 ; 7958 tests locaux et 4 sauts existants, check et garde-fous verts. Quatre captures sur le même jeu inventé, douze mesures de largeur et deux audits Axe sans violation relevée : `docs/design/captures/avant-apres/DS082a/PREUVE.md`.
 
 ### DS082b · Réponse personnelle du vendeur à une offre
 - Statut : fait (2026-11-29)
@@ -8682,7 +8682,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS073 · Aucune page en anglais
 - Statut : en cours
-- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
+- Suivi du 2026-11-29 : DS073a livré par #863, accueil `/en/` et liste `/en/biens`, avec les mêmes portes de publication et les annonces françaises signalées. Huit captures inventées, vingt-quatre mesures de largeur et quatre audits Axe sans violation relevée : `docs/design/captures/avant-apres/DS073a/PREUVE.md`. Restent la rédaction et la relecture des traductions DS073b1, les fiches de biens et pages d’agent DS073b2, puis les devises DS073c1/DS073c2. Le site entier n’est pas déclaré anglais.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
@@ -8743,8 +8743,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
 - Statut : en cours
-- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
-- Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
+- Reprise du 2026-11-29 : DS082a livré par #860 ; présentation privée du bien avec adresse et photo, sous contrôle de la séance, du réseau et du mandat. Preuves avant/après sur jeu entièrement inventé : `docs/design/captures/avant-apres/DS082a/PREUVE.md`.
+- Suivi : titre et référence repris par #815, puis adresse et photo privées reçues dans l’espace du vendeur par #860. Restent les photos réelles autorisées de Shawez, hors dépôt et jeux d’essai, et la liaison MEDIA sous H25/H45 ; une image inventée de capture ne vaut pas cette mise en service.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
 - Constat de l’audit : Le vendeur voit « REF-V1 · Dijon », pas sa maison.
@@ -8762,8 +8762,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
 - Statut : en cours
-- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
-- Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
+- Reprise du 2026-11-29 : #860 livre au vendeur les faits de vente, la prochaine visite ou le prochain rendez-vous rangé et son agent immobilier ; #862 livre le choix personnel d’accepter ou refuser une offre, daté pour chaque vendeur. Aucun envoi, aucune signature ni décision collective automatique ; R57 conservée et textes juridiques de travail provisoires.
+- Suivi : offres datées depuis #815 ; présentation et choix personnel du vendeur livrés sur jeux inventés par #860/#862. Preuves : `docs/design/captures/avant-apres/DS082a/PREUVE.md` et `docs/design/captures/avant-apres/DS082b/PREUVE.md`. Restent les autres espaces DS082, dont l’acquéreur, ainsi que les médias réels H25/H45. Le choix d’un vendeur ne remplace pas celui des co-vendeurs ni le circuit collectif de l’offre.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
 - Constat de l’audit : `espace-client.jpg` : des listes (« Visites », « Offres », « Documents », « Rendez-vous », « Points de la semaine »), la plupart vides.

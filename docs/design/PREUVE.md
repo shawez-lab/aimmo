@@ -26,6 +26,8 @@ Les chiffres « maintenant » sont dans `docs/design/captures/mesures-29-novembr
 
 Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son statut seul (plusieurs points « à faire » y portent du travail fusionné). « Corrigé » : la correction est fusionnée ; sans numéro ni capture, l'essai est `packages/api/test/design.test.ts` (ou celui du point). « Corrigé en partie » : ce qui est fait est prouvé, le reste est écrit dans la colonne de droite. « Reporté » : rien de livré, la raison est dite.
 
+Mise à jour du 29 novembre après les fusions #863, #860 et #862 : les preuves ciblées liées ci-dessous utilisent uniquement des jeux inventés. Elles complètent les mesures historiques du début du document ; aucun nouveau passage global des 118 vues ni aucune observation de production ne sont déduits de cette mise à jour.
+
 | Point | Titre | Verdict | Preuve | Reste ou raison |
 | --- | --- | --- | --- | --- |
 | DS000 | Choisir la direction de design | corrigé | essai `design.test.ts` | — |
@@ -101,16 +103,16 @@ Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son stat
 | DS070 | Les gestes sont hors de portée du pouce | corrigé en partie, reste reporté | PR #850 (DS059) | fait pour l'envoi de la fiche du bien ; le reste des écrans à reprendre |
 | DS071 | L'accueil du site est une liste de liens | corrigé | PR #814, #833 ; capture DS071-accueil-du-site.jpg | — |
 | DS072 | La page d'un bien ne vend pas le bien | corrigé | PR #813 ; capture DS072-page-du-bien.jpg | — |
-| DS073 | Aucune page en anglais | reporté | — | pages en anglais : chaque texte client doit être écrit et testé (vocabulaire imposé) ; c'est une tâche entière |
+| DS073 | Aucune page en anglais | corrigé en partie | [PR #863](https://github.com/shawez-lab/aimmo/pull/863) ; [captures et contrôles DS073a](captures/avant-apres/DS073a/PREUVE.md) | Accueil `/en/` et liste `/en/biens` livrés, avec titres français signalés et mêmes portes de publication. Restent les traductions relues, les fiches de biens, les pages d’agent et les devises. Le site entier n’est pas anglais. |
 | DS074 | « Rejoindre AIMMO » demande d'agir par un lien souligné | corrigé | PR #817 ; capture DS074-candidature.jpg | — |
 | DS075 | Les listes d'agents et de communes n'ont ni recherche ni index | corrigé | PR #818 ; capture DS075-listes.jpg | — |
 | DS076 | Le jargon de la preuve passe avant le contenu | corrigé | essai `design.test.ts` | — |
 | DS077 | Des liens trop petits pour le doigt | corrigé | essai `design.test.ts` | — |
 | DS078 | L'espace du vendeur montre des valeurs internes | corrigé | capture DS078-espace-du-vendeur.jpg | — |
 | DS079 | La source de chaque chiffre coupe la phrase | corrigé | PR #815 ; capture DS079-espace-du-vendeur.jpg | — |
-| DS080 | Le vendeur voit « REF-V1 · Dijon », pas sa maison | corrigé en partie, reste reporté | PR #815 | Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée. |
+| DS080 | Le vendeur voit « REF-V1 · Dijon », pas sa maison | corrigé en partie | PR #815 ; [PR #860](https://github.com/shawez-lab/aimmo/pull/860) ; [captures et contrôles DS082a](captures/avant-apres/DS082a/PREUVE.md) | Photo et adresse privées du bien livrées au vendeur, sous ses droits, sur jeu inventé. Restent les photos réelles autorisées de Shawez et la liaison MEDIA sous H25/H45 ; aucune image réelle dans le dépôt ou les essais. |
 | DS081 | Le seul bouton plein est « Me déconnecter » | corrigé | PR #815 | — |
-| DS082 | Ni avancement, ni prochaine étape, ni agent | corrigé en partie, reste reporté | PR #815 | Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace. |
+| DS082 | Ni avancement, ni prochaine étape, ni agent | corrigé en partie | PR #815 ; [PR #860](https://github.com/shawez-lab/aimmo/pull/860), [PR #862](https://github.com/shawez-lab/aimmo/pull/862) ; [présentation DS082a](captures/avant-apres/DS082a/PREUVE.md), [choix DS082b](captures/avant-apres/DS082b/PREUVE.md) | Vendeur : faits constatés, prochaine étape rangée, agent immobilier et choix personnel daté d’une offre livrés sur jeux inventés. Restent les autres espaces DS082, dont l’acquéreur, et les médias réels H25/H45. Sans envoi, signature ni statut collectif modifié ; textes juridiques provisoires. |
 | DS083 | La fiche imprimable rejette la description sur une page presque vide | corrigé | PR #820 ; capture DS083-fiche-imprimable.jpg | — |
 | DS084 | L'avis de valeur ne porte pas la marque | corrigé | PR #819 ; capture DS084-avis-de-valeur.jpg | — |
 | DS085 | Les mails sont du texte brut, sans signature | reporté | — | mails en HTML : aucun canal de mail branché, un message n'a qu'un corps en texte (regardé le 2026-11-27) |
@@ -121,7 +123,7 @@ Les captures avant et après sont dans `docs/design/captures/avant-apres/`.
 
 ## 3. Six surfaces face aux concurrents
 
-Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis le poste de travail : la comparaison est faite sur ce qu'ils publient (pages, avis, comparatifs), sources en fin de document. Aucune capture de concurrent.
+Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis le poste de travail : la comparaison est faite sur ce qu'ils publient (pages, avis, comparatifs), sources en fin de document. Aucune capture de concurrent. Les indications sur les concurrents restent celles de ce relevé initial ; les deux lignes AIMMO du vendeur et du site sont actualisées avec les livraisons vérifiées du 29 novembre.
 
 | Surface | AIMMO maintenant | Concurrent | Ce qu'on sait de lui | Verdict |
 | --- | --- | --- | --- | --- |
@@ -129,10 +131,10 @@ Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis l
 | Fiche d'un client | une phrase, le geste du jour (« Appeler »), quatre parties dont une seule ouverte | Hektor | Rapprochement des clients et des biens | Plus lisible ; le rapprochement n'y est pas |
 | Mandat | fil Préparer, Contrôler, Signer, Inscrit ; état du mandat de vente et de location | Modelo | Aucune source conservée : pas de comparaison | Non jugé |
 | Fiche du bien | six parties repliées avec leur compte, une seule action d'enregistrement collée en haut | Hektor | Aucun détail publié sur sa fiche bien | Pas de comparaison possible ; la fiche d'AIMMO se remplit au pouce |
-| Espace du vendeur | titre « Votre bien à Dijon », offres datées | Sextant | Six onglets (résumé, vendeur, documents, visites, offres, contacts), le vendeur accepte ou refuse une offre lui-même | En retard : ni avancement, ni prochaine étape, ni agent (DS080, DS082 reportés en partie) |
-| Site public (accueil et bien) | promesse, recherche, derniers biens en cartes avec photo | Barnes, iad | Barnes sert six langues et un prestige visuel fort ; iad ouvre sur son estimation | En retard : pas d'anglais (DS073), pas de photos propres (DS019) |
+| Espace du vendeur | Sur jeux inventés : bien, adresse et photo privés, agent immobilier, faits de vente, prochaine étape et choix personnel d’une offre | Sextant | Six onglets (résumé, vendeur, documents, visites, offres, contacts), le vendeur accepte ou refuse une offre lui-même | Présentation et choix personnel livrés par #860/#862. Photos réelles et MEDIA sous H25/H45, autres espaces DS082 et validation juridique restent distincts. |
+| Site public (accueil et bien) | Accueil et liste des biens en français et en anglais ; annonces sources françaises identifiées | Barnes, iad | Barnes sert six langues et un prestige visuel fort ; iad ouvre sur son estimation | Accueil et liste anglais livrés par #863. Restent les fiches de biens, les pages d’agent, les traductions relues, les devises et les photos réelles DS019. |
 
-En un mot : sur l'outil de l'agent, la refonte passe devant ce que les comparatifs disent de Hektor pour la lisibilité ; sur l'espace du vendeur et sur le site public, AIMMO reste derrière Sextant et Barnes.
+Le relevé initial décrivait un retard de l’espace vendeur et l’absence de pages anglaises. Les fusions #860, #862 et #863 apportent les fonctions ciblées et leurs preuves sur jeux inventés. Le travail restant est conservé dans DS019, DS073 et DS082 ; ces captures ne fondent aucun nouveau classement global des concurrents.
 
 ## 4. Vérification par un second agent
 
