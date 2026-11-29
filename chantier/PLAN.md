@@ -1356,8 +1356,8 @@ Voie : 2 (AU046 à AU052, groupe Estimer, réservé par la voie 2 le 2026-11-22,
 - Attend : rien.
 
 ### AU120 · L'écran du mandat dit « Aucun mandat signé pour ce bien » quand le bien a un mandat de location signé
-- Statut : en cours (voie 3)
-- Suivi : proposition #848 ouverte le 2026-11-28 : la lecture rend `rental`, de même forme que `mandate` ; l'écran dit le mandat de location et son état sur une ligne, le fil lit cet état. Restent, hors de cette tâche : les gestes sur un mandat de location depuis cet écran (rétractation, début anticipé, avenant).
+- Statut : fait (2026-11-29)
+- Suivi : #848 fusionnée le 2026-11-29 (76f5292d, voie 3) : la lecture rend `rental`, de même forme que `mandate` ; l'écran dit le mandat de location et son état sur une ligne, le fil lit cet état. Restent, hors de cette tâche : les gestes sur un mandat de location depuis cet écran (rétractation, début anticipé, avenant).
 - Qui : Claude, voie 3 · Relecture : forte · Dépend de : rien
 - Cahier : M06 Mandats et documents ; M15 Louer ; endroit : `packages/core/src/documents/mandat-du-bien.ts` (`PropertyMandates.read`), `packages/api/app/mandat.ts` (bloc « Mandat en cours »).
 - Constat : relevé par Codex le 2026-11-28 sur #834. La lecture du mandat d'un bien appelle `canDiffuse` sans objet, donc pour la vente seule : pour un bien dont le seul mandat signé est un mandat de location, « mandate » est vide. Le bloc « Mandat en cours » dit « Aucun mandat signé pour ce bien » alors que le document, juste dessous, porte sa signature et son numéro ; l'écran propose d'en préparer un autre, et ne sait pas si le mandat de location a été rétracté ou est échu.
@@ -7893,7 +7893,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS005 · Aucune navigation permanente
 - Statut : fait (2026-11-27)
-- Suivi : fusionnée (#812, `787d4320`) : une barre de trois onglets pour l'agent (Journée, Outils, Chiffres), en bas sur téléphone, en colonne à gauche sur ordinateur. Clients et Biens auront leur onglet avec leur liste (DS003, DS004). Codex : 2 P2 (historique du navigateur), corrigés dans la proposition suivante. Le 2026-11-28, en rejouant les mesures de l'audit : à 200 % de texte, le cinquième onglet sortait de l'écran ; la barre défile maintenant dans sa largeur, proposition #851 (voie 3).
+- Suivi : #851 fusionnée le 2026-11-29 (1f427a8e) : à 200 % de texte, la barre d'onglets défile au lieu de sortir de l'écran. Fusionnée (#812, `787d4320`) : une barre de trois onglets pour l'agent (Journée, Outils, Chiffres), en bas sur téléphone, en colonne à gauche sur ordinateur. Clients et Biens auront leur onglet avec leur liste (DS003, DS004). Codex : 2 P2 (historique du navigateur), corrigés dans la proposition suivante. Le 2026-11-28, en rejouant les mesures de l'audit : à 200 % de texte, le cinquième onglet sortait de l'écran ; la barre défile maintenant dans sa largeur, proposition #851 (voie 3).
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS005 (majeur, navigation, effort L), endroit : toute l'application
 - Constat de l’audit : aucun élément `nav`. Le seul lien entre écrans est « Retour à ma journée ». Passer du mandat aux offres du même bien demande : retour, défilement jusqu'au bien, « Offres ».
@@ -7910,8 +7910,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS007 · Aucun écran n'a d'adresse
-- Statut : en cours (voie 3)
-- Suivi : proposition #847 ouverte le 2026-11-28, pour l'agent (une adresse par écran qui sait se rouvrir, relue à l'ouverture ; aucun nom dans l'adresse). Restent la direction et la conformité.
+- Statut : à faire
+- Suivi : #847 fusionnée le 2026-11-29 (9db19b54, voie 3), pour l'agent (une adresse par écran qui sait se rouvrir, relue à l'ouverture ; aucun nom dans l'adresse). Restent la direction et la conformité.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : rien
 - Audit : `docs/design/AUDIT.md`, DS007 (majeur, navigation, effort M), endroit : toute l'application — fonction `show`
 - Constat de l’audit : ouvrir « Mandat », recharger : l'accueil revient, l'adresse est restée `/app/`.
@@ -8350,7 +8350,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS058 · L'erreur s'écrit loin du champ
 - Statut : en cours (voie 3)
-- Suivi : proposition #849 ouverte le 2026-11-28, pour la fiche du bien d'abord (le champ marqué, le refus dessous, le curseur dessus ; un refus du serveur va au champ qu'il nomme). Puis l'offre reçue, branche voie3/DS058-offre, en fin de pile (avec son bouton d'envoi à portée, DS059). Restent les autres formulaires.
+- Suivi : #849 fusionnée le 2026-11-29 (15cd84b9), pour la fiche du bien d'abord (le champ marqué, le refus dessous, le curseur dessus ; un refus du serveur va au champ qu'il nomme). Puis l'offre reçue, branche voie3/DS058-offre, en fin de pile (avec son bouton d'envoi à portée, DS059). Restent les autres formulaires.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : rien
 - Audit : `docs/design/AUDIT.md`, DS058 (mineur, formulaires, effort M), endroit : tous les formulaires
 - Constat de l’audit : le refus s'écrit dans la zone d'état, sous le bouton. Aucun champ ne porte `aria-invalid`.
@@ -8359,7 +8359,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS059 · Le bouton d'envoi est au bout du formulaire
 - Statut : en cours (voie 3)
-- Suivi : proposition #850 ouverte le 2026-11-28, pour la fiche du bien (« Enregistrer la fiche » collé au-dessus des onglets pendant la saisie), à part de #849. L'offre reçue suit, branche voie3/DS058-offre.
+- Suivi : #850 fusionnée le 2026-11-29 (28a13f6e), pour la fiche du bien (« Enregistrer la fiche » collé au-dessus des onglets pendant la saisie), à part de #849. L'offre reçue suit, branche voie3/DS058-offre.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS059 (mineur, formulaires, une main, effort S), endroit : fiche du bien (42 champs), offre reçue (16 champs)
 - Constat de l’audit : Le bouton d'envoi est au bout du formulaire.
@@ -8468,7 +8468,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS071 · L'accueil du site est une liste de liens
 - Statut : fait (2026-11-27)
-- Suivi : #814 fusionnée (ouverture avec la promesse et la recherche, derniers biens en cartes avec photo, pages du site en rangées). Restent, faute de donnée sur la page : avis, visage de l'agent, chiffres du compte public. Un essai instable de son rendu (« sur ordinateur : trois biens par rang… ») est rendu sûr par la voie 3, proposition #833.
+- Suivi : #833 fusionnée le 2026-11-29 (037f15c4) : l'essai de l'accueil mesure le champ et son bouton dans le même rendu. #814 fusionnée (ouverture avec la promesse et la recherche, derniers biens en cartes avec photo, pages du site en rangées). Restent, faute de donnée sur la page : avis, visage de l'agent, chiffres du compte public. Un essai instable de son rendu (« sur ordinateur : trois biens par rang… ») est rendu sûr par la voie 3, proposition #833.
 - Qui : Claude, voie 3 · Relecture : forte · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS071 (bloquant, site public, effort L), endroit : `packages/core/src/attirer/accueil-site.ts`
 - Constat de l’audit : `site-accueil-et-bien-telephone.jpg`. Un titre, un champ de recherche, sept liens soulignés avec leur explication. Ni image, ni promesse, ni preuve, ni visage. iad ouvre son estimation sur « 4,9/5 » et 271 107 avis, avec les dernières ventes en photo.
