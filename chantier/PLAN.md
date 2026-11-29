@@ -93,6 +93,68 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
 - Attend : H79 à H81 pour identité des comptes, signature et transports réels. Aucun compte ni paiement par Codex.
 
+## Petites propositions de reprise suivies par Codex
+
+### DS019a · Vignettes et droits de publication
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte · Dépend de : DS016
+- Preuve : #857 fusionnée par 032019d4 ; Vérifier 141410572544 et reçu Codex propres sur c2c9bc3f. Suite locale 660 fichiers, 7956 tests et 4 sauts existants, check et garde-fous verts. Aucune photographie réelle importée.
+
+### DS082a · Présentation privée de la vente
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS019a
+- Proposition : #860, adresse et photo du bien, faits de vente, prochaine étape et agent immobilier. P1 Codex sur les libellés du relevé corrigé localement ; suite complète du correctif et nouvelle relecture attendues avant fusion.
+
+### DS082b · Réponse personnelle du vendeur à une offre
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS082a
+- Proposition : #862, réponse datée propre à chaque vendeur, sans signature ni modification du statut global. Texte juridique de travail provisoire. Suite locale 7976 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées.
+
+### DS073a · Accueil et liste en anglais
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS019a
+- Proposition : #863. Suite locale 7960 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées. Les annonces françaises sont identifiées comme telles.
+
+### DS073b1 · Texte anglais relu dans le Studio
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073a
+- Portée : rédaction et relecture explicites sur la version courante, aucune traduction ni publication implicite. Gel réconcilié et ciblés verts ; suite complète avant proposition.
+
+### DS073b2 · Fiches de biens et pages d’agent en anglais
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073b1
+- Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
+
+### DS073c1 · Source des conversions de devises
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073b2
+- Portée : cours publics BCE bornés et datés, calendrier de publication contrôlé, aucune donnée de client. Gel et ciblés verts ; suite complète avant proposition.
+
+### DS073c2 · Présentation des devises sur le site
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073c1
+- Portée : EUR reste la référence publiée, GBP et USD indicatifs avec source et date. Formulaires seulement sur les quatre pages interactives, aucune permission élargie aux pages juridiques ou imprimées. Gel, navigation Chromium et ciblés verts ; suite complète avant proposition.
+
+### QA04 · Référence privée et collision de chiffres dans un UUID
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Proposition : #861, essais uniquement. UUID inventé contenant 222 reproduit le faux refus ; les références privées complètes restent interdites. Suite locale 7942 tests, 4 sauts existants, check et garde-fous verts ; Codex propre, Vérifier attendu.
+
+### NAT02b1 · Validation des preuves natives
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Portée : fondation fermée sans route, validation stricte des preuves des plateformes et signatures autorisées. Ciblés et relecture indépendants verts ; suite complète avant proposition.
+
+### NAT02b2 · Installations et liaisons d’accès natives
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02b1
+- Portée : une installation par réseau et clé non exportable, droits agent et direction liés séparément ; retrait global du téléphone dans ce réseau. Quatre tables de sécurité exclues de la reprise métier. Aucune route ; ciblés et relecture verts, suite complète avant proposition.
+
+### NAT02b3 · Restauration fermée des accès natifs
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02b2
+- Portée : fermer les autorisations natives dans la restauration SQLite avant validation de la cible, rollback en cas de panne. Dépendance obligatoire avant ouverture des routes natives. Le retour direct D1 reste une procédure distincte qui doit prouver la même fermeture.
+
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
 ### Z02 · Accès de Shawez à l'application en un clic
@@ -8109,7 +8171,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS019 · Aucune image dans toute l'application
 - Statut : en cours
-- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
+- Reprise du 2026-11-29 : DS019a fusionnée par #857 après Vérifier et Codex verts sur c2c9bc3f. Vignettes légères sur listes et détail, médias publics anonymes contrôlés. DS019 reste en cours : fermeture des métadonnées par DS019b1, préparation sûre par DS019b2, puis rattachement privé des photos haut de gamme et MEDIA réelle H25/H45. Aucune photo réelle dans le dépôt.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
@@ -8124,7 +8186,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Motif : DS019a assainit les vignettes, mais le circuit sans correction visuelle publie encore le fichier choisi tel quel. Aucune adresse ni nom de client ne doit sortir dans les métadonnées d’une publication.
 
 ### DS019b2 · Préparer une version publiable et son certificat technique
-- Statut : à faire
+- Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : DS019b1
 - Objectif : préparer sur l’appareil un JPEG sRGB sans métadonnées, même sans correction visuelle, et conserver l’original privé intact.
 - Critères : orientation et rendu vérifiés ; réencodage technique annoncé honnêtement, empreintes contrôlées et certificat en ajout seul ; aucune prétention de conserver les mêmes octets ou pixels ; corrections visuelles et droits inchangés ; aucun import réel pendant les essais.
