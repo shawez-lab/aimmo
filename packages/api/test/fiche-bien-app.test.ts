@@ -824,7 +824,7 @@ describe('DS039 · dans Chromium', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: await (await answer()).text() });
     };
     // DS059 · sur ordinateur, les onglets sont à gauche : la barre d'envoi se colle au bas de la fenêtre, sans rien laisser dessous.
-    const wide = await navigateur!.newPage({ viewport: { width: 1440, height: 900 } });
+    const wide = await navigateur!.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     try {
       wide.setDefaultTimeout(5000);
       await wide.addInitScript((k: string) => (globalThis as any).localStorage.setItem('aimmo.cle', k), KEY);
@@ -846,7 +846,7 @@ describe('DS039 · dans Chromium', () => {
       await wide.close();
     }
     for (const width of [360, 390]) {
-      const page = await navigateur!.newPage({ viewport: { width, height: 844 } });
+      const page = await navigateur!.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
       try {
         page.setDefaultTimeout(5000);
         await page.addInitScript((k: string) => (globalThis as any).localStorage.setItem('aimmo.cle', k), KEY);
