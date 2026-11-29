@@ -89,7 +89,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H81 pour les transports de production.
 
 ### NAT04 · Icônes et lancement issus du logo
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #864 fusionnée par ffaaca63 ; Vérifier et Codex propres sur 9d985704. Icônes et écrans de lancement originaux intégrés. Dimensions et opacité de chaque icône iPhone vérifiées, quatre vrais essais Android sans échec. Les comptes, la signature et le poids initial total restent des étapes distinctes avant distribution.
 - Qui : Codex · Relecture : normale · Dépend de : DS016, NAT01
 - Objectif : générer toutes les tailles Apple et Android depuis le monogramme SVG partagé, icône adaptative et monochrome Android, écran de lancement clair et sombre.
 - Critères : dimensions, opacité, zones protégées et manifeste testés ; génération reproductible ; aucun ancien logo ; captures sur jeu inventé.
