@@ -197,7 +197,7 @@ const waVoice = (id: string, mediaId: string) => ({
   ],
 });
 
-async function setup(routes: Record<string, (call: Call) => Response | Promise<Response>>) {
+async function setup(routes: Record<string, (call: Call) => Response | Promise<Response>>, newId?: () => string) {
   const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   const now = (): Date => new Date(TUESDAY_10H);
@@ -209,7 +209,7 @@ async function setup(routes: Record<string, (call: Call) => Response | Promise<R
   const ailleurs = await captation.store.createAgent({ networkId: other.id, firstName: 'Lou', lastName: 'Ailleurs' });
   await captation.attribution.addZone(network.id, alex.id, 'Talant');
   const { transcriber, http } = realStack(routes);
-  const notes = new NotesVocales(db, journal, transcriber, { now });
+  const notes = new NotesVocales(db, journal, transcriber, { now, ...(newId ? { newId } : {}) });
   const vocale = new ChaineVocale(notes, captation.chaine, captation.reception, now);
   const reprises = new ReprisesVocales(db, journal, { now });
   return { db, journal, captation, network, other, alex, ailleurs, vocale, reprises, http };
@@ -230,30 +230,36 @@ describeWithSqlite('AU044 · un vrai vocal devient un texte traçable, une panne
   });
 
   it('[R696] [R241] le service en panne : la note est illisible, aucune réponse, et une seule reprise garde l’audio', async () => {
+    const privateMediaId = '123456789012345222';
+    let sequence = 0;
+    const opaqueId = () => `04d2226c-de47-4af9-b400-${String(++sequence).padStart(12, '0')}`;
     const t = await setup({
-      'https://graph.facebook.com/v21.0/222': () => jsonRes({ url: WA_FILE }),
+      [`https://graph.facebook.com/v21.0/${privateMediaId}`]: () => jsonRes({ url: WA_FILE }),
       [WA_FILE]: () => audioFile(),
       [SPEECH]: () => jsonRes({ error: 'panne' }, 503),
-    });
-    const first = await t.vocale.receive(t.network.id, 'whatsapp', waVoice('wamid.B2', '222'));
+    }, opaqueId);
+    const first = await t.vocale.receive(t.network.id, 'whatsapp', waVoice('wamid.B2', privateMediaId));
     expect(first).toEqual([expect.objectContaining({ status: 'unreadable', messageId: null })]);
     // La même note livrée de nouveau : ni nouvel essai, ni seconde reprise [R18].
-    await t.vocale.receive(t.network.id, 'whatsapp', waVoice('wamid.B2', '222'));
+    await t.vocale.receive(t.network.id, 'whatsapp', waVoice('wamid.B2', privateMediaId));
     expect(t.http.calls.filter((c) => c.url === SPEECH)).toHaveLength(1);
     const unread = await t.captation.reception.forAgent(t.network.id);
     expect(unread).toHaveLength(1);
-    expect(unread[0]!.raw_payload).toContain('222');
+    expect(unread[0]!.raw_payload).toContain(privateMediaId);
 
     const list = await t.reprises.list({ role: 'agent', networkId: t.network.id, userId: t.alex.id });
     expect(list.ok).toBe(true);
     if (!list.ok) return;
     expect(list.value.open).toEqual([{ id: expect.any(String), channel: 'whatsapp', failure: 'echec', inboundId: unread[0]!.id, createdAt: new Date(TUESDAY_10H).toISOString(), doneAt: null }]);
     // La file ne montre jamais la référence de l'audio.
-    expect(JSON.stringify(list.value)).not.toContain('222');
+    expect(JSON.stringify(list.value)).not.toContain(privateMediaId);
     const id = list.value.open[0]!.id;
+    // Un identifiant opaque peut contenir les trois chiffres de l’ancienne fixture sans divulguer la référence Meta.
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(id).toContain('222');
 
     const audio = await t.reprises.audioOf({ role: 'agent', networkId: t.network.id, userId: t.alex.id }, id);
-    expect(audio).toEqual({ ok: true, value: { channel: 'whatsapp', mediaRef: '222', mime: 'audio/ogg; codecs=opus' } });
+    expect(audio).toEqual({ ok: true, value: { channel: 'whatsapp', mediaRef: privateMediaId, mime: 'audio/ogg; codecs=opus' } });
 
     const done = await t.reprises.done({ role: 'direction', networkId: t.network.id, userId: 'dir-1' }, id);
     expect(done).toMatchObject({ ok: true, value: { id, doneAt: expect.any(String) } });
@@ -266,7 +272,10 @@ describeWithSqlite('AU044 · un vrai vocal devient un texte traçable, une panne
     // Au journal : l'ouverture, l'écoute et la fin, sans la référence de l'audio ni aucun texte [R13].
     const events = await t.db.all<{ type: string; data: string }>("SELECT type, data FROM journal WHERE type LIKE 'voix.%' ORDER BY seq");
     expect(events.map((e) => e.type)).toEqual(['voix.note_recue', 'voix.reprise_ouverte', 'voix.reprise_ecoutee', 'voix.reprise_faite']);
-    for (const e of events) expect(e.data).not.toMatch(/222|lookaside|Talant/);
+    for (const e of events) {
+      expect(e.data).not.toContain(privateMediaId);
+      expect(e.data).not.toMatch(/lookaside|Talant/);
+    }
   });
 
   it('[R696] [R16] un agent d’un autre réseau, un partenaire ou un agent parti n’y accède pas, et c’est au journal', async () => {

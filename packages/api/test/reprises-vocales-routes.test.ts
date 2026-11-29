@@ -95,8 +95,9 @@ describeWithSqlite('AU044 · le vocal réel dans le Worker, et sa reprise', () =
   });
 
   it('[R696] [R241] sans transcripteur réglé, la note est illisible, sans réponse, et sa reprise s’écoute puis se clôt', async () => {
+    const privateMediaId = '123456789012349002';
     const t = await setup({ WHATSAPP_MEDIA_TOKEN: TOKEN });
-    const out = await processMetaNotification(t.config, t.network.id, 'whatsapp', voice('wamid.W2', '9002'));
+    const out = await processMetaNotification(t.config, t.network.id, 'whatsapp', voice('wamid.W2', privateMediaId));
     expect(out.results).toEqual([expect.objectContaining({ status: 'unreadable', messageId: null })]);
 
     const list = await t.call('GET', '/notes-vocales/reprises');
@@ -104,8 +105,9 @@ describeWithSqlite('AU044 · le vocal réel dans le Worker, et sa reprise', () =
     const body = (await list.json()) as { data: { open: { id: string; failure: string }[]; done: unknown[]; ecoute: boolean } };
     expect(body.data.ecoute).toBe(true);
     expect(body.data.open).toEqual([expect.objectContaining({ channel: 'whatsapp', failure: 'indisponible' })]);
-    expect(JSON.stringify(body)).not.toContain('9002');
+    expect(JSON.stringify(body)).not.toContain(privateMediaId);
     const id = body.data.open[0]!.id;
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 
     const audio = await t.call('GET', `/notes-vocales/reprises/${id}/audio`);
     expect(audio.status).toBe(200);
