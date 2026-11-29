@@ -32,7 +32,7 @@ Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son stat
 | DS001 | L'accueil est une pile de 23 cartes égales | corrigé | PR #816 ; capture DS001-journee.jpg | — |
 | DS002 | L'accueil n'a pas de limite | corrigé | PR #816 | — |
 | DS003 | Aucune liste ni recherche de clients | corrigé en partie, reste reporté | PR #824 ; capture DS003-clients.jpg | Restent : chercher par téléphone et par bien, filtrer par projet et par étape. |
-| DS004 | Aucune liste de biens | corrigé en partie, reste reporté | PR #827 ; capture DS004-biens.jpg | Restent : la photo, l'adresse et le prix sur chaque ligne, les biens vendus, et au-delà de 200 biens. |
+| DS004 | Aucune liste de biens | corrigé en partie, reste reporté | PR #827 et #857 ; captures DS004-biens.jpg et avant-après DS019a | La vignette contrôlée est livrée sur chaque ligne par #857. Restent : adresse et prix sourcés, biens vendus et pagination au-delà de 200 biens. |
 | DS005 | Aucune navigation permanente | corrigé | PR #812, #851 ; capture DS005-onglets.jpg | — |
 | DS006 | « Se déconnecter » occupe la meilleure place | corrigé | PR #812 | — |
 | DS007 | Aucun écran n'a d'adresse | corrigé en partie, reste reporté | PR #847 ; capture DS007-adresse-par-ecran.jpg | Restent la direction et la conformité. |
@@ -47,9 +47,9 @@ Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son stat
 | DS016 | Pas de logotype | corrigé | PR #856 ; docs/design/LOGO.md ; captures avant-après DS016 | Dessin original autorisé par Shawez le 29 novembre : SVG partagé de 561 octets, application, site et nouveaux documents. Coquille 39 932 sur 49 152 octets compressés ; 54 contrôles Axe sans violation. Les documents signés restent figés. |
 | DS017 | En sombre, le bordeaux devient rose | corrigé | essai `design.test.ts` | — |
 | DS018 | La frise rayée se lit comme un ruban de chantier | corrigé | essai `design.test.ts` | — |
-| DS019 | Aucune image dans toute l'application | reporté | — | les photos publiques sont les siennes et haut de gamme ; le jeu de test n'en a aucune, une photo inventée serait fausse |
+| DS019 | Aucune image dans toute l'application | corrigé en partie, reste reporté | PR #857 ; captures avant-après DS019a | Vignettes de biens sur liste et détail, droits et publication relus à chaque image. Dessins inventés dans les essais. Restent : fermeture des métadonnées du plein format, export sûr sur appareil, rattachement privé des vraies photos haut de gamme et liaison MEDIA H25/H45. Aucune photo réelle dans le dépôt. |
 | DS020 | Le losange est partout, donc nulle part | corrigé | essai `design.test.ts` | — |
-| DS021 | Rien ne dit le haut de gamme | reporté | — | dépend de DS016 et DS019 (logotype, photos) ; la voix typographique et la palette sont posées (DS015), le reste attend sa marque |
+| DS021 | Rien ne dit le haut de gamme | corrigé en partie, reste reporté | PR #856 ; DS015 ; captures DS016 | Logotype original, voix typographique et palette livrés. Restent : les vraies photos haut de gamme rattachées avec leurs droits et les pages anglaises encore en propositions. |
 | DS022 | Trop de boutons pleins : aucune action ne domine | corrigé en partie, reste reporté | PR #826, #828, #835 ; capture DS022-attirer.jpg | Restent : le détail des offres, deux mandats préparés en même temps (chacun garde son contrôle plein), les formulaires des blocs ouverts au geste (coffre, réclamations, dates connues), et l'écran de visite (l'alerte de sécurité et deux moments gardent leur bouton plein). |
 | DS023 | Le bien s'appelle « B-E6B8BB51 » | corrigé en partie, reste reporté | PR #837 ; capture DS023-titres-des-outils.jpg | Restent la rue, et « l'étape est l'onglet ». |
 | DS024 | Toutes les cartes ont le même poids | reporté | — | retouche de hiérarchie visuelle des cartes ; l'effet visé (un seul bouton plein) est déjà mesuré, le poids des cartes attend une seconde passe visuelle |

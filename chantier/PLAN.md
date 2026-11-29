@@ -59,6 +59,14 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Motif : conserver une connexion dans Keychain ou Keystore ne rend pas WebAuthn fonctionnel depuis une coquille localhost avec l’identifiant du site officiel. NAT02 ferme cette voie locale et explique le chemin navigateur en attendant cette proposition.
 - Attend : H80 pour les associations des signatures réelles. Aucun blocage pour préparer le code et les essais inventés.
 
+### NAT06 · Mesurer et alléger le vrai démarrage natif
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
+- Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
+- Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
+- Motif : les cinq fichiers du catalogue préparé ne comprennent pas tout le JavaScript injecté par Capacitor. Leurs tailles restent une mesure du catalogue, jamais une preuve du total natif. Aucune préparation native n’est annoncée prête à distribuer sur cette seule mesure.
+- Découpe : première proposition de mesure, puis proposition de réduction ; aucun compte ni secret, pas d’accès de production dans les essais.
+
 ### NAT03 · Notifications natives sous le contrôle des envois
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
@@ -74,7 +82,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT05 · Dossier App Store et Google Play en français et anglais
 - Statut : en cours
-- Qui : Codex · Relecture : forte · Dépend de : rien pour les textes, NAT01, NAT02, NAT03, NAT04 pour soumission
+- Qui : Codex · Relecture : forte · Dépend de : rien pour les textes, NAT01, NAT02, NAT03, NAT04, NAT06 pour soumission
 - Objectif : nom, sous-titre, descriptions courte et longue, mots-clés, catégorie, captures aux tailles officielles sur jeu inventé, confidentialité et collecte provisoires, questionnaire d'âge, notes au relecteur et démonstration isolée inventée. Rien n'est soumis.
 - Critères : limites et vocabulaire testés ; sources officielles datées ; aucune fonction annoncée absente ; aucune vraie personne ni mot de passe dans le dossier ; démonstration fonctionnelle et captures contrôlées avant soumission.
 - Attend : H79, H80, H81 et vérification des déclarations au moment de publier.
@@ -88,7 +96,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT05b · Démonstration, captures natives et dossier final
 - Statut : en cours
-- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a, NAT06
 - Objectif : démonstration isolée fonctionnelle sur dossiers inventés, sans aucun envoi ni accès de production ; captures des vrais binaires aux tailles requises ; déclarations confrontées aux fonctions livrées, aux SDK et aux services.
 - Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
 - Attend : H79 à H81 pour identité des comptes, signature et transports réels. Aucun compte ni paiement par Codex.
