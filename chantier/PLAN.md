@@ -8428,6 +8428,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #802.
 
 ### DS058 · L'erreur s'écrit loin du champ
+- Suivi du 2026-11-29 : Offre reçue livrée par #852, d680e2a3 : refus sous le champ, curseur sur le champ, y compris la durée du prêt après correction P2. Codex sans remarque sur 2bd1029 et Vérifier vert ; trio local vert, 7 938 tests réussis. Les autres formulaires restent à reprendre.
 - Statut : en cours (voie 3)
 - Suivi : #849 fusionnée le 2026-11-29 (15cd84b9), pour la fiche du bien d'abord (le champ marqué, le refus dessous, le curseur dessus ; un refus du serveur va au champ qu'il nomme). Puis l'offre reçue, branche voie3/DS058-offre, en fin de pile (avec son bouton d'envoi à portée, DS059). Restent les autres formulaires.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : rien
@@ -8437,6 +8438,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS059 · Le bouton d'envoi est au bout du formulaire
+- Suivi du 2026-11-29 : Offre reçue livrée par #852 avec son bouton d’enregistrement à portée ; les autres écrans restent à reprendre.
 - Statut : en cours (voie 3)
 - Suivi : #850 fusionnée le 2026-11-29 (28a13f6e), pour la fiche du bien (« Enregistrer la fiche » collé au-dessus des onglets pendant la saisie), à part de #849. L'offre reçue suit, branche voie3/DS058-offre.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
