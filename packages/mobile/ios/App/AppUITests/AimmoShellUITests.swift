@@ -45,6 +45,13 @@ final class AimmoShellUITests: XCTestCase {
         // La contrainte HTML ou le refus local garde l'écran de connexion.
         key.typeText("abc")
         web.buttons["Entrer"].tap()
+        keepScreenshot(app, "Clé trop courte refusée")
+        // La validation WebKit garde le clavier et défile vers le champ. Fermer le vrai volet,
+        // puis revenir en haut avant de refaire les mêmes assertions de visibilité.
+        disclosure.tap()
+        let keyboardGone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 0"), object: app.keyboards)
+        XCTAssertEqual(XCTWaiter.wait(for: [keyboardGone], timeout: 10), .completed)
+        web.swipeDown()
         _ = connection(in: app)
         XCTAssertFalse(web.buttons["Se déconnecter"].exists)
         keepScreenshot(app, "Saisie trop courte")

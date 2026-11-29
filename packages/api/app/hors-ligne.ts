@@ -280,7 +280,7 @@ function tag(key) {
    Chiffré ici sous un code de l'agent qui ne part jamais au serveur ni ne reste sur l'appareil ; refermé après cinq
    minutes sans geste ; chaque visite effacée deux heures après sa fin, tout effacé à minuit, à la sortie, après cinq codes
    faux, ou quand une préparation avec réseau ne rend plus l'une de ses visites. */
-var open_ = null, privGen = 0, idleTimer = null;
+var open_ = null, privGen = 0, privView = 0, idleTimer = null;
 function b64(bytes) { var s = '', a = new Uint8Array(bytes); for (var i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return G.btoa(s); }
 function unb64(t) { var s = G.atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 function goodCode(c) { return typeof c === 'string' && new RegExp('^[0-9]{' + P.minDigits + ',12}$').test(c); }
@@ -293,15 +293,30 @@ function keyOf(code, salt) {
 function alive(v) { return v && typeof v.wipeAt === 'string' && Date.parse(v.wipeAt) > Date.now(); }
 /* Chaque visite est chiffrée à part, avec son heure d'effacement en clair : une visite passée s'efface du téléphone sans
    le code, même verrouillé, et les autres restent. */
-function seal(o, k, salt, visits) {
+/* La transaction revérifie le geste juste avant l'écriture : une pause pendant le chiffrement ne
+   crée ni ne remplace une archive. Le verrouillage conserve l'archive déjà chiffrée. */
+function savePrivate(o, gen, view, record) {
+  var name = PRIV + ':' + o;
+  var p = tx('readwrite', function (s, out) {
+    out.value = still(gen, o) && view === privView;
+    if (out.value) { if (record) s.put(clone(record), name); else s['delete'](name); }
+  });
+  if (!p) {
+    var current = still(gen, o) && view === privView;
+    if (current) { if (record) mem[name] = clone(record); else delete mem[name]; }
+    p = Promise.resolve(current);
+  }
+  return p.then(function (saved) { return after(gen, o, view, saved); }).then(function (saved) { if (!saved) throw new Error('verrouillé'); });
+}
+function seal(o, k, salt, visits, gen, view) {
   visits = visits.filter(alive);
-  if (!visits.length) return del(PRIV + ':' + o).then(function () { return []; });
+  if (!visits.length) return savePrivate(o, gen, view, null).then(function () { return []; });
   return Promise.all(visits.map(function (v) {
     var iv = G.crypto.getRandomValues(new Uint8Array(12));
     return G.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new G.TextEncoder().encode(JSON.stringify(v))).then(function (ct) {
       return { id: v.appointmentId, wipeAt: v.wipeAt, iv: b64(iv), data: b64(ct) };
     });
-  })).then(function (items) { return put(PRIV + ':' + o, { salt: b64(salt), items: items, tries: 0 }); }).then(function () { return visits; });
+  })).then(function (items) { return savePrivate(o, gen, view, { salt: b64(salt), items: items, tries: 0 }); }).then(function () { return visits; });
 }
 /* Le mode privé gardé, sans ce qui a passé son heure : retiré du téléphone, d'un seul tenant, dès cette lecture. */
 function readPriv(o) {
@@ -339,11 +354,18 @@ function privWipe(o) {
   if (open_ && (!o || open_.o === o)) open_ = null;
   return o ? del(PRIV + ':' + o) : Promise.resolve();
 }
-function privLock() { open_ = null; }
+function privLock() {
+  privView += 1;
+  open_ = null;
+  if (idleTimer !== null && G.clearTimeout) G.clearTimeout(idleTimer);
+  idleTimer = null;
+  // Retirer le texte sensible dès la pause, sans attendre IndexedDB ni toucher aux notes en cours.
+  if (ui) Object.keys(ui.slots || {}).forEach(function (id) { detail(ui.slots[id], null); });
+}
 /* Une sortie ou une autre session pendant un calcul : ce calcul n'écrit plus rien, et ce qu'il aurait écrit s'efface. */
 function still(gen, o) { return gen === privGen && !!ui && ui.owner === o; }
-function after(gen, o, value) {
-  if (still(gen, o)) return Promise.resolve(value);
+function after(gen, o, view, value) {
+  if (still(gen, o)) return view === privView ? Promise.resolve(value) : Promise.reject(new Error('verrouillé'));
   return privWipe(o).then(function () { throw new Error('session'); });
 }
 /* Cinq minutes sans geste : le mode privé se referme et l'écran l'oublie, même sans personne pour le toucher. */
@@ -368,39 +390,51 @@ function opened(o, k, salt, visits) {
 function privKeep(key, o, code) {
   if (!goodCode(code)) return Promise.reject(new Error('code'));
   if (!G.indexedDB) return Promise.reject(new Error(NO_STORE));
-  var gen = privGen;
+  var gen = privGen, view = privView;
   return call(key, R_PRIVE, 'POST').then(function (d) {
     if (!d || d.owner !== o || !d.pack || !Array.isArray(d.pack.visits)) throw new Error('réponse');
     var salt = G.crypto.getRandomValues(new Uint8Array(16));
     return keyOf(code, salt).then(function (k) {
-      if (!still(gen, o)) throw new Error('session');
-      return seal(o, k, salt, d.pack.visits).then(function (kept) { return after(gen, o, kept); }).then(function (kept) { opened(o, k, salt, kept); return kept.length; });
+      if (!still(gen, o) || view !== privView) throw new Error('session');
+      return seal(o, k, salt, d.pack.visits, gen, view).then(function (kept) { return after(gen, o, view, kept); }).then(function (kept) {
+        if (!still(gen, o) || view !== privView) throw new Error('verrouillé');
+        opened(o, k, salt, kept); return kept.length;
+      });
     });
   });
 }
 /* Ouvrir avec le code : un code faux compte ; au cinquième, tout est effacé. */
 function privOpen(o, code) {
-  var gen = privGen;
+  var gen = privGen, view = privView;
   return readPriv(o).then(function (r) {
     if (!r) return { ok: false, code: 'absent' };
     if (!goodCode(code)) return { ok: false, code: 'code' };
     var salt = unb64(r.salt);
     return keyOf(code, salt).then(function (k) {
+      if (!still(gen, o) || view !== privView) throw new Error('verrouillé');
       return Promise.all(r.items.map(function (it) {
         return G.crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(it.iv) }, k, unb64(it.data)).then(function (pt) { return JSON.parse(new G.TextDecoder().decode(pt)); });
       })).then(function (visits) {
-        return update(PRIV + ':' + o, function (now) { if (!now) return { value: null }; now.tries = 0; return { next: now, value: null }; })
+        return update(PRIV + ':' + o, function (now) {
+          if (!still(gen, o) || view !== privView || !now) return { value: null };
+          now.tries = 0; return { next: now, value: null };
+        }).then(function () { return after(gen, o, view, null); })
           .then(function () { return readPriv(o); })
-          .then(function (left) { return after(gen, o, left ? visits.filter(alive) : []); })
-          .then(function (kept) { opened(o, k, salt, kept); return { ok: true, count: kept.length }; });
+          .then(function (left) { return after(gen, o, view, left ? visits.filter(alive) : []); })
+          .then(function (kept) {
+            if (!still(gen, o) || view !== privView) throw new Error('verrouillé');
+            opened(o, k, salt, kept); return { ok: true, count: kept.length };
+          });
       }, function () {
         // Compté d'un seul tenant : deux essais lancés ensemble comptent pour deux.
         return update(PRIV + ':' + o, function (now) {
+          if (!still(gen, o) || view !== privView) return { value: -1 };
           if (!now) return { value: P.maxTries };
           var t = (now.tries || 0) + 1;
           now.tries = t;
           return { next: now, value: t };
         }).then(function (tries) {
+          if (!still(gen, o) || view !== privView) throw new Error('verrouillé');
           if (tries >= P.maxTries) return privWipe(o).then(function () { return { ok: false, code: 'efface' }; });
           return { ok: false, code: 'faux', left: P.maxTries - tries };
         });
@@ -414,11 +448,12 @@ function privTouch() { if (open_ && Date.now() - open_.at <= P.idleMs) { open_.a
 function privVisits(o) {
   if (!open_ || open_.o !== o) return Promise.resolve(null);
   if (Date.now() - open_.at > P.idleMs) { open_ = null; return Promise.resolve(null); }
-  var mine = open_;
+  var mine = open_, view = privView;
   mine.visits = mine.visits.filter(alive);
   if (!mine.visits.length) open_ = null;
   // Effacé ailleurs (un autre onglet, une sortie) : la clé et les visites quittent aussi cet onglet.
   return readPriv(o).then(function (r) {
+    if (open_ !== mine || view !== privView) return null;
     var ids = {};
     (r ? r.items : []).forEach(function (it) { ids[it.id] = true; });
     mine.visits = mine.visits.filter(function (v) { return ids[v.appointmentId]; });
@@ -705,9 +740,10 @@ function status() {
 function render() {
   var root = $('hors-ligne'), mine = ui;
   if (!root || !mine || !mine.owner) return Promise.resolve(false);
-  var o = mine.owner;
+  var o = mine.owner, view = privView, openedAtStart = open_;
   return Promise.all([readPack(o), box(o), readPriv(o).then(null, function () { return null; }), privVisits(o).then(null, function () { return null; })]).then(function (got) {
-    if (ui !== mine) return false;
+    if (ui !== mine || view !== privView) return false;
+    if (openedAtStart !== open_) got[3] = null;
     var p = got[0], box = got[1];
     closeCam();
     clear(root);
@@ -737,9 +773,10 @@ function render() {
 function redrawPriv(mine, said) {
   if (said !== undefined) mine.privSaid = said;
   if (!mine || ui !== mine || !mine.privSection) return Promise.resolve(false);
-  var o = mine.owner;
+  var o = mine.owner, view = privView, openedAtStart = open_;
   return Promise.all([readPriv(o).then(null, function () { return null; }), privVisits(o).then(null, function () { return null; })]).then(function (got) {
-    if (ui !== mine) return false;
+    if (ui !== mine || view !== privView) return false;
+    if (openedAtStart !== open_) got[1] = null;
     fillPriv(mine, o, got[0], got[1]);
     return true;
   });
