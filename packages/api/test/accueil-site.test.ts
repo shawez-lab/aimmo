@@ -54,6 +54,40 @@ async function setup(recruiting = true) {
 const hrefs = (html: string): string[] => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]!.replace(/&amp;/g, '&'));
 
 describeWithSqlite('RS02 · l’accueil du site', () => {
+  it('[R220] [R153] DS073a · anglais sur les deux sites, avec les mêmes droits et retraits immédiats', async () => {
+    const t = await setup();
+    await t.publish();
+    const property = `/biens/${t.propertyId}`;
+    for (const host of [NET, ALEX_SITE]) {
+      const home = await t.page(`${host}/en/`);
+      expect(home.status).toBe(200);
+      expect(home.headers.get('content-language')).toBe('en');
+      expect(home.headers.get('cache-control')).toBe('public, max-age=60');
+      expect(home.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      const html = await home.text();
+      expect(html).toContain('<html lang="en">');
+      expect(html).toContain('Latest properties');
+      expect(html).toContain(property);
+      expect(html).toContain(`hreflang="fr" href="${host}/"`);
+      expect(html).toContain(`hreflang="en" href="${host}/en/"`);
+      expect(html).toContain('Privacy information in French');
+      const list = await t.page(`${host}/en/biens?commune=dijon`);
+      expect(list.status).toBe(200);
+      const body = await list.text();
+      expect(body).toContain('Properties for sale in Dijon');
+      expect(body).toContain(`rel="canonical" href="${host}/en/biens?commune=dijon"`);
+      expect(body).toContain(property);
+      const head = await t.page(`${host}/en/`, 'HEAD');
+      expect(head.status).toBe(200);
+      expect(await head.text()).toBe('');
+      expect((await t.page(`${host}/en/`, 'POST')).status).toBe(405);
+      for (const bad of ['/en/en/', '/en/biens?autre=1', '/en/biens?page=0', '/en/biens?page=1&page=2']) expect((await t.page(host + bad)).status).toBe(404);
+    }
+    for (const host of [SAM_SITE, OTHER]) expect(await (await t.page(`${host}/en/`)).text()).not.toContain(property);
+    expect((await t.page('https://site-inconnu.example.test/en/')).status).toBe(404);
+    await t.db.run("UPDATE properties SET status = 'sold' WHERE id = ?", [t.propertyId]);
+    for (const path of ['/en/', '/en/biens']) expect(await (await t.page(NET + path)).text()).not.toContain(property);
+  });
   it('aucun lien vers une page absente : chaque lien de l’accueil, sur les deux sites, répond', async () => {
     const t = await setup();
     await t.publish();
@@ -65,7 +99,11 @@ describeWithSqlite('RS02 · l’accueil du site', () => {
       expect(links.length).toBeGreaterThan(3);
       expect(links).toContain('/biens');
       expect(links.some((l) => l.startsWith('/biens/'))).toBe(true);
-      for (const link of links) expect((await t.page(`${host}${link}`)).status, `${host}${link}`).toBe(200);
+      for (const link of links) {
+        const target = new URL(link, host);
+        expect(target.origin).toBe(host);
+        expect((await t.page(target.href)).status, target.href).toBe(200);
+      }
     }
     // La page d'un agent et la liste mènent à l'accueil.
     expect(await (await t.page(`${NET}/biens`)).text()).toContain('href="/"');
@@ -197,7 +235,7 @@ describeWithSqlite('RS02 · l’accueil du site', () => {
     for (const host of [NET, ALEX_SITE]) {
       const plan = await (await t.page(`${host}/sitemap.xml`)).text();
       expect(plan).toContain(`<loc>${host}/</loc>`);
-      for (const link of hrefs(await (await t.page(`${host}/`)).text())) expect(plan, link).toContain(`<loc>${host}${link}</loc>`);
+      for (const link of hrefs(await (await t.page(`${host}/`)).text())) expect(plan, link).toContain(`<loc>${new URL(link, host).href}</loc>`);
     }
   });
 

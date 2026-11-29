@@ -1,0 +1,194 @@
+[
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 320,
+    "zoom": 100,
+    "scroll": 320,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 320,
+    "zoom": 200,
+    "scroll": 320,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 390,
+    "zoom": 100,
+    "scroll": 390,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 390,
+    "zoom": 200,
+    "scroll": 390,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 1280,
+    "zoom": 100,
+    "scroll": 1280,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "width": 1280,
+    "zoom": 200,
+    "scroll": 1280,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 320,
+    "zoom": 100,
+    "scroll": 320,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 320,
+    "zoom": 200,
+    "scroll": 320,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 390,
+    "zoom": 100,
+    "scroll": 390,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 390,
+    "zoom": 200,
+    "scroll": 390,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 1280,
+    "zoom": 100,
+    "scroll": 1280,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "width": 1280,
+    "zoom": 200,
+    "scroll": 1280,
+    "gzipBytes": 4508
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 320,
+    "zoom": 100,
+    "scroll": 320,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 320,
+    "zoom": 200,
+    "scroll": 320,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 390,
+    "zoom": 100,
+    "scroll": 390,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 390,
+    "zoom": 200,
+    "scroll": 390,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 1280,
+    "zoom": 100,
+    "scroll": 1280,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "width": 1280,
+    "zoom": 200,
+    "scroll": 1280,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 320,
+    "zoom": 100,
+    "scroll": 320,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 320,
+    "zoom": 200,
+    "scroll": 320,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 390,
+    "zoom": 100,
+    "scroll": 390,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 390,
+    "zoom": 200,
+    "scroll": 390,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 1280,
+    "zoom": 100,
+    "scroll": 1280,
+    "gzipBytes": 3939
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "width": 1280,
+    "zoom": 200,
+    "scroll": 1280,
+    "gzipBytes": 3939
+  }
+]
