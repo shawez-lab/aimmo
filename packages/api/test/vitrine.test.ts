@@ -16,7 +16,7 @@ async function setup() {
   const t = await setupAnnonce();
   const ids: Record<Who, { role: string; userId: string }> = { alex: { role: 'agent', userId: t.alexId }, sam: { role: 'agent', userId: t.sam.userId }, compliance: { role: 'compliance', userId: 'c-1' } };
   const apiKeys = JSON.stringify(await Promise.all((Object.keys(KEYS) as Who[]).map(async (w) => ({ sha256: await sha256Hex(KEYS[w]), networkId: t.network.id, ...ids[w] }))));
-  const stored = new Map<string, string>();
+  const stored = new Map<string, string | ArrayBuffer>();
   const media: MediaStore = { get: async (key) => (stored.has(key) ? { body: stored.get(key)! } : null) };
   const fetchAs = async (who: Who | null, method: string, path: string) => {
     const headers: Record<string, string> = who ? { authorization: `Bearer ${KEYS[who]}` } : {};
@@ -32,6 +32,68 @@ async function setup() {
 }
 
 describeWithSqlite('P10 · branchement de M07 dans le socle', () => {
+  it('[R16, R42, R46, R130, R201] DS019a · la miniature reste sous la publication et le mandat, sans original lourd en secours', async () => {
+    const t = await setup();
+    const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
+    const path = `/medias/${photo}?vignette=1`;
+    const small = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    t.stored.set(photo, 'original lourd');
+    t.stored.set(`vignettes/${photo}`, small.buffer);
+    const storeReads = vi.spyOn(t.media, 'get');
+    expect((await t.fetchAs(null, 'GET', path)).status).toBe(404);
+    expect(await (await t.fetchAs('alex', 'GET', '/v1/annonces')).json()).toMatchObject({ data: [{ photo: null }] });
+    await t.publish();
+    expect(await (await t.fetchAs('alex', 'GET', '/v1/annonces')).json()).toMatchObject({ data: [{ photo }] });
+    const response = await t.fetchAs(null, 'GET', path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+    expect(response.headers.get('content-length')).toBe(String(small.length));
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([...small]);
+    expect(storeReads.mock.calls.every(([key]) => key === `vignettes/${photo}`)).toBe(true);
+    for (const query of ['vignette=2', 'vignette=1&vignette=1', 'vignette=1&largeur=999']) expect((await t.fetchAs(null, 'GET', `/medias/${photo}?${query}`)).status).toBe(404);
+    const virtual = photo.replace('1111-4a2b', '2222-4a2b').replace('000000000001.jpg', '000000000002.jpg');
+    expect((await t.fetchAs(null, 'GET', `/medias/${virtual}?vignette=1`)).status).toBe(404);
+    t.stored.delete(`vignettes/${photo}`);
+    expect((await t.fetchAs(null, 'GET', path)).status).toBe(404);
+    t.stored.set(`vignettes/${photo}`, new Uint8Array(32769).buffer);
+    expect((await t.fetchAs(null, 'GET', path)).status).toBe(404);
+    t.stored.set(`vignettes/${photo}`, small.buffer);
+    await t.db.run("UPDATE properties SET status = 'withdrawn' WHERE id = ?", [t.propertyId]);
+    expect((await t.fetchAs(null, 'GET', path)).status).toBe(404);
+    expect(storeReads.mock.calls.some(([key]) => key === photo)).toBe(false);
+  });
+
+  it('[R42, R46] DS019a · le mandat expiré ferme la miniature avant de lire le stockage, sans CORS de secours', async () => {
+    const t = await setup();
+    const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
+    t.stored.set(`vignettes/${photo}`, Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]).buffer);
+    await t.publish();
+    expect((await t.fetchAs(null, 'GET', `/medias/${photo}?vignette=1`)).status).toBe(200);
+    const reads = vi.spyOn(t.media, 'get');
+    t.setClock(new Date(DELAY_END.getTime() + 800 * 24 * 60 * MIN));
+    const refused = await t.fetchAs(null, 'GET', `/medias/${photo}?vignette=1`);
+    expect(refused.status).toBe(404);
+    expect(refused.headers.get('access-control-allow-origin')).toBeNull();
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('[R16, R201] DS019a · la liste lit ses couvertures en lot, sans requête par ligne ni contenu de fiche dans la réponse', async () => {
+    const t = await setup();
+    const first = vi.spyOn(t.db, 'first'), all = vi.spyOn(t.db, 'all');
+    await t.fetchAs('alex', 'GET', '/v1/annonces');
+    const small = first.mock.calls.length + all.mock.calls.length;
+    for (let i = 0; i < 20; i++) await t.store.createProperty({ networkId: t.network.id, agentId: t.alexId, reference: `FICTIF-${i}`, kind: 'home', city: 'Ville-Inventée', priceEur: 150000, surfaceM2: 45, rooms: 2, status: 'available' });
+    first.mockClear(); all.mockClear();
+    const response = await t.fetchAs('alex', 'GET', '/v1/annonces');
+    expect(first.mock.calls.length + all.mock.calls.length).toBe(small);
+    const body = await response.json() as { data: Array<Record<string, unknown>> };
+    expect(body.data).toHaveLength(21);
+    expect(body.data.every((p) => !('payload' in p) && !('sheet' in p))).toBe(true);
+  });
+
   it('[R16] les routes de M07 répondent derrière la clé d’API, sous les droits ; la liste des biens est celle de l’agent', async () => {
     const t = await setup();
     expect((await t.fetchAs(null, 'GET', `/v1/annonces/${t.propertyId}/controle`)).status).toBe(401);
@@ -121,6 +183,14 @@ describeWithSqlite('P10 · branchement de M07 dans le socle', () => {
     expect(served.status).toBe(200);
     expect(served.headers.get('content-type')).toBe('image/jpeg');
     expect(await served.text()).toBe('photo-1');
+    expect(served.headers.get('access-control-allow-origin')).toBe('*');
+    expect(served.headers.get('access-control-allow-credentials')).toBeNull();
+    const page = await t.fetchAs(null, 'GET', `/biens/${t.propertyId}`);
+    expect(page.headers.get('access-control-allow-origin')).toBeNull();
+    const api = await t.fetchAs('alex', 'GET', '/v1/annonces');
+    expect(api.headers.get('access-control-allow-origin')).toBeNull();
+    const refused = await t.fetchAs(null, 'GET', `/medias/${stranger}`);
+    expect(refused.headers.get('access-control-allow-origin')).toBeNull();
     expect((await t.fetchAs(null, 'GET', `/medias/${stranger}`)).status).toBe(404);
     expect((await t.fetchAs(null, 'GET', '/medias/biens/x/../../secret.jpg')).status).toBe(404);
     const without = await handleRequest(new Request(`${BASE}/medias/${photo}`), { db: t.db, apiKeys: undefined, mode: 'essai', now: t.now });

@@ -40,7 +40,7 @@ export const MES_BIENS_JS = `
   function openMesBiens() {
     if (!currentKey) return Promise.resolve(false);
     show('mes-biens');
-    return withTool('mes-biens', 'AIMMO_MES_BIENS', 'mes-biens-etat', 'mes-biens', function (c) { return c.open(); }, function () { return { $: $, el: el, clear: clear, send: send, button: button, down: down, name: placeName, state: placeState, states: LISTING_STATES, openPlace: openPlace, session: function () { return session; } }; });
+    return withTool('mes-biens', 'AIMMO_MES_BIENS', 'mes-biens-etat', 'mes-biens', function (c) { return c.open(); }, function () { return { $: $, el: el, clear: clear, send: send, button: button, down: down, name: placeName, state: placeState, photo: placePhoto, states: LISTING_STATES, openPlace: openPlace, session: function () { return session; } }; });
   }
 `;
 
@@ -112,8 +112,9 @@ ${OREILLE_JS}
     return want.words.every(function (w) { return where.indexOf(w) !== -1 || heardIn(key, w); });
   }
   function row(b) {
-    var r = list.appendChild(el('li')).appendChild(t.button('', function () { t.openPlace(b.id, b.reference, t.name(b), b.state || '', true); }));
+    var r = list.appendChild(el('li')).appendChild(t.button('', function () { t.openPlace(b.id, b.reference, t.name(b), b.state || '', true, b.photo); }));
     r.className = 'secondaire rangee';
+    t.photo(r, b.id, b.photo, false);
     var text = r.appendChild(el('span'));
     text.appendChild(el('strong', t.name(b)));
     text.appendChild(el('span', t.state(b.reference, b.state), 'doux'));

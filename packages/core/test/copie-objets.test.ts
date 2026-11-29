@@ -221,13 +221,14 @@ describeWithSqlite('AU019 · la copie prend aussi les objets de chaque stockage'
     await db.exec('CREATE TABLE essai_a (ref TEXT, n INTEGER)');
     await db.exec('CREATE TABLE "essai b" (medias TEXT)');
     await db.run('INSERT INTO essai_a (ref, n) VALUES (?, 1), (?, 2), (?, 3), (?, 4)', ['coffre/n1/k1', 'biens/../coffre/x', 'une phrase qui cite biens/b1/a.jpg', 'dossiers/d1/']);
-    await db.run('INSERT INTO "essai b" (medias) VALUES (?)', [JSON.stringify([{ ref: 'biens/b2/c.jpg' }, { ref: 'preuves/p.pdf' }])]);
+    await db.run('INSERT INTO "essai b" (medias) VALUES (?)', [JSON.stringify([{ ref: 'biens/b2/c.jpg' }, { ref: 'preuves/p.pdf' }, { ref: 'vignettes/biens/b2/c.jpg' }])]);
     await appendEvent(new SqlJournalStore(db), { type: 'test.evenement', actor: 'system:test', subject: 'property:b0', data: { ref: 'biens/efface.jpg' } }, () => new Date('2027-01-01T00:00:00.000Z'));
     const refs = (await fileReferences(db)).sort((a, b) => (a.key < b.key ? -1 : 1));
     expect(refs).toEqual([
       { storage: 'MEDIA', key: 'biens/b2/c.jpg' },
       { storage: 'COFFRE', key: 'coffre/n1/k1' },
       { storage: 'PIECES', key: 'preuves/p.pdf' },
+      { storage: 'MEDIA', key: 'vignettes/biens/b2/c.jpg' },
     ]);
   });
 

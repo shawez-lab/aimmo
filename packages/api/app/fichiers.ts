@@ -14,6 +14,7 @@ import { MANDAT_HTML, MANDAT_JS } from './mandat.ts';
 import { CLIENTS_HTML, CLIENTS_JS, CLIENTS_TAB_HTML } from './clients.ts';
 import { FICHE_JS } from './fiche.ts';
 import { MES_BIENS_HTML, MES_BIENS_JS, MES_BIENS_TAB_HTML } from './mes-biens.ts';
+import { PHOTO_BIEN_JS } from './photo-bien.ts';
 import { PARTENAIRES_JS } from './partenaires.ts';
 import { STUDIO_HTML, STUDIO_JS } from './studio.ts';
 import { ATTIRER_ENTRY_HTML, ATTIRER_HTML, ATTIRER_JS } from './attirer.ts';
@@ -230,6 +231,7 @@ ${CLIENTS_HTML}${MES_BIENS_HTML}<section id="fiche" hidden>
 <button id="un-bien-retour" type="button" class="retour">Retour</button>
 <h2 id="un-bien-titre"></h2>
 <p id="un-bien-etat" class="doux"></p>
+<div id="un-bien-photo"></div>
 <button id="un-bien-vente" type="button" class="secondaire rangee">Annonce</button>
 <button id="un-bien-mandat" type="button" class="secondaire rangee">Mandat</button>
 <button id="un-bien-offres" type="button" class="secondaire rangee">Offres</button>
@@ -317,6 +319,13 @@ button.rangee > span { display: grid; gap: var(--e-1); font-weight: 400; }
 #biens > li, #clients-liste > li, #mes-biens-liste > li { margin: 0; padding: 0; border: 0; }
 #biens button.rangee, #clients-liste button.rangee, #mes-biens-liste button.rangee { margin: 0; padding: var(--e-2) 0; }
 #un-bien > .doux { margin-bottom: var(--e-4); }
+.photo-bien { flex: 0 0 calc(var(--e-4) * 4); width: calc(var(--e-4) * 4); height: calc(var(--e-4) * 3); display: grid; place-items: center; overflow: hidden; border-radius: var(--e-1); background: var(--surface); color: var(--doux); font-size: var(--t-xs); text-align: center; }
+.photo-bien img { width: 100%; height: 100%; object-fit: cover; }
+button.rangee:has(.photo-bien) { gap: var(--e-3); }
+button.rangee:has(.photo-bien) > span:not(.photo-bien) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.photo-bien.grande { width: 100%; max-width: calc(var(--e-4) * 20); height: auto; min-height: var(--cible); margin-bottom: var(--e-4); font-size: var(--t-s); }
+.photo-bien.grande:has(img:not([hidden])) { aspect-ratio: 4 / 3; }
+.photo-bien.grande > span { padding: var(--e-3); }
 #clients-corps > .doux, #mes-biens-corps > .doux { margin: var(--e-3) 0; }
 #remises-accueil > .bloc { margin: 0; padding: 0; border: 0; }
 #outils > .etat { margin: 0 0 var(--e-3); }
@@ -685,6 +694,8 @@ export const APP_JS = `'use strict';
     clear($('remises-accueil'));
     place = null;
     places = {};
+    covers = {};
+    clear($('un-bien-photo'));
     names = {};
     wipeFiche();
     wipeClients(true);
@@ -1102,7 +1113,8 @@ export const APP_JS = `'use strict';
   function placeState(reference, state) { return 'Réf. ' + reference + (state ? ', annonce ' + (LISTING_STATES[state] || 'publiée') + '.' : ', pas encore publiée.'); }
   // DS013 · un bien a son écran : son nom, où il en est, et ses outils en rangées. La journée n'en garde qu'une ligne,
   // entière à toucher (DS041), au lieu de cinq boutons pleins.
-  var place = null, places = {}, names = {};
+  var place = null, places = {}, names = {}, covers = {};
+${PHOTO_BIEN_JS}
   // DS023 · sous le titre d'un outil, le bien se dit par ce qu'il est, sa référence en petit à la fin. Son nom vient des
   // listes déjà lues ; sans lui, la référence seule, jamais un nom deviné.
   var PLACE_TOOLS = ['vente', 'mandat', 'offres', 'avis', 'studio', 'dossier', 'bien', 'visite'];
@@ -1111,11 +1123,14 @@ export const APP_JS = `'use strict';
     $('un-bien-titre').textContent = p[2];
     $('un-bien-etat').textContent = placeState(p[1], p[3]) + (unread ? ' Non relu : réessayez dans un moment.' : '');
     $('un-bien-vente').textContent = p[3] ? 'Voir l’annonce' : 'Mettre en vente';
+    clear($('un-bien-photo'));
+    placePhoto($('un-bien-photo'), p[0], unread ? null : covers[p[0]], true);
   }
   // « fresh » : le bien vient d'être lu avec la journée. Sinon l'écran s'ouvre sur ce qui était connu, puis relit le
   // bien : sa fiche a pu changer dans un outil, ou depuis que l'historique a gardé cet écran.
-  function openPlace(id, reference, name, state, fresh) {
+  function openPlace(id, reference, name, state, fresh, photo) {
     if (!ID.test(id)) return;
+    if (fresh === true) covers[id] = photo;
     // Chaque bien ouvert est retenu par son identifiant : le « Retour » d'un outil retrouve le bien de cet outil-là.
     place = places[id] = [id, reference, names[id] = name, state];
     paintPlace(place);
@@ -1126,6 +1141,7 @@ export const APP_JS = `'use strict';
       if (!res.ok) { paintPlace(place, true); return; }
       (res.body.data || []).forEach(function (b) {
         if (b.id !== id) return;
+        covers[id] = b.photo;
         paintPlace(place = places[id] = [id, b.reference, names[id] = placeName(b), b.state || '']);
         if (shownId === 'un-bien') retitle('un-bien');
       });
@@ -1136,8 +1152,9 @@ export const APP_JS = `'use strict';
     items.forEach(function (b) {
       if (!ID.test(b.id)) return;
       names[b.id] = placeName(b);
-      var row = list.appendChild(el('li')).appendChild(button('', function () { openPlace(b.id, b.reference, placeName(b), b.state || '', true); }));
+      var row = list.appendChild(el('li')).appendChild(button('', function () { openPlace(b.id, b.reference, placeName(b), b.state || '', true, b.photo); }));
       row.className = 'secondaire rangee';
+      placePhoto(row, b.id, b.photo, false);
       var text = row.appendChild(el('span'));
       text.appendChild(el('strong', placeName(b)));
       text.appendChild(el('span', placeState(b.reference, b.state), 'doux'));

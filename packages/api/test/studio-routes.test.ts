@@ -143,6 +143,7 @@ describeWithSqlite('X09 · routes de M19', () => {
       'studio.guide.validation': `/studio/biens/${b.id}/guide/validation`,
       'studio.photo': `/studio/biens/${b.id}/photos`,
       'studio.depot': `/studio/biens/${b.id}/fichiers/photo`,
+      'studio.vignette': `/studio/biens/${b.id}/vignettes`,
       'studio.montage.modele': `/studio/biens/${b.id}/montage`,
       'studio.montage': `/studio/biens/${b.id}/montage`,
       'studio.plan': `/studio/biens/${b.id}/plan`,

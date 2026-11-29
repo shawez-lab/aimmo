@@ -345,6 +345,11 @@ export async function eraseForReal(
         continue;
       }
       try {
+        // DS019a : une vignette facultative suit seulement une source réellement à retirer. Elle n'est jamais
+        // exigée par la restauration des anciennes photos. La retirer d'abord garde la cible source en attente
+        // si ce retrait échoue ; le même effaceur rejoue alors les deux, aussi après une restauration [R231].
+        const thumbnail = ref.storage === 'MEDIA' && ref.key.startsWith('biens/') ? `vignettes/${ref.key}` : null;
+        if (thumbnail !== null && !still.has(thumbnail)) await options.objects.remove('MEDIA', thumbnail);
         await options.objects.remove(ref.storage, ref.key);
         objectsRemoved[ref.storage] = (objectsRemoved[ref.storage] ?? 0) + 1;
         if (target) await db.run('UPDATE erasure_object_targets SET removed_at = ? WHERE request_id = ? AND storage = ? AND object_key = ? AND removed_at IS NULL', [target.at, target.requestId, ref.storage, ref.key]);

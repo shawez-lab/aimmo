@@ -1,5 +1,7 @@
 import { OPERATION_LABELS } from '../../core/src/studio/certificats.ts';
 import { ROOM_KINDS } from '../../core/src/studio/plan.ts';
+import { LOCAL_THUMBNAIL_JS } from './vignette.ts';
+import { PHOTO_REF } from '../src/vignettes.ts';
 
 /**
  * L'écran « Studio » de l'application de l'agent (X11), en morceaux posés dans `fichiers.ts` : sa section de page, son
@@ -98,6 +100,19 @@ export const STUDIO_JS = `
       });
     }, function () { return mine !== session ? { gone: true } : { offline: true }; });
   }
+  // Une photo publiée, à un geste explicite du Studio seulement : aucun accès privé ajouté à /medias/.
+  function studioPhoto(id, ref) {
+    var match = typeof ref === 'string' && ${PHOTO_REF.toString()}.exec(ref), mine = session;
+    if (!currentKey || !match || match[1] !== id) return Promise.resolve({ gone: true });
+    var path = mediaUrl(ref);
+    if (path === null) return Promise.resolve({ ok: false, code: 'offline' });
+    return fetch(path, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' }).then(function (r) {
+      if (mine !== session) return { gone: true };
+      if (!r.ok) return { ok: false, code: 'not_published' };
+      if (Number(r.headers.get('content-length') || 0) > 20 * 1024 * 1024) return { ok: false, code: 'too_big' };
+      return r.blob().then(function (file) { return mine !== session ? { gone: true } : file.size > 20 * 1024 * 1024 ? { ok: false, code: 'too_big' } : { ok: true, file: file }; });
+    }, function () { return mine !== session ? { gone: true } : { ok: false, code: 'offline' }; });
+  }
   function openStudio(id, reference) {
     if (!currentKey || !ID.test(id)) return Promise.resolve(false);
     if (studioScreen) return studioScreen.open(id, reference);
@@ -113,7 +128,7 @@ export const STUDIO_JS = `
         var make = globalThis.AIMMO_STUDIO;
         try { delete globalThis.AIMMO_STUDIO; } catch (e) { /* rien */ }
         if (mine !== session || typeof make !== 'function') { resolve(false); return; }
-        studioScreen = make({ $: $, el: el, clear: clear, send: send, upload: studioUpload, button: button, field: field, checkbox: checkbox, show: show, ID: ID, key: function () { return currentKey; }, session: function () { return session; }, bump: function () { session += 1; return session; } });
+        studioScreen = make({ $: $, el: el, clear: clear, send: send, upload: studioUpload, photo: studioPhoto, button: button, field: field, checkbox: checkbox, show: show, ID: ID, key: function () { return currentKey; }, session: function () { return session; }, bump: function () { session += 1; return session; } });
         resolve(studioScreen.open(id, reference));
       });
       s.addEventListener('error', function () {
@@ -349,6 +364,7 @@ globalThis.AIMMO_STUDIO = function (t) {
   }
   function photoPart() {
     var b = block('Corriger une photo sur ce téléphone');
+    existingThumbnail(b);
     b.appendChild(el('p', 'Seulement des corrections d’ensemble : exposition, balance des blancs, contraste, verticales, netteté, recadrage. Aucune retouche locale, aucun défaut effacé ; enregistrez toujours l’original avec la photo corrigée.', 'doux'));
     var pick = field(b, 'studio-photo-fichier', 'Prendre ou choisir une photo');
     pick.setAttribute('type', 'file');
@@ -435,6 +451,37 @@ globalThis.AIMMO_STUDIO = function (t) {
   /* ---------- Dépôt (X12) : l'original, puis la photo, rangés tels quels ; enfin le certificat [R130]. ---------- */
   var ORIGINAL_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/x-adobe-dng'];
   var PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+${LOCAL_THUMBNAIL_JS}
+  // Les photos déjà publiées ne sont lues en plein format qu'à ce geste explicite, jamais par la liste des biens.
+  function existingThumbnail(box) {
+    var known = photos(true).filter(function (p) { var match = ${PHOTO_REF.toString()}.exec(p.ref); return p.overlay === null && match && match[1] === cur.id; });
+    if (!known.length) return;
+    var label = box.appendChild(el('label', 'Photo publiée à préparer'));
+    label.setAttribute('for', 'studio-vignette-photo');
+    var pick = box.appendChild(el('select')); pick.setAttribute('id', 'studio-vignette-photo');
+    known.forEach(function (p) { var o = pick.appendChild(el('option', photoName(p))); o.setAttribute('value', p.ref); });
+    pick.value = known[0].ref;
+    box.appendChild(el('p', 'La photo publiée est chargée seulement à votre geste. Sa vignette est préparée sur cet appareil.', 'doux'));
+    var go = box.appendChild(button('Préparer la vignette', function () {
+      var ref = pick.value, mine = seq;
+      if (!known.some(function (p) { return p.ref === ref; })) return;
+      go.disabled = true; state('Lecture de la photo publiée…');
+      function finish(text) { if (mine !== seq) return; go.disabled = false; state(text); }
+      return t.photo(cur.id, ref).then(function (r) {
+        if (mine !== seq || r.gone) return null;
+        if (!r.ok) { finish(r.code === 'too_big' ? 'Cette photo est trop lourde : choisissez son fichier dans le Studio.' : r.code === 'not_published' ? 'Cette photo n’est pas publiée ou n’est plus disponible.' : 'Photo indisponible. Réessayez.'); return null; }
+        return r.file;
+      }).then(function (file) {
+        if (!file || mine !== seq) return null;
+        if (file.size > 20 * 1024 * 1024) { finish('Cette photo est trop lourde : choisissez son fichier dans le Studio.'); return null; }
+        return smallPhoto(file).then(function (small) { return small.arrayBuffer().then(digest).then(function (sha) {
+          if (mine !== seq) return null;
+          return upload(base() + '/vignettes?source=' + encodeURIComponent(ref), small, 'image/jpeg', sha);
+        }); });
+      }).then(function (res) { if (res && !res.gone) finish(res.ok ? 'Vignette prête. La photo publiée est inchangée.' : 'La vignette n’est pas rangée. Réessayez.'); }, function () { finish('Vignette indisponible. Réessayez.'); });
+    }));
+    go.className = 'secondaire';
+  }
   // Un dépôt, puis la suite ; un refus est dit, une réponse arrivée après un autre choix est ignorée.
   function put(kind, file, type, sha, query, fallback) {
     var mine = seq;
@@ -455,7 +502,20 @@ globalThis.AIMMO_STUDIO = function (t) {
       state('Envoi de la photo…');
       return put('photo', blob || held.file, blob ? 'image/jpeg' : held.type, blob ? sha : held.originalSha256, '?retouche=' + (blob ? 'lumiere_cadrage' : 'aucune'), 'La photo n’est pas rangée.').then(function (p) {
         if (!p) return null;
-        return act(base() + '/photos', { resultRef: p.ref, resultSha256: p.sha256, originalRef: o.ref, originalSha256: o.sha256, operations: ops, processedOn: 'appareil' }, 'Le certificat n’est pas rangé.', 'Photo rangée dans la fiche, avec son original et son certificat.');
+        return act(base() + '/photos', { resultRef: p.ref, resultSha256: p.sha256, originalRef: o.ref, originalSha256: o.sha256, operations: ops, processedOn: 'appareil' }, 'Le certificat n’est pas rangé.', 'Photo rangée dans la fiche, avec son original, son certificat et sa vignette.', function (_, done) {
+          var mine = seq;
+          function missing() { if (mine !== seq || held !== photo) return false; return part(cur.part, 'Photo et certificat rangés. Vignette indisponible : préparez de nouveau la photo dans le Studio.'); }
+          return smallPhoto(blob || held.file).then(function (small) {
+            if (mine !== seq || held !== photo) return false;
+            return small.arrayBuffer().then(digest).then(function (hash) {
+              if (mine !== seq || held !== photo) return false;
+              return upload(base() + '/vignettes?source=' + encodeURIComponent(p.ref), small, 'image/jpeg', hash).then(function (res) {
+                if (res.gone || mine !== seq || held !== photo) return false;
+                return res.ok ? part(cur.part, done) : missing();
+              });
+            });
+          }, missing);
+        });
       });
     });
   }

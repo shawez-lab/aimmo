@@ -24,6 +24,7 @@ import { journalError } from './app.ts';
 import { syncAnnonces, type AnnonceOptions } from './annonces.ts';
 import { listingPresence, type ListingReference } from './attirer.ts';
 import { countPublicView } from './statistiques-site.ts';
+import { thumbnailBytes, thumbnailKey } from './vignettes.ts';
 
 export const PAGE_PATH = /^\/biens\/([A-Za-z0-9_-]{1,64})(\/fiche)?$/;
 /** Les médias rangés par la fiche du bien : `biens/<bien>/<uuid>.<ext>`. */
@@ -111,9 +112,19 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   const ref = file![1]!;
   if (!input || input.payload.state === 'retiree' || !input.photos.some((p) => p.ref === ref)) return notFound();
   if (!media) return notFound();
+  const query = new URL(request.url).searchParams;
+  if (query.has('vignette')) {
+    // Une seule option fermée, pour une photo réelle de cette annonce. Ni transformation libre ni URL source.
+    if (query.size !== 1 || query.get('vignette') !== '1' || (input.payload.state !== 'en_vente' && input.payload.state !== 'sous_offre') || !input.photos.some((p) => p.ref === ref && p.overlay === null)) return notFound();
+    const small = await media.get(thumbnailKey(ref));
+    if (!small) return notFound();
+    const bytes = await thumbnailBytes(small.body);
+    if (!bytes) return notFound();
+    return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers: { ...headers('image/jpeg'), 'access-control-allow-origin': '*', 'content-length': String(bytes.length), 'cache-control': 'no-store' } });
+  }
   const object = await media.get(ref);
   if (!object) return notFound();
-  return new Response(request.method === 'HEAD' ? null : object.body, { status: 200, headers: { ...headers(MEDIA_TYPES[file![3]!]!), ...cache } });
+  return new Response(request.method === 'HEAD' ? null : object.body, { status: 200, headers: { ...headers(MEDIA_TYPES[file![3]!]!), ...cache, 'access-control-allow-origin': '*' } });
 }
 
 const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

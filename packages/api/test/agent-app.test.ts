@@ -66,7 +66,9 @@ describe('A01 · fichiers de l’application', () => {
     expect(js).toContain("'x-aimmo-sha256': sha");
     // `base` est toujours une adresse fixe de l'API.
     for (const b of js.match(/var base = [^;]+;/g) ?? []) expect(b).toMatch(/^var base = '\/v1\//);
-    expect(js.match(/(?:api|fetch)\(([^,)]+)/g)?.sort()).toEqual(['api(path', 'api(path', 'api(path', 'fetch(path', 'fetch(path', "fetch('/v1/acces/invitation'", "fetch('/app/reseau'", "api('/v1/plan-du-jour'", "api('/v1/alertes-agent'", "api('/v1/offres/a-tenir'", "api('/v1/contacts-chauds'", "api('/v1/annonces'", "api('/v1/rendez-vous/jour'", "api('/v1/usage/matin'", "api('/v1/apres-vente/journee'", "api('/v1/moi'"].sort());
+    expect(js.match(/(?:api|fetch)\(([^,)]+)/g)?.sort()).toEqual(['api(path', 'api(path', 'api(path', 'fetch(path', 'fetch(path', 'fetch(path', "fetch('/v1/acces/invitation'", "fetch('/app/reseau'", "api('/v1/plan-du-jour'", "api('/v1/alertes-agent'", "api('/v1/offres/a-tenir'", "api('/v1/contacts-chauds'", "api('/v1/annonces'", "api('/v1/rendez-vous/jour'", "api('/v1/usage/matin'", "api('/v1/apres-vente/journee'", "api('/v1/moi'"].sort());
+    // DS019a : la photo publiée se lit sans la clé, sans cookie et sans redirection, au geste du Studio seulement.
+    expect(js).toContain("fetch(path, { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' })");
     // DS010 · la fiche et « Rappel fait » passent par `send` : la fiche est lue dans l'application, le rappel dans la fiche servie à part.
     const fiche = AGENT_APP_FILES['/app/fiche.js']!;
     expect(fiche.match(/(?:api|fetch)\(/g)).toBeNull();
