@@ -8094,8 +8094,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS019 · Aucune image dans toute l'application
-- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
 - Statut : en cours
+- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
@@ -8428,8 +8428,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #802.
 
 ### DS058 · L'erreur s'écrit loin du champ
-- Suivi du 2026-11-29 : Offre reçue livrée par #852, d680e2a3 : refus sous le champ, curseur sur le champ, y compris la durée du prêt après correction P2. Codex sans remarque sur 2bd1029 et Vérifier vert ; trio local vert, 7 938 tests réussis. Les autres formulaires restent à reprendre.
 - Statut : en cours (voie 3)
+- Suivi du 2026-11-29 : Offre reçue livrée par #852, d680e2a3 : refus sous le champ, curseur sur le champ, y compris la durée du prêt après correction P2. Codex sans remarque sur 2bd1029 et Vérifier vert ; trio local vert, 7 938 tests réussis. Les autres formulaires restent à reprendre.
 - Suivi : #849 fusionnée le 2026-11-29 (15cd84b9), pour la fiche du bien d'abord (le champ marqué, le refus dessous, le curseur dessus ; un refus du serveur va au champ qu'il nomme). Puis l'offre reçue, branche voie3/DS058-offre, en fin de pile (avec son bouton d'envoi à portée, DS059). Restent les autres formulaires.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : rien
 - Audit : `docs/design/AUDIT.md`, DS058 (mineur, formulaires, effort M), endroit : tous les formulaires
@@ -8438,8 +8438,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS059 · Le bouton d'envoi est au bout du formulaire
-- Suivi du 2026-11-29 : Offre reçue livrée par #852 avec son bouton d’enregistrement à portée ; les autres écrans restent à reprendre.
 - Statut : en cours (voie 3)
+- Suivi du 2026-11-29 : Offre reçue livrée par #852 avec son bouton d’enregistrement à portée ; les autres écrans restent à reprendre.
 - Suivi : #850 fusionnée le 2026-11-29 (28a13f6e), pour la fiche du bien (« Enregistrer la fiche » collé au-dessus des onglets pendant la saisie), à part de #849. L'offre reçue suit, branche voie3/DS058-offre.
 - Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS059 (mineur, formulaires, une main, effort S), endroit : fiche du bien (42 champs), offre reçue (16 champs)
@@ -8566,8 +8566,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS073 · Aucune page en anglais
-- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
 - Statut : en cours
+- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
@@ -8627,8 +8627,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
-- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
 - Statut : en cours
+- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
 - Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
@@ -8646,8 +8646,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
-- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
 - Statut : en cours
+- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
 - Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
