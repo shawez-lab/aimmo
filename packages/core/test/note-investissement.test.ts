@@ -35,7 +35,7 @@ it('[R125] les promesses et les conseils fiscaux ou financiers personnalisés so
   expect(forbiddenPhrases('Le bien coûte 171 250 € au total.')).toEqual([]);
 });
 
-async function setup(options: { writer?: NoteWriter; energyClass?: string; rentalTarget?: 'none' | 'furnished' | null; csv?: string; financing?: boolean; worksHypothesis?: string } = {}) {
+async function setup(options: { writer?: NoteWriter; energyClass?: string; rentalTarget?: 'none' | 'furnished' | null; csv?: string; financing?: boolean; worksHypothesis?: string; sourceAgentId?: string } = {}) {
   const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   let clock = Date.parse(AT);
@@ -44,7 +44,8 @@ async function setup(options: { writer?: NoteWriter; energyClass?: string; renta
   const { chaine, store, fiche, attribution } = createCaptation(db, journal, { now, withQualification: true });
   const acces = new Acces(db, store, fiche, journal, { now });
   const network = await store.createNetwork('Réseau test');
-  const alex = await store.createAgent({ networkId: network.id, firstName: 'Alex', lastName: 'Agent' });
+  const agentStore = options.sourceAgentId ? new FicheClient(db, { now, newId: () => options.sourceAgentId! }) : store;
+  const alex = await agentStore.createAgent({ networkId: network.id, firstName: 'Alex', lastName: 'Agent' });
   const sam = await store.createAgent({ networkId: network.id, firstName: 'Sam', lastName: 'Agent' });
   await attribution.addZone(network.id, alex.id, 'Talant');
   await chaine.receive(network.id, 'site_form', { submissionId: 'f-1', firstName: 'Inès', email: 'ines@example.test', message: 'Je souhaite investir dans un appartement à Talant.' });
@@ -233,14 +234,27 @@ describeWithSqlite('Y05 · note d’investissement', () => {
   });
 
   it('[R125] AU100 · la trésorerie après prêt reste une simulation d’essai de l’agent : elle n’entre jamais dans la note du client (H72)', async () => {
-    const t = await setup({ financing: true, writer: writerOf(['Avec une mensualité de 759 € par mois, la trésorerie reste positive.']) });
+    // DSQA02 · cet identifiant inventé contient le nombre du prêt, sans être un montant.
+    const sourceAgentId = '00000759-1111-4222-8333-000000000001';
+    const proposed = 'Avec une mensualité de 759 € par mois, la trésorerie reste positive.';
+    const t = await setup({ financing: true, sourceAgentId, writer: writerOf([proposed]) });
     const calc = await t.db.first<{ result: string }>('SELECT result FROM investment_calculations WHERE id = ?', [t.calcId]);
     expect(calc!.result).toContain('monthlyCashflow');
     const r = await t.notes.draft(t.acces, t.as('agent', t.alex.id), { calculationId: t.calcId, projectId: t.project.id });
     if (!r.ok) throw new Error(r.code);
     // Le nombre du prêt n'a pas de ligne dans la note : le texte de l'IA est refusé, le secours prend le relais.
     expect(r.value.origin).not.toBe('ia');
-    for (const word of ['Capital emprunté', 'Mensualité du prêt', 'Trésorerie', '759']) expect(r.value.text).not.toContain(word);
+    for (const word of ['Capital emprunté', 'Mensualité du prêt', 'Trésorerie']) expect(r.value.text).not.toContain(word);
+    expect(r.value.text).toContain(`saisi:agent:${sourceAgentId}`);
+    // Une somme en euros est vérifiée entière : ni le fragment d’un identifiant, ni une partie de 1 759 €.
+    const euroAmounts = (text: string): number[] => (text.match(/(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.]\d{1,2})?\s*(?:€|euros?\b)/giu) ?? [])
+      .map((value) => Number(value.replace(/(?:€|euros?)|\s/giu, '').replace(',', '.')));
+    expect(euroAmounts(proposed)).toContain(759);
+    expect(euroAmounts(`Source : saisi:agent:${sourceAgentId}, autre somme : 1 759 €.`)).toEqual([1759]);
+    expect(euroAmounts(r.value.text)).not.toContain(759);
+    const loanLine = /^(?:loan|monthlyCashflow)/;
+    expect(r.value.note.sources.filter((source) => loanLine.test(source.line))).toEqual([]);
+    expect([...r.value.note.paragraphs, ...r.value.note.figures].flatMap((paragraph) => paragraph.proofs).filter((proof) => loanLine.test(proof.line))).toEqual([]);
     // Sans chiffre non plus : un paragraphe qui parle du prêt ou de la trésorerie est refusé.
     const words = await setup({ financing: true, writer: writerOf(['La trésorerie après remboursement du prêt est positive, assurance comprise.']) });
     const w = await words.notes.draft(words.acces, words.as('agent', words.alex.id), { calculationId: words.calcId, projectId: words.project.id });
