@@ -483,6 +483,27 @@ describe('DS058 · DS059 · l’offre reçue : le refus sous le champ fautif, le
     expect(t.input('of-montant').value).toBe('205 000');
   });
 
+  it('le refus du serveur sur la durée du prêt marque cette durée et sa correction efface la marque', async () => {
+    const t = await form({ 'POST /v1/offres/biens/b1': no(400, 'invalid', { field: 'conditions.0.durationMonths' }) });
+    t.input('of-acquereur').value = 'p1';
+    type(t, 'of-montant', '205000');
+    type(t, 'of-apport', '55000');
+    type(t, 'of-pret', '150000');
+    type(t, 'of-recue', '2027-03-01T09:00');
+    type(t, 'of-validite', '2027-03-10');
+    (t.input('of-c-pret') as unknown as { checked: boolean }).checked = true;
+    type(t, 'of-c-montant', '150000');
+    type(t, 'of-c-duree', '600');
+    t.input('of-signee').files = [pdf()];
+    await send(t);
+    expect(flagged(t)).toMatchObject([{ id: 'of-c-duree', note: 'Vérifiez les conditions : le prêt demande son montant et sa durée.' }]);
+    expect(FakeElement.active).toBe(t.input('of-c-duree'));
+    expect(t.input('of-c-montant').attributes['aria-invalid']).toBeUndefined();
+    type(t, 'of-c-duree', '240');
+    expect(flagged(t)).toEqual([]);
+    expect(t.input('of-c-duree').attributes['aria-describedby']).toBeUndefined();
+  });
+
   it('un refus qui ne nomme aucun champ, ou une coupure, ne marque rien : il se dit, c’est tout', async () => {
     const same = await form({ 'POST /v1/offres/biens/b1': no(409, 'buyer_is_seller', { field: 'buyerPersonId' }) });
     const fill = (t: T) => {

@@ -56,7 +56,88 @@ let fits = 100;
 while (printHeightMm(tight(fits + 20)) <= 297) fits += 20;
 const TIGHT = tight(fits);
 
+/** Les mesures de la feuille, exécutées dans Chromium, sans donnée ni appel extérieur. */
+function printProblems(): string[] {
+  // Exécuté dans la page : le document y existe.
+  const doc = (globalThis as any).document;
+  const out: string[] = [];
+  for (const sheet of Array.from(doc.querySelectorAll('.page')) as any[]) {
+    const box = sheet.getBoundingClientRect();
+    // Le texte visible peut quitter la feuille sans que la petite boîte de sa ligne en sorte. La feuille elle-même
+    // doit donc rester sans contenu débordant, y compris quand elle masque ce contenu à l’impression.
+    if (sheet.scrollHeight > sheet.clientHeight + 1 || sheet.scrollWidth > sheet.clientWidth + 1) out.push('hors de la feuille : contenu');
+    const all = Array.from(sheet.querySelectorAll('*')) as any[];
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.bottom > box.bottom + 0.5 || r.right > box.right + 0.5) out.push(`hors de la feuille : ${el.className || el.tagName}`);
+      // Une police peut peindre au-delà de sa ligne sans perdre un seul glyphe. Ce débordement local ne coupe du
+      // contenu que si le mode de débordement de cet axe le masque ou le met dans une zone défilante.
+      const style = doc.defaultView.getComputedStyle(el);
+      const clips = ['hidden', 'clip', 'scroll', 'auto'];
+      if ((clips.includes(style.overflowY) && el.scrollHeight > el.clientHeight + 1) ||
+          (clips.includes(style.overflowX) && el.scrollWidth > el.clientWidth + 1)) out.push(`contenu coupé : ${el.className || el.tagName}`);
+    }
+    const agent = sheet.querySelector('.agent');
+    if (!agent) continue;
+    const a = agent.getBoundingClientRect();
+    for (const el of all) {
+      if (el === agent || agent.contains(el) || el.contains(agent)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.bottom > a.top + 0.5 && r.top < a.bottom - 0.5 && r.right > a.left && r.left < a.right) out.push(`sous la carte de l'agent : ${el.className || el.tagName}`);
+    }
+  }
+  return out;
+}
+
 describe.skipIf(browser === null)('X06 · impression sous Chromium', () => {
+  it('DSQA01 · les glyphes visibles hors de leur ligne restent admis, le contenu coupé ou hors de la feuille est refusé', async () => {
+    const page = await browser!.newPage();
+    const html = (overflow: string, extra = '') => `<style>body{margin:0}.page{position:relative;width:400px;height:300px;overflow:hidden}.line{margin:20px;font:32px/20px serif;width:300px;overflow:${overflow};${extra}}</style><section class="page"><p class="line">Texte de l’essai</p></section>`;
+    try {
+      await page.setContent(html('visible'));
+      const line = await page.evaluate(() => {
+        const e = (globalThis as any).document.querySelector('.line');
+        return { client: e.clientHeight, scroll: e.scrollHeight };
+      });
+      expect(line.scroll).toBeGreaterThan(line.client + 1);
+      expect(await page.evaluate(printProblems)).toEqual([]);
+      for (const mode of ['hidden', 'clip', 'scroll', 'auto']) {
+        await page.setContent(html(mode));
+        expect(await page.evaluate(printProblems), mode).toContain('contenu coupé : line');
+      }
+      await page.setContent(html('visible', 'width:70px;white-space:nowrap;font:16px/30px serif'));
+      expect(await page.evaluate(printProblems)).toEqual([]);
+      await page.setContent(html('visible', 'width:70px;white-space:nowrap;font:16px/30px serif;overflow-x:hidden;overflow-y:clip'));
+      expect(await page.evaluate(printProblems)).toContain('contenu coupé : line');
+      // La boîte de la ligne reste dans la feuille, mais ses glyphes visibles vont au-delà : la feuille les coupe.
+      await page.setContent(html('visible', 'width:70px;white-space:nowrap;font:16px/30px serif').replace('Texte de l’essai', 'Une longue ligne inventée pour cet essai. '.repeat(12)));
+      const horizontal = await page.evaluate(() => {
+        const d = (globalThis as any).document;
+        const line = d.querySelector('.line').getBoundingClientRect();
+        const sheet = d.querySelector('.page').getBoundingClientRect();
+        return line.right <= sheet.right && line.bottom <= sheet.bottom;
+      });
+      expect(horizontal).toBe(true);
+      expect(await page.evaluate(printProblems)).toContain('hors de la feuille : contenu');
+      await page.setContent(html('visible', 'position:absolute;top:285px;margin:0;font:32px/10px serif'));
+      const vertical = await page.evaluate(() => {
+        const d = (globalThis as any).document;
+        return d.querySelector('.line').getBoundingClientRect().bottom <= d.querySelector('.page').getBoundingClientRect().bottom;
+      });
+      expect(vertical).toBe(true);
+      expect(await page.evaluate(printProblems)).toContain('hors de la feuille : contenu');
+      await page.setContent(html('visible', 'position:absolute;left:390px'));
+      expect(await page.evaluate(printProblems)).toContain('hors de la feuille : line');
+      // Le prix qui passerait sous les coordonnées de l’agent reste signalé, même avec un débordement visible.
+      await page.setContent(`<style>body{margin:0}.page{position:relative;width:400px;height:300px}.agent{position:absolute;top:250px;left:0;width:400px;height:40px}.prix{position:absolute;top:260px;left:20px;width:100px;height:20px}</style><section class="page"><div class="prix">Prix d’essai</div><section class="agent">Agent de l’essai</section></section>`);
+      expect(await page.evaluate(printProblems)).toContain("sous la carte de l'agent : prix");
+    } finally {
+      await page.close();
+    }
+  });
+
   const cases: [string, string, number][] = [
     ['panneau', renderPanel(LONG)!, 1],
     ['flyer', renderFlyer(LONG)!, 1],
@@ -74,30 +155,7 @@ describe.skipIf(browser === null)('X06 · impression sous Chromium', () => {
         await page.setContent(html, { waitUntil: 'load' });
         const pdf: Buffer = await page.pdf({ preferCSSPageSize: true, printBackground: true });
         expect((pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length, kind).toBe(pages);
-        const problems: string[] = await page.evaluate(() => {
-          // Exécuté dans la page : le document y existe.
-          const doc = (globalThis as any).document;
-          const out: string[] = [];
-          for (const sheet of Array.from(doc.querySelectorAll('.page')) as any[]) {
-            const box = sheet.getBoundingClientRect();
-            const all = Array.from(sheet.querySelectorAll('*')) as any[];
-            for (const el of all) {
-              const r = el.getBoundingClientRect();
-              if (r.width === 0 && r.height === 0) continue;
-              if (r.bottom > box.bottom + 0.5 || r.right > box.right + 0.5 || el.scrollHeight > el.clientHeight + 1) out.push(`hors de la feuille : ${el.className || el.tagName}`);
-            }
-            const agent = sheet.querySelector('.agent');
-            if (!agent) continue;
-            const a = agent.getBoundingClientRect();
-            for (const el of all) {
-              if (el === agent || agent.contains(el) || el.contains(agent)) continue;
-              const r = el.getBoundingClientRect();
-              if (r.width === 0 || r.height === 0) continue;
-              if (r.bottom > a.top + 0.5 && r.top < a.bottom - 0.5 && r.right > a.left && r.left < a.right) out.push(`sous la carte de l'agent : ${el.className || el.tagName}`);
-            }
-          }
-          return out;
-        });
+        const problems: string[] = await page.evaluate(printProblems);
         expect(problems, kind).toEqual([]);
         // La taille de la feuille rendue est celle annoncée.
         const size = SUPPORT_SIZES[kind as keyof typeof SUPPORT_SIZES];

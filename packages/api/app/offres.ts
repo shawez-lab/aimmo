@@ -502,8 +502,10 @@ globalThis.AIMMO_OFFRES = function (t) {
           if (res.gone || mine !== seq) return false;
           if (!res.ok) {
             var said = why(res, 'L’offre n’est pas inscrite : réessayez.');
-            var head = res.body && res.body.field ? String(res.body.field).split('.')[0] : '';
-            if (named[head] && said === FIELDS[head]) return flag(named[head], said);
+            var rejected = res.body && res.body.field ? String(res.body.field) : '';
+            var head = rejected.split('.')[0];
+            var target = /^conditions\\.\\d+\\.durationMonths$/.test(rejected) ? condMonths : named[head];
+            if (target && said === FIELDS[head]) return flag(target, said);
             state(said);
             return false;
           }

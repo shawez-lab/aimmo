@@ -1,1 +1,1 @@
-occupé depuis 2026-11-29 12:48 (heure de Paris), DS00 étape 5. Ouverte : aucune. À ouvrir : l'offre reçue (DS058, DS059 : offres.ts, tests de l'offre). Puis étape 6 (captures, rejeu de l'audit, PREUVE.md).
+occupé depuis 2026-11-29 12:48 (heure de Paris), DS00 étape 5. Ouverte : #852 (DS058, DS059, l'offre reçue : packages/api/app/offres.ts, packages/api/test/offres-app.test.ts). Puis étape 6 (captures, rejeu de l'audit, PREUVE.md).

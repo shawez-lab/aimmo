@@ -4,6 +4,60 @@ Statuts possibles : `à faire`, `en cours`, `chez Codex depuis le <date>`, `fait
 Relecture : `normale` = tests + relecture de Codex. `forte` = tests + relecture de Codex + relecture par un agent séparé.
 Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le découpage des modules suivants se fait au fil de l'eau (protocole, section 5).
 
+## Fiabilité des preuves de design
+
+### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : corriger le faux refus du contrôle Chromium sur les polices dont les glyphes dépassent leur ligne sans être masqués ; aucun style produit changé.
+- Critères : cas inventés de ligne visible admise, contenu coupé sur chaque axe refusé, élément hors feuille refusé et chevauchement des coordonnées de l’agent refusé ; dimensions et pagination existantes conservées ; check, tests et garde-fous verts.
+- Suivi : le faux refus est reproduit sur la base de main et corrigé dans le contrôle seul. Les propositions #852 et #853 attendent cette correction pour reprendre leur vérification complète.
+
+### DSQA02 · Ne pas lire un identifiant de source comme un montant de prêt
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DSQA01
+- Objectif : rendre déterministe le contrôle AU100 sans confondre un fragment d’identifiant inventé avec une somme en euros ; aucun code métier ni règle R125 changé.
+- Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
+- Suivi : la régression est reproduite sur main avant le logo. Proposition dépendante de DSQA01, à fusionner seulement après elle et après relecture du dernier commit.
+
+## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
+
+Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
+
+### NAT01 · Enveloppe native et construction
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Capacitor, coquille web embarquée issue de l'application existante, projets iOS et Android, transport HTTPS vers l'API autorisée, lancement plein écran, zones sûres, barres système clair et sombre, préparation et script de construction sans signature.
+- Critères : ouverture de la vraie coquille testée ; aucune navigation ni transmission d'identifiant à une origine non autorisée ; aucun secret ; check, tests, garde-fous verts ; compilation native vérifiée quand les SDK sont présents, sinon limite explicitement signalée.
+- Attend : H79 et H80 pour signature et distribution, aucun blocage pour préparer le code.
+
+### NAT02 · Liens profonds, connexion durable et travail hors ligne
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT01
+- Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
+- Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
+- Attend : H80 pour association du domaine aux signatures des stores.
+
+### NAT03 · Notifications natives sous le contrôle des envois
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : NAT01
+- Objectif : consentement système, abonnement de l'appareil, réception et ouverture au bon écran, sans contourner le contrôle central des envois ni publier de données de client sur l'écran verrouillé.
+- Critères : permission refusée sans panne ; désabonnement/révocation ; aucune donnée sensible dans la notification ; chaque envoi autorisé et journalisé par le contrôle central ; transports simulés dans les tests.
+- Attend : H81 pour les transports de production.
+
+### NAT04 · Icônes et lancement issus du logo
+- Statut : à faire
+- Qui : Codex · Relecture : normale · Dépend de : DS016, NAT01
+- Objectif : générer toutes les tailles Apple et Android depuis le monogramme SVG partagé, icône adaptative et monochrome Android, écran de lancement clair et sombre.
+- Critères : dimensions, opacité, zones protégées et manifeste testés ; génération reproductible ; aucun ancien logo ; captures sur jeu inventé.
+
+### NAT05 · Dossier App Store et Google Play en français et anglais
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien pour les textes, NAT01, NAT02, NAT03, NAT04 pour soumission
+- Objectif : nom, sous-titre, descriptions courte et longue, mots-clés, catégorie, captures aux tailles officielles sur jeu inventé, confidentialité et collecte provisoires, questionnaire d'âge, notes au relecteur et démonstration isolée inventée. Rien n'est soumis.
+- Critères : limites et vocabulaire testés ; sources officielles datées ; aucune fonction annoncée absente ; aucune vraie personne ni mot de passe dans le dossier ; démonstration fonctionnelle et captures contrôlées avant soumission.
+- Attend : H79, H80, H81 et vérification des déclarations au moment de publier.
+
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
 ### Z02 · Accès de Shawez à l'application en un clic
@@ -7990,12 +8044,13 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Suivi : proposition #810 (la base du système en direction Maison).
 
 ### DS016 · Pas de logotype
-- Statut : à faire
-- Qui : Claude, voie 3 · Relecture : normale · Dépend de : DS000
+- Statut : en cours
+- Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS016 (majeur, identité, effort M), endroit : en-tête, icône de l'application — `systeme.ts` (`.marque`, `ICON_SVG`)
 - Constat de l’audit : la marque est le mot AIMMO en capitales espacées, précédé d'un losange de 12 px. L'icône est une maison générique.
 - Objectif : un logotype dessiné, en SVG, avec son monogramme pour l'icône.
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
+- Décidé le 2026-11-29 : Shawez autorise la création originale du logo et son intégration dans toutes les surfaces ; SVG partagé, sans police téléchargée. Branche `codex/DS016-logo`. Photos réelles réservées au stockage de production, jamais aux fixtures.
 
 ### DS017 · En sombre, le bordeaux devient rose
 - Statut : fait (2026-11-27)
