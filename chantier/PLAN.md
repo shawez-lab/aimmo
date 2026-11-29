@@ -8236,7 +8236,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS019b1 · Fermer les photos publiques portant des métadonnées privées
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #867 fusionnée par 8dd50698 ; Vérifier et Codex propres sur 33ddc9ae. Photos publiques sans métadonnées privées, originaux privés conservés ; 8 015 tests locaux réussis. H25 et H45 restent attendus pour les médias réels.
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
 - Objectif : refuser au dépôt et à la lecture publique les blocs EXIF, IPTC, XMP, commentaires et formats non prouvés sûrs ; aucun repli sur un original.
 - Critères : métadonnées inventées seulement ; droits et publication relus ; un ancien fichier non sûr devient indisponible sans réécriture ; les originaux et certificats conservés ne changent pas ; check, tests, garde-fous et relecture du dernier commit.
