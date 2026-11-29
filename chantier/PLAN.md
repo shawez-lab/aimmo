@@ -13,6 +13,13 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 - Critères : cas inventés de ligne visible admise, contenu coupé sur chaque axe refusé, élément hors feuille refusé et chevauchement des coordonnées de l’agent refusé ; dimensions et pagination existantes conservées ; check, tests et garde-fous verts.
 - Suivi : #854 fusionnée le 2026-11-29, commit f1840a61. Relecture forte et Codex du dernier commit sans P0 ni P1, Vérifier vert. En local : 658 fichiers, 7 934 tests réussis, 4 cas conditionnels ignorés ; check et garde-fous verts. Aucun style produit changé. DSQA02 traite séparément le faux refus dû à un identifiant aléatoire.
 
+### DSQA02 · Ne pas lire un identifiant de source comme un montant de prêt
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DSQA01
+- Objectif : rendre déterministe le contrôle AU100 sans confondre un fragment d’identifiant inventé avec une somme en euros ; aucun code métier ni règle R125 changé.
+- Critères : l’identifiant de source contenant 759 reproduit le faux refus avant correction ; le texte proposé à 759 euros reste refusé ; le contrôle compare le montant entier et refuse toute ligne ou preuve de financement dans la note ; check, tests et garde-fous verts.
+- Suivi : la régression est reproduite sur main avant le logo. Proposition dépendante de DSQA01, à fusionner seulement après elle et après relecture du dernier commit.
+
 ## Applications iPhone et Android · demande de Shawez du 29 novembre 2026
 
 Travail parallèle à la reprise du design, en petites propositions. Aucun compte développeur, paiement ou secret dans le dépôt. Les déclarations juridiques des stores restent des textes de travail provisoires. Aucune publication avant tests et relecture du dernier commit.
