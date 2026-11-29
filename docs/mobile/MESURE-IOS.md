@@ -1,0 +1,15 @@
+# NAT06 · Relevé du démarrage iPhone
+
+Ce relevé n’existe que dans une construction DEBUG sur simulateur, lancée par XCUITest avec `--aimmo-startup-budget`. Les constructions Release et les téléphones réels ne compilent pas le crochet. Il ne modifie ni le SDK, ni la connexion, ni les droits. Le test emploie uniquement le simulateur neuf créé par le lanceur.
+
+Après le chargement local et la disponibilité du pont, le crochet lit tous les `WKUserScript` réellement installés dans `WKUserContentController.userScripts`. `callAsyncJavaScript` attend le résultat du même corps exécuté dans la vraie WKWebView. Les cinq réponses initiales et toute ressource de code `/app/` observée sont relues par le serveur local WebKit. Le protocole et l’hôte doivent correspondre à `capacitor://localhost`. Une ressource extérieure ou ambiguë refuse le relevé. Les chemins `/v1/` et `/medias/` sont exclus pour les initiateurs de données, sans lire leurs réponses ; un script qui emprunte ces chemins reste refusé. Le décodage UTF-8 refuse un encodage invalide et préserve le BOM. Aucun contenu du DOM, champ de saisie, coffre ou stockage Web n’est capturé. Les noms de plugins viennent de `Capacitor.PluginHeaders`.
+
+Le fichier brut ne contient que ces sources de code, la liste des chemins et les noms publics des plugins. Il reste temporairement dans Caches, au sein du seul simulateur de test. Avant suppression de ce simulateur, Node établit les mesures distinctes des sources originales du bundle et des réponses servies, ajoute séparément chaque WKUserScript au total et écrit `startup-ios-report.json`. Le brut est supprimé même si le calcul refuse la mesure. Le rapport exporté porte seulement des tailles, empreintes et chemins de code ; il ne contient aucun corps de script.
+
+Le scénario est limité à Connexion sans accès. Il n’établit pas le poids du premier tableau de bord. Le plafond demeure 49 152 octets compressés ; une mesure supérieure reste annoncée supérieure. Les essais Node du calcul, du collecteur et du corps JavaScript ne constituent pas une exécution du SDK iOS. Le job macOS doit compiler puis exécuter le vrai XCUITest et produire le rapport avant toute affirmation de mesure réelle.
+
+API Apple : [WKUserContentController.userScripts](https://developer.apple.com/documentation/webkit/wkusercontentcontroller/userscripts), [WKWebView.callAsyncJavaScript](https://developer.apple.com/documentation/webkit/wkwebview/callasyncjavascript(_:arguments:in:contentworld:)). Le crochet est un observateur exécuté après le chargement ; il ne fait pas partie du code injecté au démarrage qu’il mesure.
+
+Le calcul Node utilise explicitement gzip niveau 9, comme le contrôle de référence audit.gzipSize ; le niveau figure dans le rapport exporté. Le relevé conserve son plafond inchangé.
+
+Seuls les initiateurs de données fetch, xmlhttprequest et img peuvent être exclus sous /v1 ou /medias, sans lire leur corps. Un initiateur CSS reste du code potentiel, notamment pour un import, et refuse le relevé hors des chemins de code locaux admis.

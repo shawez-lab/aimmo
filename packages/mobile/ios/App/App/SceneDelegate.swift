@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import Security
+import WebKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -28,6 +29,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 final class AimmoBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AimmoSessionPlugin())
+    }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--aimmo-startup-budget"), let webView = webView {
+            AimmoStartupProbe.record(webView)
+        }
+        #endif
     }
 }
 
@@ -106,3 +115,62 @@ final class AimmoSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         do { try store.write(values); call.resolve() } catch { call.reject("connexion_indisponible") }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// Aucune installation sur téléphone réel ni dans Release. Aucun corps de donnée ou accès n’est lu.
+@MainActor
+private enum AimmoStartupProbe {
+    static func record(_ webView: WKWebView, attempt: Int = 0) {
+        if webView.accessibilityIdentifier == "aimmo-startup-recorded" { return }
+        guard attempt < 120 else { webView.accessibilityIdentifier = "aimmo-startup-failed"; return }
+        guard let url = webView.url, url.scheme == "capacitor", url.host == "localhost", url.path.hasPrefix("/app/"), !webView.isLoading else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak webView] in
+                if let webView = webView { record(webView, attempt: attempt + 1) }
+            }
+            return
+        }
+        let scripts = webView.configuration.userContentController.userScripts.map { ["kind": "wkUserScript", "source": $0.source] }
+        let script = #"""
+        // NAT06_PROBE_BEGIN
+        const required = ['/app/', '/app/app.css', '/app/app.js', '/app/native.css', '/app/native.js'];
+        if (location.hostname !== 'localhost' || location.protocol !== 'capacitor:') throw new Error('Origine de mesure refusée');
+        if (document.readyState !== 'complete') await new Promise((resolve) => addEventListener('load', resolve, { once: true }));
+        if (!globalThis.AIMMO_NATIVE_AUTH || !globalThis.AIMMO_NATIVE_READY) throw new Error('Pont absent');
+        await Promise.race([globalThis.AIMMO_NATIVE_READY, new Promise((_, reject) => setTimeout(() => reject(new Error('Pont absent')), 15000))]);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const requested = ['/app/'];
+        for (const entry of performance.getEntriesByType('resource')) {
+          const url = new URL(entry.name, location.href);
+          if ((url.pathname.startsWith('/v1/') || url.pathname.startsWith('/medias/')) && ['fetch', 'xmlhttprequest', 'img'].includes(entry.initiatorType)) continue;
+          if (url.protocol !== location.protocol || url.host !== location.host || !url.pathname.startsWith('/app/') || url.search || url.hash) throw new Error('Ressource hors mesure');
+          requested.push(url.pathname);
+        }
+        const paths = [...new Set([...required, ...requested])];
+        if (paths.length > 128) throw new Error('Trop de ressources');
+        const served = [];
+        for (const path of paths) {
+          if (!/^\/app\/(?:[A-Za-z0-9_-]+\/?)*(?:\.[A-Za-z0-9]+)?$/.test(path) || path.includes('..')) throw new Error('Chemin refusé');
+          const response = await fetch(path, { cache: 'no-store', credentials: 'omit' });
+          if (!response.ok) throw new Error('Ressource manquante');
+          served.push({ path, source: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await response.arrayBuffer()) });
+        }
+        return { format: 1, platform: 'ios', scenario: 'connexion-sans-acces', served, requested, pluginNames: (globalThis.Capacitor.PluginHeaders || []).map((plugin) => plugin.name) };
+        // NAT06_PROBE_END
+        """#
+        webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+            do {
+                var value = try result.get() as? [String: Any]
+                guard value != nil else { throw NSError(domain: "mesure_indisponible", code: 1) }
+                value?["injected"] = scripts
+                let data = try JSONSerialization.data(withJSONObject: value!)
+                let cache = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                try data.write(to: cache.appendingPathComponent("aimmo-startup-ios.json"), options: .atomic)
+                webView.accessibilityIdentifier = "aimmo-startup-recorded"
+            } catch {
+                // Texte fixe de diagnostic, jamais la valeur de l’exception ou un corps de réponse.
+                webView.accessibilityIdentifier = "aimmo-startup-failed"
+            }
+        }
+    }
+}
+#endif

@@ -8,4 +8,6 @@ export function runIOSUITests(options?: IOSUITestOptions): {
   model: string;
   runtime: string;
   resultBundle: string;
+  startupReport: string;
 };
+export function collectIOSStartupReport(root: string, simulatorId: string, run: NonNullable<IOSUITestOptions['run']>): string;

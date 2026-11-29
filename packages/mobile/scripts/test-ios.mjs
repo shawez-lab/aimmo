@@ -1,11 +1,34 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { makeStartupReport } from './startup-report.mjs';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const version = (text = '0') => String(text).split('.').slice(0, 3).reduce((n, part, index) => n + Number(part) * 256 ** (2 - index), 0);
+
+/** Le brut de code ne survit jamais à la collecte ; seuls tailles et empreintes quittent le simulateur. */
+export function collectIOSStartupReport(root, simulatorId, run) {
+  const container = run('xcrun', ['simctl', 'get_app_container', simulatorId, 'fr.aimmo.agent', 'data'], { capture: true }).trim();
+  if (!container.startsWith('/')) throw new Error('Sandbox de mesure iPhone absente.');
+  const raw = resolve(container, 'Library/Caches/aimmo-startup-ios.json');
+  try {
+    if (statSync(raw).size > 32_000_000) throw new Error('Relevé iPhone trop volumineux.');
+    const input = JSON.parse(readFileSync(raw, 'utf8'));
+    if (input.platform !== 'ios' || !Array.isArray(input.served)) throw new Error('Relevé iPhone invalide.');
+    const catalogue = input.served.map((item) => {
+      if (!item || typeof item.path !== 'string' || !/^\/app\/(?:[A-Za-z0-9_-]+\/?)*(?:\.[A-Za-z0-9]+)?$/.test(item.path) || item.path.includes('..')) throw new Error('Chemin de code iPhone invalide.');
+      return { path: item.path, source: readFileSync(resolve(root, 'dist', item.path === '/app/' ? 'app/index.html' : item.path.slice(1)), 'utf8') };
+    });
+    const sdkVersion = JSON.parse(readFileSync(resolve(packageRoot, '../../node_modules/@capacitor/ios/package.json'), 'utf8')).version;
+    const report = makeStartupReport({ ...input, sdkVersion, catalogue });
+    const target = resolve(root, 'build/startup-ios-report.json');
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, JSON.stringify(report, null, 2) + '\n');
+    return target;
+  } finally { rmSync(raw, { force: true }); }
+}
 
 /** Chaque exécution crée son propre appareil vide : jamais le simulateur personnel déjà ouvert. */
 export function runIOSUITests(options = {}) {
@@ -33,11 +56,17 @@ export function runIOSUITests(options = {}) {
   try {
     mkdirSync(resolve(root, 'build'), { recursive: true });
     rmSync(resultBundle, { recursive: true, force: true });
+    rmSync(resolve(root, 'build/startup-ios-report.json'), { force: true });
     run('xcrun', ['simctl', 'boot', simulatorId]);
     run('xcrun', ['simctl', 'bootstatus', simulatorId, '-b']);
     // Le Keychain du simulateur exige les habilitations de base : identité ad hoc locale, jamais un compte Apple.
-    run('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', `id=${simulatorId}`, '-derivedDataPath', 'build/ios-ui', '-resultBundlePath', resultBundle, '-parallel-testing-enabled', 'NO', '-only-testing:AppUITests', 'CODE_SIGNING_ALLOWED=YES', 'CODE_SIGN_IDENTITY=-', 'CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES', 'DEVELOPMENT_TEAM=', 'PROVISIONING_PROFILE_SPECIFIER=', 'test']);
-    return { simulatorId, model: model.name, runtime: runtime.version, resultBundle };
+    let suiteError;
+    try { run('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', `id=${simulatorId}`, '-derivedDataPath', 'build/ios-ui', '-resultBundlePath', resultBundle, '-parallel-testing-enabled', 'NO', '-only-testing:AppUITests', 'CODE_SIGNING_ALLOWED=YES', 'CODE_SIGN_IDENTITY=-', 'CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES', 'DEVELOPMENT_TEAM=', 'PROVISIONING_PROFILE_SPECIFIER=', 'test']); } catch (error) { suiteError = error; }
+    let startupReport;
+    try { startupReport = collectIOSStartupReport(root, simulatorId, run); }
+    catch (error) { if (!suiteError) throw error; console.warn('Le relevé de démarrage iPhone n’a pas pu être établi après l’échec Xcode.'); }
+    if (suiteError) throw suiteError;
+    return { simulatorId, model: model.name, runtime: runtime.version, resultBundle, startupReport };
   } finally {
     // Cet identifiant vient seulement de create. Aucun shutdown/delete global, même en cas d'échec.
     try { run('xcrun', ['simctl', 'shutdown', simulatorId]); }

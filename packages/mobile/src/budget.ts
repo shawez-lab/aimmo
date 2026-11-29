@@ -1,6 +1,6 @@
 import { BUDGETS, gzipSize } from '../../core/src/design/audit.ts';
 
-/** Les cinq réponses de la coquille au démarrage ; les scripts de page restent chargés au geste. */
+/** Catalogue web avant injection SDK : ce contrôle seul ne prouve pas le coût initial natif total. */
 const SHELL = ['app/index.html', 'app/app.css', 'app/app.js', 'app/native.css', 'app/native.js'] as const;
 
 export function checkNativeShellBudget(files: Readonly<Record<string, string>>): number {
