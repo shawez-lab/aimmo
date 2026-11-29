@@ -742,7 +742,10 @@ function render() {
   if (!root || !mine || !mine.owner) return Promise.resolve(false);
   var o = mine.owner, view = privView, openedAtStart = open_;
   return Promise.all([readPack(o), box(o), readPriv(o).then(null, function () { return null; }), privVisits(o).then(null, function () { return null; })]).then(function (got) {
-    if (ui !== mine || view !== privView) return false;
+    if (ui !== mine) return false;
+    // Une pause avant le premier dessin reprend une lecture fermée. Un écran déjà dessiné garde
+    // ses notes et prises en cours : seule sa partie privée a été retirée par le verrouillage.
+    if (view !== privView) return mine.drawn ? false : render();
     if (openedAtStart !== open_) got[3] = null;
     var p = got[0], box = got[1];
     closeCam();
@@ -762,6 +765,7 @@ function render() {
     box.refused.forEach(function (r) { root.appendChild(el('p', 'Refusée par le serveur : ' + (CODES[r.code] || r.code) + '.', 'doux')); });
     mine.privSection = el('section', '', 'prive');
     root.appendChild(mine.privSection);
+    mine.drawn = true;
     if (!p) { root.appendChild(el('p', 'Aucune visite préparée. Ouvrez l’application avec du réseau : la journée se prépare seule.')); return true; }
     if (!p.appointments.length) root.appendChild(el('p', 'Aucune visite ni estimation prévue ce jour.'));
     p.appointments.forEach(function (a) { root.appendChild(card(a, box.pending, o, mine)); });
