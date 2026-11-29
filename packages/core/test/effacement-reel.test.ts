@@ -91,6 +91,47 @@ async function setup(options: { mode?: unknown; ledgerFails?: boolean; noLedger?
 }
 
 describeWithSqlite('AU020 · l’effacement réel, sa preuve et sa note au registre', () => {
+  it('[R17] [R231] DS019a · la vignette facultative suit sa source effacée, y compris après une panne et au rejeu', async () => {
+    const t = await setup();
+    const ref = 'biens/bien-invente/11111111-1111-4111-8111-111111111111.jpg';
+    const small = `vignettes/${ref}`;
+    await t.db.run("INSERT INTO calls (id, network_id, provider, call_id, status, failure, person_id, consent_given_at, recording_ref, created_at) VALUES ('appel-photo', ?, 'essai', 'appel-photo', 'impossible', 'echec', ?, ?, ?, ?)", [t.network.id, t.other.id, NOW.toISOString(), ref, NOW.toISOString()]);
+    t.objects.held.add(`MEDIA:${ref}`); t.objects.held.add(`MEDIA:${small}`);
+    let fail = true;
+    const removed: string[] = [];
+    const objects: ObjectEraser = { remove: async (storage, key) => {
+      if (key === small && fail) { fail = false; throw new Error('panne inventée'); }
+      removed.push(key); await t.objects.eraser.remove(storage, key);
+    } };
+    const target = { requestId: 'demande-vignette', networkId: t.network.id, at: LATER.toISOString() };
+    const first = await eraseForReal(t.db, [t.other.id], { objects, target });
+    expect(first.outcome.objectsRemaining).toBe(1);
+    expect(t.objects.held.has(`MEDIA:${ref}`)).toBe(true);
+    expect(t.objects.held.has(`MEDIA:${small}`)).toBe(true);
+    // Le rejeu retrouve la source dans les cibles même si la ligne personnelle est déjà effacée.
+    await new SqlPersonEraser({ objects }).erase(t.db, { requestId: target.requestId, networkId: target.networkId, personId: t.other.id, erasedAt: target.at });
+    expect(removed).toEqual([small, ref]);
+    expect(t.objects.held.has(`MEDIA:${ref}`)).toBe(false);
+    expect(t.objects.held.has(`MEDIA:${small}`)).toBe(false);
+    expect((await t.db.first<{ removed_at: string | null }>('SELECT removed_at FROM erasure_object_targets WHERE request_id = ? AND object_key = ?', [target.requestId, ref]))?.removed_at).toBe(target.at);
+  });
+
+  it('[R17] [R231] DS019a · une source encore citée garde sa vignette ; une ancienne photo sans vignette reste effaçable', async () => {
+    for (const shared of [true, false]) {
+      const t = await setup();
+      const ref = 'biens/bien-invente/22222222-2222-4222-8222-222222222222.jpg';
+      const small = `vignettes/${ref}`;
+      await t.db.run("INSERT INTO calls (id, network_id, provider, call_id, status, failure, person_id, consent_given_at, recording_ref, created_at) VALUES ('appel-photo', ?, 'essai', 'appel-photo', 'impossible', 'echec', ?, ?, ?, ?)", [t.network.id, t.other.id, NOW.toISOString(), ref, NOW.toISOString()]);
+      if (shared) await t.db.run("INSERT INTO calls (id, network_id, provider, call_id, status, failure, person_id, consent_given_at, recording_ref, created_at) VALUES ('appel-photo-partage', ?, 'essai', 'appel-photo-partage', 'impossible', 'echec', ?, ?, ?, ?)", [t.network.id, t.personId, NOW.toISOString(), ref, NOW.toISOString()]);
+      t.objects.held.add(`MEDIA:${ref}`);
+      if (shared) t.objects.held.add(`MEDIA:${small}`);
+      const out = await eraseForReal(t.db, [t.other.id], { objects: t.objects.eraser });
+      expect(out.outcome.objectsRemaining).toBe(0);
+      expect(t.objects.held.has(`MEDIA:${ref}`)).toBe(shared);
+      expect(t.objects.held.has(`MEDIA:${small}`)).toBe(shared);
+    }
+  });
+
   it('[R17] constat reproduit : sans le mode réel écrit tel quel, la demande ne fait qu’un essai et rien n’est effacé', async () => {
     for (const mode of [undefined, '', 'REEL', 'reel ', 'oui', true]) expect(erasureModeOf(mode)).toBe('essai');
     expect(erasureModeOf('reel')).toBe('reel');

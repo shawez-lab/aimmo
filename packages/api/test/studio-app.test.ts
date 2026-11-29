@@ -14,6 +14,7 @@ const JS = AGENT_APP_FILES['/app/app.js']!;
 const INJECTED = '<img src=x onerror="alert(1)">';
 const R1 = 'biens/b1/00000001-0000-4000-8000-000000000000.jpg';
 const R2 = 'biens/b1/00000002-0000-4000-8000-000000000000.jpg';
+const SMALL_JPEG = [255, 216, 255, 192, 0, 11, 8, 0, 30, 0, 40, 1, 1, 17, 0, 255, 217];
 type Answer = () => Promise<Response>;
 const ok = (data: unknown): Answer => async () => Response.json({ ok: true, mode: 'essai', data });
 const no = (status: number, body: unknown): Answer => async () => Response.json(body, { status });
@@ -89,7 +90,7 @@ const settle = async () => {
   for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-async function run(answers: Record<string, Answer> = {}) {
+async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string) {
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
   const storage = new Map<string, string>([['aimmo.cle', KEY]]);
   const calls: { method: string; url: string; body?: string; auth: string | undefined; type?: string | undefined; sha?: string | undefined; raw?: unknown }[] = [];
@@ -108,11 +109,15 @@ async function run(answers: Record<string, Answer> = {}) {
         getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4).fill(100) }),
         putImageData() {},
       });
-      e.toBlob = (cb: (b: unknown) => void) => cb({ arrayBuffer: async () => new Uint8Array([9, 9, 9]).buffer });
+      e.toBlob = (cb: (b: unknown) => void) => {
+        const bytes = e.attributes['aria-label'] ? [9, 9, 9] : SMALL_JPEG;
+        cb({ size: bytes.length, arrayBuffer: async () => new Uint8Array(bytes).buffer });
+      };
     }
     return e;
   };
   const context: Record<string, unknown> = {
+    ...(nativeOrigin ? { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin } : {}),
     document: { ...document, createElement },
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) },
     fetch: (url: string, init: { method?: string; body?: string; headers?: Record<string, string> } = {}) => {
@@ -123,8 +128,10 @@ async function run(answers: Record<string, Answer> = {}) {
     },
     navigator: { serviceWorker: { register: () => Promise.resolve({}) } },
     crypto: globalThis.crypto,
+    Blob,
+    Uint8Array,
     createImageBitmap: async () => ({ width: 40, height: 30 }),
-    URL: { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: () => {} },
+    URL: Object.assign(class extends URL {}, { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: () => {} }),
   };
   runInNewContext(JS, context);
   listeners.DOMContentLoaded!();
@@ -171,6 +178,44 @@ const PHOTO_REF = 'biens/b1/00000010-0000-4000-8000-000000000000.jpg';
 const VIDEO_REF = 'biens/b1/00000011-0000-4000-8000-000000000000.mp4';
 
 describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () => {
+  it('[R16, R130] DS019a · le Studio natif lit la photo sur son origine média fixe, sans accès ni donnée dans l’URL', async () => {
+    const origin = 'https://api-native.example.test';
+    const t = await run({}, origin);
+    t.table['GET ' + origin + '/medias/' + R1] = async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+    t.table['POST /v1/studio/biens/b1/vignettes?source=' + encodeURIComponent(R1)] = ok({ ref: R1, size: 3 });
+    await t.openB1();
+    await t.click(t.byText('Photo'));
+    await t.click(t.byText('Préparer la vignette'));
+    const read = t.calls.find((c) => c.url === origin + '/medias/' + R1)!;
+    expect(read).toBeDefined();
+    expect(read.method).toBe('GET');
+    expect(read.auth).toBeUndefined();
+    expect(read.raw).toBeUndefined();
+    expect(t.state()).toBe('Vignette prête. La photo publiée est inchangée.');
+  });
+  it('[R16, R130, R201] DS019a · une ancienne photo publiée reçoit sa vignette au geste, sans nouvel original ni doublon dans la galerie', async () => {
+    const t = await run();
+    t.table['GET /medias/' + R1] = async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+    t.table['POST /v1/studio/biens/b1/vignettes?source=' + encodeURIComponent(R1)] = ok({ ref: R1, size: 3 });
+    await t.openB1();
+    await t.click(t.byText('Photo'));
+    expect(t.calls.some((c) => c.url.startsWith('/medias/'))).toBe(false);
+    const before = t.calls.length;
+    await t.click(t.byText('Préparer la vignette'));
+    expect(t.calls.slice(before).map((c) => c.url)).toEqual(['/medias/' + R1, '/v1/studio/biens/b1/vignettes?source=' + encodeURIComponent(R1)]);
+    expect(t.state()).toBe('Vignette prête. La photo publiée est inchangée.');
+    // Un brouillon ou une photo retirée n'est pas exposé : aucun repli sur une route privée.
+    t.table['GET /medias/' + R1] = no(404, { ok: false });
+    const posts = t.calls.filter((c) => c.method === 'POST').length;
+    await t.click(t.byText('Préparer la vignette'));
+    expect(t.state()).toBe('Cette photo n’est pas publiée ou n’est plus disponible.');
+    expect(t.calls.filter((c) => c.method === 'POST')).toHaveLength(posts);
+    t.table['GET /medias/' + R1] = async () => new Response(null, { headers: { 'content-length': String(20 * 1024 * 1024 + 1) } });
+    await t.click(t.byText('Préparer la vignette'));
+    expect(t.state()).toContain('trop lourde');
+    expect(t.calls.filter((c) => c.method === 'POST')).toHaveLength(posts);
+  });
+
   const prepared = async (t: Awaited<ReturnType<typeof run>>, type: string, correct: boolean) => {
     await t.openB1();
     await t.click(t.byText('Photo'));
@@ -190,19 +235,21 @@ describe('X12 · dépôt des fichiers finis depuis l’écran « Studio »', () 
     t.table['POST /v1/studio/biens/b1/fichiers/original'] = ok({ kind: 'original', ref: ORIGINAL_REF, sha256: original, size: 3, sheetVersion: null });
     t.table['POST /v1/studio/biens/b1/fichiers/photo?retouche=lumiere_cadrage'] = ok({ kind: 'photo', ref: PHOTO_REF, sha256: corrected, size: 3, sheetVersion: 2 });
     t.table['POST /v1/studio/biens/b1/photos'] = ok({});
+    t.table['POST /v1/studio/biens/b1/vignettes?source=' + encodeURIComponent(PHOTO_REF)] = ok({ ref: PHOTO_REF, size: 3 });
     await prepared(t, 'image/jpeg', true);
     const before = t.calls.length;
     await t.click(t.byText('Ranger la photo, son original et son certificat'));
     await new Promise((r) => setTimeout(r, 20));
-    expect(t.state()).toBe('Photo rangée dans la fiche, avec son original et son certificat.');
+    expect(t.state()).toBe('Photo rangée dans la fiche, avec son original, son certificat et sa vignette.');
     const sent = t.calls.slice(before).filter((c) => c.method === 'POST');
-    expect(sent.map((c) => c.url)).toEqual(['/v1/studio/biens/b1/fichiers/original', '/v1/studio/biens/b1/fichiers/photo?retouche=lumiere_cadrage', '/v1/studio/biens/b1/photos']);
+    expect(sent.map((c) => c.url)).toEqual(['/v1/studio/biens/b1/fichiers/original', '/v1/studio/biens/b1/fichiers/photo?retouche=lumiere_cadrage', '/v1/studio/biens/b1/photos', '/v1/studio/biens/b1/vignettes?source=' + encodeURIComponent(PHOTO_REF)]);
     // Les fichiers partent tels quels : le fichier choisi, puis l'image préparée par la toile, chacun avec son empreinte.
     expect(sent[0]).toMatchObject({ type: 'image/jpeg', sha: original, auth: `Bearer ${KEY}` });
     expect((sent[0]!.raw as { name: string }).name).toBe('IMG 1.jpg');
     expect(sent[1]).toMatchObject({ type: 'image/jpeg', sha: corrected, auth: `Bearer ${KEY}` });
     expect(Buffer.from(await (sent[1]!.raw as { arrayBuffer: () => Promise<ArrayBuffer> }).arrayBuffer()).toString('hex')).toBe('090909');
     expect(JSON.parse(sent[2]!.body!)).toEqual({ resultRef: PHOTO_REF, resultSha256: corrected, originalRef: ORIGINAL_REF, originalSha256: original, operations: [{ op: 'contraste', amount: 12 }], processedOn: 'appareil' });
+    expect(sent[3]).toMatchObject({ type: 'image/jpeg', sha: await hex(SMALL_JPEG), auth: `Bearer ${KEY}` });
     for (const c of sent) expect(c.url).not.toContain(KEY);
   });
 

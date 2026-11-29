@@ -82,8 +82,8 @@ async function run(answers: Record<string, Answer> = {}) {
 describe('P10 · écran « Mettre en vente »', () => {
   it('depuis la journée : la liste de contrôle, l’annonce phrase par phrase avec la source de chaque nombre, et la validation', async () => {
     const t = await run();
-    // DS013, DS023, DS041 · dans la journée, le bien tient en une ligne, entière à toucher : ce qu'il est, puis sa référence et son état.
-    expect(t.els.biens!.children.map((li) => li.textContent)).toEqual(['Appartement 3 pièces · DijonRéf. REF-T-1, pas encore publiée.']);
+    // DS013, DS023, DS041, DS019a · la ligne entière se touche et dit aussi l'absence de photo publiée.
+    expect(t.els.biens!.children.map((li) => li.textContent)).toEqual(['Sans photoAppartement 3 pièces · DijonRéf. REF-T-1, pas encore publiée.']);
     expect(t.els.biens!.all().filter((e) => e.tagName === 'button')).toHaveLength(1);
     const tool = placeTool(t.els, 'Mettre en vente');
     // L'écran du bien : son nom en titre, sa référence et son état, et ses outils en rangées.

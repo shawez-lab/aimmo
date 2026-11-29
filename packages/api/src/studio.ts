@@ -13,6 +13,7 @@
  */
 import { Acces, FicheClient, FicheUnique, appendEvent, type JournalStore, type SqlDatabase, type Viewer } from '@aimmo/core';
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES, sha256Hex } from './partenaires.ts';
+import { PHOTO_REF, THUMBNAIL_MAX_BYTES, thumbnailJpeg, thumbnailKey } from './vignettes.ts';
 import { Annonces } from '../../core/src/annonces/annonces.ts';
 import { MediasBien } from '../../core/src/annonces/medias.ts';
 import { computeMentions, MentionsAnnonce } from '../../core/src/annonces/mentions.ts';
@@ -227,6 +228,42 @@ async function depositRoute(s: StudioServices, v: Viewer, [id, kind]: string[], 
   return reply(result);
 }
 
+/** Le dérivé préparé sur l'appareil reste lié à une photo réelle du même bien ; le serveur range ses octets tels quels. */
+async function depositThumbnail(s: StudioServices, v: Viewer, [id]: string[], r: Request): Promise<Response> {
+  const actor = `${String(v.role)}:${v.userId}`;
+  const property = await core(s).acces.readProperty(v, id!);
+  if (!property.ok) return reply(property.code === 'unknown' ? { ok: false, rule: null, code: 'unknown_property' } : { ok: false, rule: 'R16', code: property.code });
+  const fail = async (status: number, code: string, rule: string | null = 'R130') => {
+    await appendEvent(s.journal, { type: 'studio.vignette.refuse', actor, subject: `property:${id}`, data: { rule, code } }, s.now);
+    return json(status, { ok: false, rule, code });
+  };
+  if (property.view !== 'full') {
+    await appendEvent(s.journal, { type: 'acces.refuse', actor, subject: `property:${id}`, data: { rule: 'R16', role: String(v.role), kind: 'studio_vignette', code: 'not_assigned' } }, s.now);
+    return reply({ ok: false, rule: 'R16', code: 'not_assigned' });
+  }
+  if (!s.uploads) return fail(503, 'depot_ferme', null);
+  const query = new URL(r.url).searchParams;
+  const ref = query.get('source');
+  if (query.size !== 1 || ref === null) return fail(400, 'vignette_invalide');
+  if (PHOTO_REF.exec(ref)?.[1] !== id) return fail(409, 'photo_inconnue');
+  const latest = await s.db.first<{ data: string }>('SELECT data FROM property_sheets WHERE property_id = ? ORDER BY version DESC LIMIT 1', [id!]);
+  let sheet: { media?: { kind?: unknown; ref?: unknown; edit?: unknown }[] } | null = null;
+  try { sheet = latest ? JSON.parse(latest.data) : null; } catch { return fail(409, 'fiche_illisible'); }
+  if (!Array.isArray(sheet?.media) || !sheet.media.some((m) => m?.ref === ref && m.kind === 'photo' && m.edit !== 'amenagement_virtuel') || !(await s.files.has(ref))) return fail(409, 'photo_inconnue');
+  if (r.headers.get('content-type') !== 'image/jpeg') return fail(415, 'type_refuse');
+  const declared = r.headers.get('content-length');
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > THUMBNAIL_MAX_BYTES)) return fail(413, 'trop_lourd');
+  const bytes = await readCapped(r, THUMBNAIL_MAX_BYTES);
+  if (bytes === null) return fail(413, 'trop_lourd');
+  if (!thumbnailJpeg(bytes)) return fail(415, 'vignette_invalide');
+  const sha = await sha256Hex(bytes);
+  if (sha !== r.headers.get('x-aimmo-sha256')) return fail(409, 'empreinte_differente');
+  try { await s.uploads.put(thumbnailKey(ref), bytes, 'image/jpeg'); }
+  catch { return fail(503, 'stockage_indisponible', null); }
+  await appendEvent(s.journal, { type: 'studio.vignette', actor, subject: `property:${id}`, data: { rule: 'R130', ref, size: bytes.length, sha256: sha } }, s.now);
+  return reply({ ok: true, value: { ref, size: bytes.length } });
+}
+
 /**
  * La direction dépose la preuve d'une licence, en PDF, JPEG ou PNG, et le serveur choisit la référence que l'entrée de la
  * bibliothèque reprend [R133]. Le rôle d'abord, avant de lire un octet ; le contenu n'est jamais lu au-delà de sa
@@ -248,6 +285,7 @@ async function depositLibraryProof(s: StudioServices, v: Viewer, _p: string[], r
 }
 
 const ROUTES: StudioRoute[] = [
+  { method: 'POST', pattern: new RegExp(`^/studio/biens/${ID}/vignettes$`), name: 'studio.vignette', roles: WORK, handle: depositThumbnail },
   // L'atelier du bien (X11) : photos de la fiche, celles qui ont leur certificat, publications préparées.
   { method: 'GET', pattern: new RegExp(`^/studio/biens/${ID}$`), name: 'studio.atelier', roles: WORK, handle: async (s, v, [id]) => reply(await core(s).atelier.read(v, id!)) },
   // Les liens marqués de ce que l'agent poste lui-même (AT20).

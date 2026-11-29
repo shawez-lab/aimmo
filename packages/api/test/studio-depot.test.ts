@@ -12,7 +12,7 @@ const BASE = 'https://aimmo-api.example.test';
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 3, 1, 4, 1, 5, 9]);
 const CORRECTED = Uint8Array.from([0xff, 0xd8, 0xff, 0xdb, 0, 16, 2, 7, 1, 8, 2, 8, 1, 8, 2, 8]);
 const MP4 = Uint8Array.from([...'\0\0\0\x18ftypisom\0\0\x02\0'].map((c) => c.charCodeAt(0)));
-const KEYS = { alex: 'test-cle-x12-alex-aaaaaaaaaaaaaaaaaaaaaaaaaaaa', partenaire: 'test-cle-x12-part-cccccccccccccccccccccccccccc' };
+const KEYS = { alex: 'test-cle-x12-alex-aaaaaaaaaaaaaaaaaaaaaaaaaaaa', partenaire: 'test-cle-x12-part-cccccccccccccccccccccccccccc', sam: 'test-cle-x12-sam-bbbbbbbbbbbbbbbbbbbbbbbbbbbbb' };
 type Who = keyof typeof KEYS;
 
 async function bytesSha(bytes: Uint8Array): Promise<string> {
@@ -27,12 +27,13 @@ async function setup(opts: { uploads?: boolean } = {}) {
   const store = new FicheClient(db, { now });
   const network = (await store.createNetwork('Réseau test')).id;
   const alex = (await store.createAgent({ networkId: network, firstName: 'Alexandrine', lastName: 'Fictive' })).id;
+  const sam = (await store.createAgent({ networkId: network, firstName: 'Sam', lastName: 'Fictif' })).id;
   const p = (await store.createProperty({ networkId: network, agentId: alex, reference: 'DEP-1', kind: 'home', city: 'Villebrune', priceEur: 150_000, surfaceM2: 45, rooms: 2, status: 'available' })).id;
   const sheet = { characteristics: { bedrooms: 1, floor: null, floorsTotal: null, buildYear: null, heating: null, outdoor: [], landM2: null, parkingSpaces: 0, elevator: null }, energy: { energyClass: 'C', climateClass: 'C', annualCostMinEur: 800, annualCostMaxEur: 1100, costReferenceYear: 2025, diagnosedOn: '2027-09-01' }, coownership: { isCoownership: false }, risks: { inRiskZone: false }, media: [] };
   await db.run("INSERT INTO property_sheets (id, property_id, network_id, version, data, created_by, created_at) VALUES ('s-1', ?, ?, 1, ?, 'agent:a', '2027-10-01')", [p, network, JSON.stringify(sheet)]);
   // Le même stockage pour le dépôt et pour la lecture de l'existence, comme `MEDIA` dans le Worker.
   const kept = new Map<string, { bytes: Uint8Array; type: string }>();
-  const ids: Record<Who, { role: string; userId: string }> = { alex: { role: 'agent', userId: alex }, partenaire: { role: 'partner', userId: 'p-1' } };
+  const ids: Record<Who, { role: string; userId: string }> = { alex: { role: 'agent', userId: alex }, partenaire: { role: 'partner', userId: 'p-1' }, sam: { role: 'agent', userId: sam } };
   const apiKeys = JSON.stringify(await Promise.all((Object.keys(KEYS) as Who[]).map(async (w) => ({ sha256: await sha256Hex(KEYS[w]), networkId: network, ...ids[w] }))));
   const config: ApiConfig = {
     db,
@@ -60,10 +61,39 @@ async function setup(opts: { uploads?: boolean } = {}) {
     return { status: r.status, body: (await r.json()) as any };
   };
   const latest = async () => JSON.parse((await db.first<{ data: string }>('SELECT data FROM property_sheets WHERE property_id = ? ORDER BY version DESC LIMIT 1', [p]))!.data);
-  return { p, kept, upload, call, latest };
+  const thumbnail = async (source: string, bytes: Uint8Array, query = '', who: Who = 'alex', extra: Record<string, string> = {}) => {
+    const response = await handleRequest(new Request(`${BASE}/v1/studio/biens/${p}/vignettes?source=${encodeURIComponent(source)}${query}`, { method: 'POST', headers: { authorization: `Bearer ${KEYS[who]}`, 'content-type': 'image/jpeg', 'x-aimmo-sha256': await bytesSha(bytes), ...extra }, body: bytes }), config);
+    return { status: response.status, body: await response.json() as any };
+  };
+  return { p, kept, upload, call, latest, thumbnail, db, alex };
 }
 
 describeWithSqlite('X12 · dépôt par /v1/studio, branché dans le socle', () => {
+  it('[R16, R130, R201] DS019a · la vignette du même bien, bornée et rangée sans toucher au source ; aucun accès public autonome', async () => {
+    const t = await setup();
+    const photo = await t.upload('alex', 'photo', CORRECTED, {}, '?retouche=lumiere_cadrage');
+    const ref = photo.body.data.ref;
+    const small = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    expect(await t.thumbnail(ref, small)).toMatchObject({ status: 200, body: { ok: true, data: { ref, size: small.length } } });
+    expect([...t.kept.get(`vignettes/${ref}`)!.bytes]).toEqual([...small]);
+    expect([...t.kept.get(ref)!.bytes]).toEqual([...CORRECTED]);
+    expect((await t.latest()).media).toHaveLength(1);
+    expect(MEDIA_PATH.test(`/medias/vignettes/${ref}`)).toBe(false);
+    // Le vrai ref commence par « biens/ » : un autre bien ne peut pas emprunter cette route.
+    expect(await t.thumbnail(ref.replace(`biens/${t.p}/`, 'biens/autre/'), small)).toMatchObject({ status: 409, body: { code: 'photo_inconnue' } });
+    expect(await t.thumbnail(ref, small, '&largeur=900')).toMatchObject({ status: 400 });
+    expect(await t.thumbnail(ref, new Uint8Array(32769))).toMatchObject({ status: 413 });
+    // Le corps reste borné même quand son en-tête annonce moins ; un refus ne remplace pas la vignette existante.
+    expect(await t.thumbnail(ref, new Uint8Array(32769), '', 'alex', { 'content-length': '1' })).toMatchObject({ status: 413 });
+    expect(await t.thumbnail(ref, small, '', 'alex', { 'x-aimmo-sha256': '0'.repeat(64) })).toMatchObject({ status: 409, body: { code: 'empreinte_differente' } });
+    expect(await t.thumbnail(ref, small, '', 'sam')).toMatchObject({ status: 403, body: { rule: 'R16' } });
+    expect([...t.kept.get(`vignettes/${ref}`)!.bytes]).toEqual([...small]);
+    expect(await t.thumbnail(ref, JPEG)).toMatchObject({ status: 415 });
+    expect(await t.thumbnail(ref, small, '', 'partenaire')).toMatchObject({ status: 403, body: { rule: 'R16' } });
+    await t.db.run("UPDATE agents SET status = 'left' WHERE id = ?", [t.alex]);
+    expect(await t.thumbnail(ref, small)).toMatchObject({ status: 403, body: { rule: 'R16' } });
+  });
+
   it('[R130] photo corrigée et original déposés tels quels, puis le certificat rangé avec leurs références', async () => {
     const t = await setup();
     const original = await t.upload('alex', 'original', JPEG);

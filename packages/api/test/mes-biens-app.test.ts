@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUDGETS, budgetProblems } from '../../core/src/design/audit.ts';
@@ -13,6 +15,7 @@ const JS = AGENT_APP_FILES['/app/app.js']!;
 const KEY = 'k'.repeat(40);
 const INJECTED = '<img src=x onerror="alert(1)">';
 const id = (n: number) => `${String(n).padStart(8, '0')}-1111-4111-8111-111111111111`;
+const PHOTO = `biens/${id(1)}/00000001-0000-4000-8000-000000000000.jpg`;
 
 type Answer = () => Promise<Response>;
 const ok = (data: unknown): Answer => async () => Response.json({ ok: true, mode: 'essai', data });
@@ -36,7 +39,7 @@ const settle = async () => {
   for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-async function run(answers: Record<string, Answer | null> = {}) {
+async function run(answers: Record<string, Answer | null> = {}, nativeOrigin?: unknown) {
   const states: { s: string; a: unknown; t: string }[] = [];
   let onPop: ((e: { state: unknown }) => void) | null = null;
   const { els, listeners, document } = fakeDocument(pageIds(HTML, false));
@@ -44,8 +47,10 @@ async function run(answers: Record<string, Answer | null> = {}) {
   const calls: string[] = [];
   const table: Record<string, Answer | null> = { ...DAY, '/v1/annonces': ok(PLACES), ...answers };
   const context: Record<string, unknown> = {
+    ...(nativeOrigin === undefined ? {} : { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin }),
     document,
     Date,
+    URL,
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) },
     fetch: (url: string) => {
       calls.push(url);
@@ -105,6 +110,45 @@ async function run(answers: Record<string, Answer | null> = {}) {
 }
 
 describe('DS004 · l’agent a la liste de ses biens, y cherche et la filtre', () => {
+  it('[R46, R130] DS019a · dans la coquille native, une origine fixe pour les images ; origine mal formée refusée, référence d’un autre bien toujours refusée', async () => {
+    const data = { '/v1/annonces': ok([{ ...PLACES[0], photo: PHOTO }, { ...PLACES[1], photo: PHOTO }]) };
+    const a = await run(data, 'https://api-native.example.test');
+    await a.click(a.els['mes-biens-ouvrir']!);
+    const images = a.list().all().filter((e) => e.tagName === 'img');
+    expect(images).toHaveLength(1);
+    expect(images[0]!.attributes.src).toBe(`https://api-native.example.test/medias/${PHOTO}?vignette=1`);
+    await a.click(a.rows()[0]!.children[0]!);
+    expect(a.els['un-bien-photo']!.all().find((e) => e.tagName === 'img')!.attributes.src).toBe(`https://api-native.example.test/medias/${PHOTO}?vignette=1`);
+    for (const origin of ['http://api-native.example.test', 'https://api-native.example.test/source', 'https://secret@api-native.example.test', '//api-native.example.test', 'https://api-native.example.test?source=ailleurs']) {
+      const b = await run(data, origin);
+      await b.click(b.els['mes-biens-ouvrir']!);
+      expect(b.list().all().some((e) => e.tagName === 'img'), origin).toBe(false);
+    }
+  });
+  it('[R46, R130, R201] DS019a · la photo réelle du même bien sur la ligne et sa fiche, sans appel de données supplémentaire ; absence et panne explicites', async () => {
+    const a = await run({ '/v1/annonces': ok([{ ...PLACES[0], photo: PHOTO }, { ...PLACES[1], photo: null }, { ...PLACES[2], photo: PHOTO }, { ...PLACES[3], photo: 'https://photo.example.test/x.jpg' }]) });
+    await a.click(a.els['mes-biens-ouvrir']!);
+    const images = a.list().all().filter((e) => e.tagName === 'img');
+    expect(images).toHaveLength(1);
+    expect(images[0]!.attributes).toMatchObject({ src: `/medias/${PHOTO}?vignette=1`, loading: 'lazy', decoding: 'async', width: '64', height: '48', alt: '', crossorigin: 'anonymous' });
+    expect(a.list().textContent).toContain('Sans photo');
+    images[0]!.listeners.error!({});
+    expect(images[0]!.hidden).toBe(true);
+    expect(a.list().textContent).toContain('Indisponible');
+    const reads = a.reads();
+    await a.click(a.rows()[0]!.children[0]!);
+    const image = a.els['un-bien-photo']!.all().find((e) => e.tagName === 'img')!;
+    expect(image.attributes.src).toBe(`/medias/${PHOTO}?vignette=1`);
+    expect(image.attributes.alt).toBe('Photo de ce bien');
+    expect(a.reads()).toBe(reads);
+    await a.click(a.els['un-bien-retour']!);
+    await a.click(a.rows()[1]!.children[0]!);
+    expect(a.els['un-bien-photo']!.all().some((e) => e.tagName === 'img')).toBe(false);
+    expect(a.els['un-bien-photo']!.textContent).toBe('Aucune photo publiée.');
+    await a.click(a.els['outils-ouvrir']!);
+    await a.click(a.els.sortir!);
+    expect(a.els['un-bien-photo']!.children).toHaveLength(0);
+  });
   it('[R16] l’onglet « Biens » lit les biens de l’agent : chacun dit ce qu’il est, puis sa référence et l’état de son annonce ; une ligne ouvre l’écran du bien', async () => {
     const a = await run();
     const before = a.reads();
@@ -367,13 +411,23 @@ afterAll(async () => {
 
 describe('DS004 · dans Chromium', () => {
   it.skipIf(navigateur === null)('sur le plus petit téléphone : cinq onglets à la taille du doigt, des lignes entières à toucher, un filtre avec son libellé, rien ne déborde', async () => {
-    const answers: Record<string, Answer> = { ...DAY, '/v1/annonces': ok(PLACES) };
+    const answers: Record<string, Answer> = { ...DAY, '/v1/annonces': ok(PLACES.map((p, i) => ({ ...p, photo: i === 0 ? PHOTO : null }))) };
     const page = await navigateur!.newPage({ viewport: { width: 320, height: 640 } });
     try {
       page.setDefaultTimeout(5000);
+      // Une pièce lumineuse inventée au canvas : aucun cliché réel dans les essais ou les captures.
+      const jpeg = await page.evaluate(() => {
+        const d = (globalThis as any).document, c = d.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d');
+        g.fillStyle = '#eee5d4'; g.fillRect(0, 0, 320, 240); g.fillStyle = '#c6aa83'; g.beginPath(); g.moveTo(0, 180); g.lineTo(320, 160); g.lineTo(320, 240); g.lineTo(0, 240); g.fill();
+        g.fillStyle = '#c7dbe0'; g.fillRect(22, 20, 104, 146); g.fillStyle = '#65917b'; g.fillRect(28, 118, 92, 42); g.strokeStyle = '#63594c'; g.lineWidth = 5; g.strokeRect(22, 20, 104, 146);
+        g.fillStyle = '#38535a'; g.fillRect(187, 40, 61, 51); g.fillStyle = '#faf6ed'; g.fillRect(149, 125, 147, 65); g.fillRect(140, 151, 20, 45); g.fillRect(283, 151, 20, 45); g.fillStyle = '#c59c62'; g.fillRect(128, 195, 118, 8); g.fillRect(137, 203, 5, 27); g.fillRect(231, 203, 5, 27);
+        return c.toDataURL('image/jpeg', .8).split(',')[1];
+      });
       await page.addInitScript((k: string) => (globalThis as any).localStorage.setItem('aimmo.cle', k), KEY);
+      await page.addInitScript(() => Object.defineProperty((globalThis as any).navigator, 'serviceWorker', { value: { register: () => Promise.resolve({}) } }));
       await page.route('**/*', async (route: any) => {
         const path = new URL(route.request().url()).pathname;
+        if (path === `/medias/${PHOTO}`) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.from(jpeg, 'base64') });
         const file = AGENT_APP_FILES[path];
         if (file !== undefined) return route.fulfill({ status: 200, contentType: path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('/') ? 'text/html' : 'application/octet-stream', body: file });
         if (path === '/v1/moi') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { role: 'agent', firstName: 'Alex' } }) });
@@ -401,6 +455,20 @@ describe('DS004 · dans Chromium', () => {
         expect(row.full).toBe(true);
       }
       expect(await page.evaluate(() => (globalThis as any).document.documentElement.scrollWidth > (globalThis as any).innerWidth)).toBe(false);
+      if (process.env.AIMMO_DS019_CAPTURE) {
+        mkdirSync(dirname(process.env.AIMMO_DS019_CAPTURE), { recursive: true });
+        await page.waitForFunction(() => [...(globalThis as any).document.querySelectorAll('#mes-biens-liste img')].every((img: any) => img.complete && img.naturalWidth > 0));
+        await page.screenshot({ path: process.env.AIMMO_DS019_CAPTURE, fullPage: true, animations: 'disabled' });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.screenshot({ path: process.env.AIMMO_DS019_CAPTURE.replace('.jpg', '-sombre.jpg'), fullPage: true, animations: 'disabled' });
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.click('#mes-biens-liste button.rangee');
+        await page.waitForSelector('#un-bien:not([hidden])');
+        await page.waitForFunction(() => [...(globalThis as any).document.querySelectorAll('#un-bien img')].every((img: any) => img.complete && img.naturalWidth > 0));
+        await page.screenshot({ path: process.env.AIMMO_DS019_CAPTURE.replace('.jpg', '-bien.jpg'), fullPage: true, animations: 'disabled' });
+        await page.click('#un-bien-retour');
+        await page.waitForSelector('#mes-biens-liste button.rangee');
+      }
       // Le champ et le filtre ont leur libellé ; choisir un état filtre aussitôt ; « t4 sous offre » se comprend.
       await page.getByLabel('État de l’annonce').selectOption('sous_offre');
       await page.waitForFunction(() => (globalThis as any).document.querySelectorAll('#mes-biens-liste > li').length === 1);

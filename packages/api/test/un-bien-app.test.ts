@@ -85,13 +85,13 @@ describe('DS023 · un bien se dit par ce qu’il est, sa référence en petit', 
     const more = rowsOf(a.els.biens!).find((b) => b.textContent.startsWith('Voir la suite'));
     if (more) await a.click(more);
     expect(a.els.biens!.children.map((li) => li.textContent)).toEqual([
-      'Maison 5 pièces · TalantRéf. REF-1, annonce en vente.',
-      'Appartement 1 pièce · DijonRéf. REF-2, pas encore publiée.',
-      'LogementRéf. REF-3, annonce sous offre.',
-      'Terrain · BeauneRéf. REF-4, pas encore publiée.',
-      'Fonds de commerce · DijonRéf. REF-5, annonce vendu.',
-      'Local commercial · DijonRéf. REF-6, pas encore publiée.',
-      'Bien · DijonRéf. REF-7, pas encore publiée.',
+      'Sans photoMaison 5 pièces · TalantRéf. REF-1, annonce en vente.',
+      'Sans photoAppartement 1 pièce · DijonRéf. REF-2, pas encore publiée.',
+      'Sans photoLogementRéf. REF-3, annonce sous offre.',
+      'Sans photoTerrain · BeauneRéf. REF-4, pas encore publiée.',
+      'Sans photoFonds de commerce · DijonRéf. REF-5, annonce vendu.',
+      'Sans photoLocal commercial · DijonRéf. REF-6, pas encore publiée.',
+      'Sans photoBien · DijonRéf. REF-7, pas encore publiée.',
     ]);
   });
 

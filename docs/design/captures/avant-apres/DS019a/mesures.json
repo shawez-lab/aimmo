@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-29",
+  "beforeCommit": "a0d6bfb74acaeb5a3adac1b6f2d2205c674c283a",
+  "fixture": "mes-biens-app.test.ts, cinq biens et un dessin au canvas inventés",
+  "viewport": {
+    "width": 320,
+    "height": 640
+  },
+  "fullPage": true,
+  "logoSha256": "62019f10ac3bea212c07f796b32fd77a4eb949044c5cfe36895ad7a950710aa9",
+  "catalogueAvantSha256": "3b576a978b5d7bbe2e03a0b6199d36d61b25cb230d7c803cb1fd72863964df8b",
+  "catalogueApresSha256": "23726fafc81166e11127ef4efad93f4390caee0be07c6cad8c1385845c007f53",
+  "shellGzipBytes": {
+    "avant": 39866,
+    "apres": 41015
+  },
+  "files": [
+    {
+      "path": "apres-bien-clair.jpg",
+      "sha256": "df6d83bd587ef5fb7a0befe8179a72331cbc5e7e155d49c758670ba1837f67d7"
+    },
+    {
+      "path": "apres-liste-clair.jpg",
+      "sha256": "6b6923d2484e0c9f08102e00f75fac0a69b791899114d1dc7ad45275c71cb712"
+    },
+    {
+      "path": "apres-liste-sombre.jpg",
+      "sha256": "c25dc478687058db3c29393d42add7573cbd90da5f6fb49d67e26612fe3820f4"
+    },
+    {
+      "path": "avant-bien-clair.jpg",
+      "sha256": "3064be9958818cb79bc61dd18d0cd0633a8adcc67ec7799c63066262d6decbb3"
+    },
+    {
+      "path": "avant-liste-clair.jpg",
+      "sha256": "8016cd1931fc3b3982adcdb01c10f59b8ba3d34e88a3c10d904ca6373764c19c"
+    },
+    {
+      "path": "avant-liste-sombre.jpg",
+      "sha256": "ac07066fd7b0318ddcb2bd98d15a5fabffce8a22d1d51f4c39c24da1fef6cc48"
+    }
+  ],
+  "gzipLevel": 9,
+  "nodeVersion": "v22.23.5",
+  "zlibVersion": "1.3.1-e00f703"
+}

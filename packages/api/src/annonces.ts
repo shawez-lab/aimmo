@@ -12,6 +12,7 @@
 import { appendEvent, type Acces, type JournalStore, type SqlDatabase, type Viewer } from '@aimmo/core';
 import { commerces as m16, Diffusion } from '@aimmo/core';
 import { annonces as m07 } from '@aimmo/core';
+import { coverPhoto } from './vignettes.ts';
 
 const { Annonces, DiffusionPortails, DiffusionSurveillee, FicheBien, MediasBien, MentionsAnnonce, MesureBiens, Publication, TextesPortails, shootingPlan } = m07;
 type ListingChannel = m07.ListingChannel;
@@ -111,9 +112,10 @@ export function annonceRoutes(options: AnnonceOptions = {}): AnnonceRoute[] {
         // DS023 · de quoi nommer le bien par ce qu'il est : son genre, ses pièces, et maison ou appartement. La fiche du bien,
         // plus récente, l'emporte sur ce qui a été dit à la création ou à l'import (AU070). La fiche est lue telle qu'elle
         // est rangée, et c'est ici qu'elle est ouverte : la requête reste du SQL que toute base comprend [R633].
-        const rows = await s.db.all<{ id: string; reference: string; city: string | null; state: string | null; kind: string; rooms: number | null; dwelling: string | null; sheet: string | null }>(
+        const rows = await s.db.all<{ id: string; reference: string; city: string | null; state: string | null; kind: string; rooms: number | null; dwelling: string | null; sheet: string | null; payload: string | null }>(
           `SELECT p.id, p.reference, p.city, p.kind, p.rooms, p.dwelling,
              (SELECT lv.state FROM listing_versions lv WHERE lv.property_id = p.id ORDER BY lv.seq DESC LIMIT 1) AS state,
+             (SELECT lv.payload FROM listing_versions lv WHERE lv.property_id = p.id ORDER BY lv.seq DESC LIMIT 1) AS payload,
              (SELECT ps.data FROM property_sheets ps WHERE ps.property_id = p.id ORDER BY ps.version DESC LIMIT 1) AS sheet
            FROM properties p WHERE p.network_id = ? ${v.role === 'agent' ? 'AND p.agent_id = ?' : ''} AND p.status NOT IN ('sold', 'rented', 'withdrawn')
            ORDER BY p.reference, p.id LIMIT 200`,
@@ -130,7 +132,7 @@ export function annonceRoutes(options: AnnonceOptions = {}): AnnonceRoute[] {
           }
           return said === 'house' || said === 'apartment' ? said : null;
         };
-        return reply({ ok: true, value: rows.map((r) => ({ id: r.id, reference: r.reference, city: r.city, state: r.state, kind: r.kind, rooms: r.rooms, dwelling: dwellingOf(r) })) });
+        return reply({ ok: true, value: rows.map((r) => ({ id: r.id, reference: r.reference, city: r.city, state: r.state, kind: r.kind, rooms: r.rooms, dwelling: dwellingOf(r), photo: coverPhoto(r.id, r.payload) })) });
       },
     },
     { method: 'GET', pattern: new RegExp(`^/annonces/${ID}/fiche$`), name: 'annonces.fiche', handle: async (s, v, [id]) => reply(await fiches(s).read(v, id!)) },
