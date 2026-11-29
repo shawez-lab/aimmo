@@ -50,6 +50,22 @@ async function setup() {
 }
 
 describeWithSqlite('EC08 · lecteurs SQL de l’espace du vendeur', () => {
+  it('[R161, R163] DS082a · adresse privée, première vraie photo du même bien, agent actif et étapes réellement rangées', async () => {
+    const t = await setup();
+    await t.db.run('INSERT INTO agent_public_cards (id, agent_id, network_id, phone, email, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['carte-ds082', t.alexId, t.network.id, '+33 3 00 00 00 00', 'agent-pro@example.test', 'test', '2027-03-02T08:00:00.000Z']);
+    const p = (await t.sources.sellerPropertiesOf(t.network.id, t.personId))[0]!;
+    expect(p.presentation?.address).toMatchObject({ value: '1 rue de l’Essai, 21000 Dijon' });
+    expect(p.presentation?.photo?.ref).toBe(`biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`);
+    expect(p.presentation?.agent).toMatchObject({ name: 'Alex Agent', phone: '+33 3 00 00 00 00', email: 'agent-pro@example.test', contactAt: '2027-03-02T08:00:00.000Z' });
+    expect(p.presentation?.milestones.map((m) => m.label)).toContain('Mandat signé');
+    expect(p.presentation?.milestones.map((m) => m.label)).toContain('Dossier de vente ouvert');
+    expect(p.presentation?.milestones.map((m) => m.label)).not.toContain('Acte rapporté');
+    expect(await t.sources.sellerPropertiesOf('autre-reseau', t.personId)).toEqual([]);
+    expect(await t.sources.sellerPropertiesOf(t.network.id, t.buyerId)).toEqual([]);
+    await t.db.run("UPDATE agents SET status = 'left' WHERE id = ?", [t.alexId]);
+    expect((await t.sources.sellerPropertiesOf(t.network.id, t.personId))[0]!.presentation?.agent).toBeNull();
+  });
+
   it('[R161] le mandant d’un mandat inscrit est vendeur ; l’acquéreur est acquéreur ; une fiche sans dossier ou un inconnu, rien', async () => {
     const t = await setup();
     expect(await t.parties.sidesOf(t.network.id, t.personId)).toEqual(['vendeur']);

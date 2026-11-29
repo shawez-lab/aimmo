@@ -39,6 +39,8 @@ import {
   type SourcesVendeur,
 } from '../../core/src/espaces/index.ts';
 import type { SellerKeyEntry } from '../../core/src/cles/cles.ts';
+import type { MediaStore } from './vitrine.ts';
+import { PHOTO_REF, thumbnailBytes, thumbnailKey } from './vignettes.ts';
 
 export const ESPACE_PATH = '/espace/';
 export const SESSION_COOKIE = '__Host-aimmo_espace';
@@ -60,6 +62,8 @@ export interface EspacesServices {
   proprietaire: SourcesProprietaire;
   acquereur: SourcesAcquereur;
   gestes: GestesAcquereur;
+  /** DS082a · lecture de vignettes privées, après contrôle de la séance et de l'appartenance du bien. */
+  media?: MediaStore;
   /** Les clés des biens du vendeur (BR53) ; absent : le suivi des clés n'est pas montré. */
   cles?: { forSeller(viewer: ClientViewer, propertyId: string): Promise<{ ok: true; value: SellerKeyEntry[] } | { ok: false; rule: 'R161'; code: string }> };
   /** Les clés du relevé ; vide : relevé indisponible [R164]. */
@@ -168,13 +172,14 @@ export function espacesRoutes(): EspacesRoute[] {
 
 /* ---------- Les pages du client ---------- */
 
-const CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-const PAGE_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' };
+const CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const PAGE_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'x-robots-tag': 'noindex, nofollow' };
 
 const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 function page(status: number, title: string, body: string, headers: Record<string, string> = {}): Response {
-  return new Response(renderPublicPage({ title, body, kicker: 'Votre espace' }), { status, headers: { ...PAGE_HEADERS, ...headers } });
+  const css = '.vente-photo{margin:var(--e-4) 0}.vente-photo img{width:100%;max-width:calc(var(--e-4)*20);border-radius:var(--r-m)}.vente-photo figcaption{margin-top:var(--e-2)}.vente-fil{list-style:none;border-left:1px solid var(--trait);padding:0;margin:var(--e-4) 0}.vente-fil li{padding:var(--e-2) var(--e-4);position:relative}.vente-fil li:before{content:"";position:absolute;left:calc(var(--e-1)*-1);top:var(--e-4);width:var(--e-2);height:var(--e-2);border-radius:var(--r-rond);background:var(--accent)}.vente-fil time{display:block;font-size:var(--t-s);color:var(--doux)}';
+  return new Response(renderPublicPage({ title, body, kicker: 'Votre espace' }).replace('</style>', `${css}</style>`), { status, headers: { ...PAGE_HEADERS, ...headers } });
 }
 
 const redirect = (location: string, headers: Record<string, string> = {}): Response => new Response(null, { status: 303, headers: { location, 'cache-control': 'no-store', ...headers } });
@@ -309,10 +314,17 @@ class Listes {
 /** « Votre bien à Dijon », et sa référence dessous : le client lit son bien, pas un code (DS080). */
 const bienTitle = (reference: string, city: string): string => `<h2>Votre bien${city && city !== 'non communiquée' ? ` à ${escape(city)}` : ''}</h2><p class="doux">Réf. ${escape(reference)}</p>`;
 
-function sellerHtml(biens: Extract<Awaited<ReturnType<EspaceVendeur['vue']>>, { ok: true }>['value'], keys: boolean): string {
+function sellerHtml(biens: Extract<Awaited<ReturnType<EspaceVendeur['vue']>>, { ok: true }>['value'], keys: boolean, photos: ReadonlySet<string>): string {
   return biens
     .map((b) => {
       const facts = new Preuve();
+      const summary = new Preuve();
+      const photo = photos.has(b.propertyId)
+        ? `<figure class="vente-photo"><img src="${ESPACE_PATH}photo?bien=${encodeURIComponent(b.propertyId)}" alt="Photo de votre bien" width="320" height="240" loading="lazy" decoding="async"><figcaption class="doux">Photo de votre bien</figcaption></figure>`
+        : `<p class="doux">${b.photo.value === null ? 'Photo non communiquée.' : 'Photo indisponible pour le moment.'}</p>`;
+      if (photos.has(b.propertyId)) summary.note('Photo du bien', b.photo);
+      const progress = b.milestones.length > 0 ? `<ol class="vente-fil">${b.milestones.map((f) => `<li>${shown(f, summary, 'Avancement')}${f.value !== null ? `<time datetime="${escape(f.at)}">${escape(frenchDate(f.at))}</time>` : ''}</li>`).join('')}</ol>` : '<p class="doux">Avancement non communiqué.</p>';
+      const top = `<p>${shown(b.address, summary, 'Adresse du bien')}</p>${photo}<h3>Où en est votre vente</h3>${progress}<h3>Prochaine étape</h3><p>${shown(b.nextStep.label, summary, 'Prochaine étape')}${b.nextStep.at.value !== null ? ` · ${shown(b.nextStep.at, summary, 'Date prévue')}` : ''}</p><h3>Votre agent immobilier</h3><p>${shown(b.agent.name, summary, 'Agent immobilier')}<br>Téléphone : ${shown(b.agent.phone, summary, 'Téléphone professionnel')}<br>Mail : ${shown(b.agent.email, summary, 'Mail professionnel')}</p>${summary.html()}`;
       const dl = `<dl>${row('Statut', shown(b.status, facts, 'Statut'))}${row('Prix du mandat', shown(b.price, facts, 'Prix du mandat', true))}${row('Acte au plus tôt', shown(b.deed.date, facts, 'Acte au plus tôt'))}${row('Ce qui le retient', shown(b.deed.holds, facts, 'Ce qui le retient'))}</dl>${facts.html()}`;
       const lists = new Listes();
       const visits = new Preuve();
@@ -325,7 +337,7 @@ function sellerHtml(biens: Extract<Awaited<ReturnType<EspaceVendeur['vue']>>, { 
       lists.add('Rendez-vous', b.appointments.map((a) => (appointments.next(), `<li>${escape(a.kind)} · ${shown(a.at, appointments, 'date')} · ${shown(a.state, appointments, 'état')}</li>`)), 'Aucun rendez-vous.', appointments);
       const points = new Preuve();
       lists.add('Points de la semaine', b.weeklyPoints.map((w) => (points.next(), `<li>${shown(w.weekOf, points, 'semaine')}<br>${shown(w.text, points, 'texte')}</li>`)), 'Aucun point pour l’instant.', points);
-      return `<section>${bienTitle(b.reference, b.city)}${keys ? `<p><a href="${ESPACE_PATH}cles?bien=${encodeURIComponent(b.propertyId)}">Qui a les clés de ce bien</a></p>` : ''}${dl}${lists.html()}</section>`;
+      return `<section>${bienTitle(b.reference, b.city)}${top}${keys ? `<p><a href="${ESPACE_PATH}cles?bien=${encodeURIComponent(b.propertyId)}">Qui a les clés de ce bien</a></p>` : ''}${dl}${lists.html()}</section>`;
     })
     .join('');
 }
@@ -407,7 +419,17 @@ async function spaceHtml(s: EspacesServices, viewer: ClientViewer): Promise<{ ht
     const r = await c.vendeur.vue(viewer);
     if (r.ok) {
       views.vente = r.value;
-      html += sellerHtml(r.value, !!s.cles);
+      const photos = new Set<string>();
+      for (const property of r.value) {
+        if (!s.media || property.photo.value === null || PHOTO_REF.exec(property.photo.value)?.[1] !== property.propertyId) continue;
+        try {
+          const object = await s.media.get(thumbnailKey(property.photo.value));
+          if (object && await thumbnailBytes(object.body)) photos.add(property.propertyId);
+        } catch {
+          await appendEvent(s.journal, { type: 'espaces.source_indisponible', actor: `client:${viewer.sessionId}`, subject: `property:${property.propertyId}`, data: { source: 'photo', code: 'stockage_indisponible' } }, s.now);
+        }
+      }
+      html += sellerHtml(r.value, !!s.cles, photos);
     }
   }
   if (viewer.sides.some((x) => x === 'proprietaire' || x === 'bailleur')) {
@@ -438,8 +460,26 @@ export async function handleEspacePublic(request: Request, s: EspacesServices): 
   if (writing && !sameOrigin(request)) return page(403, 'Requête refusée', '<p>Revenez à votre espace et utilisez ses boutons.</p>');
   const session = async (): Promise<ClientViewer | null> => {
     const t = sessionToken(request);
-    return t ? c.entree.session(t) : null;
+    const viewer = t ? await c.entree.session(t) : null;
+    return viewer?.networkId === s.networkId ? viewer : null;
   };
+
+  if (path === 'photo' && (method === 'GET' || method === 'HEAD')) {
+    const privateHeaders = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex, nofollow' };
+    const missing = (status = 404) => new Response(method === 'HEAD' ? null : 'Photo indisponible.', { status, headers: privateHeaders });
+    const viewer = await session();
+    if (!viewer) return missing(401);
+    const asked = url.searchParams.get('bien') ?? '';
+    const id = url.searchParams.size === 1 && /^[A-Za-z0-9_-]{1,64}$/.test(asked) ? asked : '?';
+    const property = await c.vendeur.photoRef(viewer, id);
+    if (!property.ok || property.value === null || !s.media) return missing();
+    const ref = property.value;
+    if (PHOTO_REF.exec(ref)?.[1] !== id) return missing();
+    const object = await s.media.get(thumbnailKey(ref));
+    const bytes = object ? await thumbnailBytes(object.body) : null;
+    if (!bytes) return missing();
+    return new Response(method === 'HEAD' ? null : bytes, { headers: { ...privateHeaders, 'content-type': 'image/jpeg', 'content-length': String(bytes.length) } });
+  }
 
   if (path === '' && (method === 'GET' || method === 'HEAD')) {
     const viewer = await session();
