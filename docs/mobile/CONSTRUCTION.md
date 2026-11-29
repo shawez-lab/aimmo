@@ -34,7 +34,7 @@ L'origine locale est stable, `localhost`. La connexion et la boîte hors réseau
 
 - NAT02 : liens profonds, reprise de session et tests des visites sans réseau dans les WebViews.
 - NAT03 : notifications natives raccordées au contrôle central des envois, après configuration des services par Shawez.
-- NAT04 : icônes et lancement produits à partir du logo DS016. Les ressources de gabarit ne sont pas des visuels de soumission.
+- Ressources : les icônes et lancements sont régénérés depuis DS016, voir `RESSOURCES.md`. Leur compilation et leur affichage sur appareil restent à vérifier par les travaux natifs.
 - NAT05 : fiches français et anglais, captures inventées aux tailles officielles, confidentialité provisoire, collecte des données, âge et notes de relecture.
 - Comptes, signature et choix de publication : voir `chantier/HUMAIN.md`. Aucun compte, secret, accès ni mot de passe n'est créé par les scripts.
 
