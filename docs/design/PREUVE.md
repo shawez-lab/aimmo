@@ -1,6 +1,6 @@
 # Preuve de la refonte du design d'AIMMO (DS00, étape 6)
 
-Les chiffres « maintenant » sont dans `docs/design/captures/mesures-29-novembre.txt` (une ligne par état). Rejeu du 29 novembre 2026, sur `main` au commit `b44202bd`. Tout est rejouable : `node scripts/captures.mjs <dossier>` pour les captures des 118 vues, et les 27 états de l'application mesurés un à un (hauteur, boutons pleins, cibles tactiles, focus, reflow à 320 px, texte à 200 %, axe-core WCAG 2.2 AA). Données inventées, base en mémoire, aucun appel au dehors.
+Les chiffres « maintenant » sont dans `docs/design/captures/mesures-29-novembre.txt` (une ligne par état). Mesures du 29 novembre 2026, sur `main` au commit `b44202bd`. La commande `node scripts/captures.mjs <dossier>` rejoue les captures des 118 vues à 390 et 1 440 px, avec leur hauteur, leurs boutons pleins et leur débordement horizontal. Les contrôles complémentaires des 27 états de l'application — cibles tactiles, focus, reflow à 320 px, texte à 200 % et axe-core WCAG 2.2 AA en clair et en sombre — ont été recueillis ponctuellement. Leur runner n'est pas déposé dans le dépôt : les résultats sont conservés, mais cette commande ne les reproduit pas. Données inventées, base en mémoire, aucun appel au dehors.
 
 ## 1. Ce que les mesures disent
 
