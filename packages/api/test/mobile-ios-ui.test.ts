@@ -37,7 +37,16 @@ describe('NAT02 · le vrai lanceur XCUITest emploie un iPhone neuf', () => {
     expect(create.args).toEqual(['simctl', 'create', 'AIMMO-UI-invente', 'iphone-invente', 'runtime-ios-26']);
     const build = f.calls.find((c) => c.command === 'xcodebuild')!;
     expect(build.args).toContain('test');
-    expect(build.args).toContain('CODE_SIGNING_ALLOWED=NO');
+    // Le vrai Keychain refuse un binaire sans habilitations : signature locale seulement, jamais une identité Apple.
+    expect(build.args).toContain('CODE_SIGNING_ALLOWED=YES');
+    expect(build.args).toContain('CODE_SIGN_IDENTITY=-');
+    expect(build.args).toContain('CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES');
+    expect(build.args).toContain('DEVELOPMENT_TEAM=');
+    expect(build.args).toContain('PROVISIONING_PROFILE_SPECIFIER=');
+    expect(build.args[build.args.indexOf('-sdk') + 1]).toBe('iphonesimulator');
+    expect(build.args).not.toContain('CODE_SIGNING_ALLOWED=NO');
+    expect(build.args).not.toContain('-allowProvisioningUpdates');
+    expect(build.args.some((value) => /^(DEVELOPMENT_TEAM|PROVISIONING_PROFILE|PROVISIONING_PROFILE_SPECIFIER)=.+/.test(value))).toBe(false);
     expect(build.args).toContain(`id=${SIM}`);
     expect(build.args).toContain('-only-testing:AppUITests');
     expect(f.calls.filter((c) => ['shutdown', 'delete'].includes(c.args[1] ?? '')).map((c) => c.args)).toEqual([['simctl', 'shutdown', SIM], ['simctl', 'delete', SIM]]);
@@ -60,6 +69,11 @@ describe('NAT02 · le vrai lanceur XCUITest emploie un iPhone neuf', () => {
     expect(read('packages/mobile/ios/App/App.xcodeproj/project.pbxproj')).toContain('com.apple.product-type.bundle.ui-testing');
     expect(read('packages/mobile/ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme')).toContain('BlueprintName="AppUITests"');
     expect(read('.github/workflows/mobile.yml')).toContain('npm run test:ios --workspace @aimmo/mobile');
-    expect(read('packages/mobile/ios/App/AppUITests/AimmoShellUITests.swift')).toContain('app.webViews.firstMatch');
+    const ui = read('packages/mobile/ios/App/AppUITests/AimmoShellUITests.swift');
+    expect(ui).toContain('app.webViews.firstMatch');
+    const logoutLabel = read('packages/api/app/fichiers.ts').match(/<button id="sortir"[^>]*>([^<]+)<\/button>/)?.[1];
+    expect(logoutLabel).toBeTruthy();
+    // Une négation sur un ancien libellé peut toujours réussir sans contrôler le vrai bouton.
+    expect(ui).toContain('web.buttons["' + logoutLabel + '"]');
   });
 });

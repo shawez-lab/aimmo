@@ -85,7 +85,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iPhone simulateur non signé
+    name: iPhone simulateur
     runs-on: macos-15
     timeout-minutes: 25
     steps:

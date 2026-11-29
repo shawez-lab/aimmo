@@ -35,7 +35,8 @@ export function runIOSUITests(options = {}) {
     rmSync(resultBundle, { recursive: true, force: true });
     run('xcrun', ['simctl', 'boot', simulatorId]);
     run('xcrun', ['simctl', 'bootstatus', simulatorId, '-b']);
-    run('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Debug', '-destination', `id=${simulatorId}`, '-derivedDataPath', 'build/ios-ui', '-resultBundlePath', resultBundle, '-parallel-testing-enabled', 'NO', '-only-testing:AppUITests', 'CODE_SIGNING_ALLOWED=NO', 'test']);
+    // Le Keychain du simulateur exige les habilitations de base : identité ad hoc locale, jamais un compte Apple.
+    run('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', `id=${simulatorId}`, '-derivedDataPath', 'build/ios-ui', '-resultBundlePath', resultBundle, '-parallel-testing-enabled', 'NO', '-only-testing:AppUITests', 'CODE_SIGNING_ALLOWED=YES', 'CODE_SIGN_IDENTITY=-', 'CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES', 'DEVELOPMENT_TEAM=', 'PROVISIONING_PROFILE_SPECIFIER=', 'test']);
     return { simulatorId, model: model.name, runtime: runtime.version, resultBundle };
   } finally {
     // Cet identifiant vient seulement de create. Aucun shutdown/delete global, même en cas d'échec.

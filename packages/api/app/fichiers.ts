@@ -443,8 +443,9 @@ ${native ? `  function nativeAuth() { return globalThis.AIMMO_NATIVE_AUTH || nul
   }
   function replaceKeys(primary, management) {
     if (!nativeAuth()) return Promise.resolve(false);
+    var mine = session;
     var clean = readKey() || readDirectionKey() ? forgetKey() : Promise.resolve(true);
-    return clean.then(function (ok) { return ok ? nativeAuth().replace({ primary: primary, management: management }).then(function () { return true; }, function () { return false; }) : false; });
+    return clean.then(function (ok) { return ok && mine === session ? nativeAuth().replace({ primary: primary, management: management }).then(function () { return true; }, function () { return false; }) : false; });
   }
 ` : `  function readKey() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function writeKey(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } }

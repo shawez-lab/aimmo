@@ -46,7 +46,7 @@ final class AimmoShellUITests: XCTestCase {
         key.typeText("abc")
         web.buttons["Entrer"].tap()
         _ = connection(in: app)
-        XCTAssertFalse(web.buttons["Me déconnecter"].exists)
+        XCTAssertFalse(web.buttons["Se déconnecter"].exists)
         keepScreenshot(app, "Saisie trop courte")
         app.terminate()
     }
