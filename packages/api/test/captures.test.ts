@@ -57,8 +57,18 @@ interface AppShot {
   screen: string;
   at?: Moment;
   clicks?: readonly string[];
+  /** Le module propriétaire déclaré pour les gestes textuels de cet écran. */
+  textModule?: '/app/app.js' | '/app/vente.js';
   state?: (k: Known) => { s: string; a: unknown[] | null; t: string } | null;
 }
+
+type TextCatalogue = Readonly<Record<string, string>>;
+function saleTextModule(catalogue: TextCatalogue): '/app/app.js' | '/app/vente.js' {
+  // Le routeur réellement servi annonce la vente différée. Son absence désigne seulement le monolithe.
+  return /\bwithTool\(\s*'vente'\s*,\s*'AIMMO_VENTE'\s*[,)]/.test(catalogue['/app/app.js'] ?? '') ? '/app/vente.js' : '/app/app.js';
+}
+const SALE_TEXT_MODULE = saleTextModule(AGENT_APP_FILES);
+const TEXT_GESTURE_MODULES: Readonly<Record<string, typeof saleTextModule>> = Object.freeze({ '/app/:vente': saleTextModule });
 
 const tool = (name: string, s: string): AppShot => ({ name, role: 'agent', page: '/app/', screen: s, state: (k) => ({ s, a: [k.property.id, k.property.reference], t: 'accueil' }) });
 const fromTools = (name: string, s: string): AppShot => ({ name, role: 'agent', page: '/app/', screen: s, clicks: ['#outils-ouvrir', `#${s}-ouvrir`] });
@@ -73,7 +83,7 @@ export const APP_SHOTS: readonly AppShot[] = [
   { name: 'application · un bien', role: 'agent', page: '/app/', screen: 'un-bien', state: (k) => ({ s: 'un-bien', a: [k.property.id, k.property.reference, k.property.name, k.property.state], t: 'accueil' }) },
   tool('application · mettre en vente', 'vente'),
   // DS039 · la fiche du bien s'ouvre d'un geste dans « Mettre en vente » : elle a sa capture, formulaire ouvert.
-  { ...tool('application · fiche du bien', 'vente'), clicks: ['text=Remplir la fiche du bien'] },
+  { ...tool('application · fiche du bien', 'vente'), clicks: ['text=Remplir la fiche du bien'], textModule: SALE_TEXT_MODULE },
   tool('application · mandat', 'mandat'),
   tool('application · offres', 'offres'),
   tool('application · avis de valeur', 'avis'),
@@ -228,8 +238,20 @@ async function openShot(page: any, shot: AppShot, known: Known): Promise<boolean
 /** Les écrans d'une page servie : ses `section` qui portent un nom. */
 const sectionsOf = (html: string): string[] => [...html.matchAll(/<section id="([a-z-]+)"/g)].map((m) => m[1]!);
 
+function assertTextGesture(shot: Pick<AppShot, 'name' | 'page' | 'screen' | 'textModule'>, selector: string, catalogue: TextCatalogue): void {
+  const owner = TEXT_GESTURE_MODULES[`${shot.page}:${shot.screen}`]?.(catalogue);
+  if (!owner || shot.textModule !== owner) throw new Error(`Module propriétaire incorrect : ${shot.name}.`);
+  const script = catalogue[owner];
+  if (script === undefined) throw new Error(`Module servi absent : ${owner}.`);
+  expect(script, `${shot.name} ${selector} (${owner})`).toContain(`'${selector.slice(5)}'`);
+}
+
 describe('DS086 · le plan des captures', () => {
   const pageOf = (shot: { page: string }): string => (AGENT_APP_FILES[shot.page] ?? PARTNER_SPACE_FILES[shot.page])!;
+  const owners = [
+    { form: 'monolithique', owner: '/app/app.js', other: '/app/vente.js', router: '' },
+    { form: 'différée', owner: '/app/vente.js', other: '/app/app.js', router: "withTool('vente', 'AIMMO_VENTE', 'vente-etat', 'vente', openVente);" },
+  ] as const;
 
   it('chaque écran a un nom et un fichier à lui ; ses gestes existent dans la page servie', async () => {
     const rendered = await screens();
@@ -240,9 +262,44 @@ describe('DS086 · le plan des captures', () => {
       const html = pageOf(shot);
       expect(sectionsOf(html), shot.name).toContain(shot.screen);
       for (const selector of shot.clicks ?? []) {
-        if (selector.startsWith('text=')) expect(AGENT_APP_FILES['/app/app.js'], `${shot.name} ${selector}`).toContain(`'${selector.slice(5)}'`);
+        if (selector.startsWith('text=')) assertTextGesture(shot, selector, AGENT_APP_FILES);
         else expect(html, `${shot.name} ${selector}`).toContain(`id="${selector.slice(1)}"`);
       }
+    }
+  });
+
+  it.each(owners)('QA10 · la forme $form choisit son seul propriétaire servi', ({ owner, router }) => {
+    const shot = APP_SHOTS.find((s) => s.name === 'application · fiche du bien')!;
+    const selector = shot.clicks![0]!;
+    const catalogue = { '/app/app.js': router + (owner === '/app/app.js' ? `'${selector.slice(5)}'` : ''), '/app/vente.js': owner === '/app/vente.js' ? `'${selector.slice(5)}'` : "'Un autre geste'" };
+    expect(saleTextModule(catalogue)).toBe(owner);
+    assertTextGesture({ ...shot, textModule: owner }, selector, catalogue);
+  });
+
+  it('QA10 · un module propriétaire absent échoue même si l’autre script contient le geste', () => {
+    const shot = APP_SHOTS.find((s) => s.name === 'application · fiche du bien')!;
+    const selector = shot.clicks![0]!;
+    for (const { owner, other, router } of owners) {
+      const catalogue = { [other]: router + `'${selector.slice(5)}'` };
+      expect(() => assertTextGesture({ ...shot, textModule: owner }, selector, catalogue)).toThrow('Module servi absent');
+    }
+  });
+
+  it('QA10 · un module déclaré erroné échoue même si les deux scripts contiennent le geste', () => {
+    const shot = APP_SHOTS.find((s) => s.name === 'application · fiche du bien')!;
+    const selector = shot.clicks![0]!;
+    const text = `'${selector.slice(5)}'`;
+    for (const { other, router } of owners) {
+      expect(() => assertTextGesture({ ...shot, textModule: other }, selector, { '/app/app.js': router + text, '/app/vente.js': text })).toThrow('Module propriétaire incorrect');
+    }
+  });
+
+  it('QA10 · le texte retiré du module propriétaire échoue sans repli vers l’autre script', () => {
+    const shot = APP_SHOTS.find((s) => s.name === 'application · fiche du bien')!;
+    const selector = shot.clicks![0]!;
+    for (const { owner, other, router } of owners) {
+      const catalogue = { [owner]: (owner === '/app/app.js' ? router : '') + "'Un autre geste'", [other]: (other === '/app/app.js' ? router : '') + `'${selector.slice(5)}'` };
+      expect(() => assertTextGesture({ ...shot, textModule: owner }, selector, catalogue)).toThrow('Remplir la fiche du bien');
     }
   });
 
