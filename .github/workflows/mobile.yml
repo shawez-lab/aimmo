@@ -116,8 +116,8 @@ jobs:
       - run: npm ci
       - name: Navigateur de vérification
         run: |
-          npm install --no-save --package-lock=false playwright@1.65.1
-          npx playwright install --with-deps chromium
+          node packages/mobile/scripts/install-proof-playwright.mjs
+          node node_modules/playwright/cli.js install --with-deps chromium
       - name: Types, paquet embarqué et ouverture
         run: |
           npm run check
