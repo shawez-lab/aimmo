@@ -7,7 +7,7 @@
  *    les tire au moment où le lien sert, et n'en garde que l'empreinte.
  * 3. Remet le lien, une seule fois. Par défaut (`ACCES_REMISE=mail`), par l'envoi de mails de Cloudflare à l'adresse
  *    donnée au lancement. En mode `resume` (Z04), sans mail : le lien est écrit seulement dans le résumé du travail
- *    GitHub (fichier `GITHUB_STEP_SUMMARY`, dépôt privé), jamais dans la sortie du travail ni dans le dépôt.
+ *    GitHub (fichier `GITHUB_STEP_SUMMARY`, dépôt privé vérifié par REST), jamais dans la sortie du travail ni dans le dépôt.
  *
  * Ce mail suit R200 : il n'est pas un envoi au sens du contrôle central, il ne s'adresse à aucun client, il va à la
  * personne du réseau, à l'adresse donnée en lançant le travail, et il ne contient que son lien d'accès.
@@ -167,15 +167,48 @@ export interface Runner {
   send(mail: ReturnType<typeof invitationMail>): Promise<{ ok: boolean; detail: string }>;
   /** Écrit dans le résumé du travail GitHub, jamais dans sa sortie. Absent : le mode `resume` refuse de tourner. */
   summary?(markdown: string): { ok: boolean };
+  /** Métadonnée REST actuelle du dépôt, relue avant création puis avant remise. */
+  repository?(): unknown | Promise<unknown>;
   log(line: string): void;
   now(): Date;
+}
+
+const REPOSITORY = /^[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
+
+/** Aucun booléen d'entrée ou ancien événement ne remplace la réponse REST du dépôt exact. */
+async function privateSummary(env: Record<string, string | undefined>, runner: Runner): Promise<boolean> {
+  const expected = env.GITHUB_REPOSITORY ?? '';
+  if (!REPOSITORY.test(expected) || !runner.repository) return false;
+  try {
+    const metadata = await runner.repository();
+    if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) return false;
+    const value = metadata as { full_name?: unknown; private?: unknown; visibility?: unknown };
+    return value.full_name === expected && value.private === true && (value.visibility === undefined || value.visibility === 'private');
+  } catch {
+    return false;
+  }
+}
+
+/** Lecture seule par gh api ; toute erreur, réponse illisible ou dépôt inconnu reste une absence de preuve. */
+export function repositoryMetadata(repository: string | undefined, run = (name: string) => spawnSync('gh', ['api', `repos/${name}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 20_000, maxBuffer: 1024 * 1024 })): unknown {
+  if (!repository || !REPOSITORY.test(repository)) return null;
+  try {
+    const result = run(repository);
+    return result.status === 0 ? JSON.parse(result.stdout) as unknown : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Le déroulé complet. Les lignes écrites au journal du travail ne portent ni jeton, ni lien, ni adresse. */
 export async function createAccess(env: Record<string, string | undefined>, runner: Runner): Promise<boolean> {
   const request = readRequest(env);
-  if (request.delivery === 'resume' && !runner.summary) {
+  if (request.delivery === 'resume' && (!runner.summary || !env.GITHUB_STEP_SUMMARY?.trim())) {
     runner.log('Aucun résumé de travail où écrire le lien : rien n’est créé.');
+    return false;
+  }
+  if (request.delivery === 'resume' && !(await privateSummary(env, runner))) {
+    runner.log('Remise par résumé refusée : dépôt privé non vérifié. Rien n’est créé.');
     return false;
   }
   const now = runner.now();
@@ -190,6 +223,10 @@ export async function createAccess(env: Record<string, string | undefined>, runn
   runner.log('Invitation rangée en base (empreinte seule), valable 24 heures.');
   const link = invitationLink(request.appUrl, token);
   if (request.delivery === 'resume') {
+    if (!(await privateSummary(env, runner))) {
+      runner.log('Dépôt privé non vérifié à la remise : aucun lien n’est publié. L’invitation non divulguée expirera.');
+      return false;
+    }
     if (!runner.summary!(invitationSummary(link, now)).ok) {
       runner.log('Le lien n’a pas pu être écrit dans le résumé. L’invitation, que personne ne connaît, expirera seule dans 24 heures.');
       return false;
@@ -273,6 +310,7 @@ async function main(): Promise<void> {
       return { ok: success, detail: sendFailureDetail(response.status, body) };
     },
     summary: (markdown) => writeSummary(markdown, process.env),
+    repository: () => repositoryMetadata(process.env.GITHUB_REPOSITORY),
     log: (line) => console.log(line),
     now: () => new Date(),
   });
