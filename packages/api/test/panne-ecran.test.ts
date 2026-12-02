@@ -123,8 +123,43 @@ describe('DS061 · une panne ne ressemble pas à une aide : un bandeau, avec « 
     expect(a.els.chiffres!.hidden).toBe(false);
   });
 
-  it('[R13] le bandeau est construit par le script sans HTML, et il part avec le prochain message écrit au même endroit', () => {
-    expect(JS).toContain("state.appendChild(el('span', offline ? 'Pas de réseau.' : 'Indisponible pour le moment.', 'alerte')).appendChild(button('Réessayer', retry)).className = 'discret';");
+  it('[R13] le bandeau est construit par le script sans HTML, et il part avec le prochain message écrit au même endroit', async () => {
+    const answers: Record<string, Answer | null> = DAY();
+    const a = await run(answers);
+    a.els['chiffres-ouvrir']!.listeners.click!({});
+    await settle();
+    const state = a.els['chiffres-etat']!;
+    const banner = alertOf(state)!;
+    const retry = retryOf(state)!;
+    expect(banner).toBeDefined();
+    expect(banner.tagName).toBe('span');
+    expect(state.textContent).toBe('Pas de réseau.Réessayer');
+    expect(retry).toBeDefined();
+    expect(retry.textContent).toBe('Réessayer');
+    expect(retry.className).toBe('discret');
+    const path = a.calls.find((url) => url.startsWith('/v1/pilotage/mes-chiffres'));
+    expect(path).toBeDefined();
+    expect(a.count(path!)).toBe(1);
+    let reply!: (response: Response) => void;
+    let answered = false;
+    const pending = new Promise<Response>((resolve) => { reply = resolve; });
+    answers[path!] = () => pending.then((response) => { answered = true; return response; });
+    // Le vrai callback protégé du bandeau relit les chiffres. Le message suivant enlève déjà le bandeau.
+    retry.listeners.click!({});
+    expect(alertOf(state)).toBeUndefined();
+    expect(state.textContent).toBe('Chargement…');
+    await settle();
+    expect(a.count(path!)).toBe(2);
+    expect(answered).toBe(false);
+    expect(a.els.chiffres!.hidden).toBe(false);
+    expect(alertOf(state)).toBeUndefined();
+    expect(state.textContent).toBe('Chargement…');
+    reply(new Response('{"ok":false}', { status: 503 }));
+    await settle();
+    expect(answered).toBe(true);
+    expect(alertOf(state)?.tagName).toBe('span');
+    expect(state.textContent).toBe('Indisponible pour le moment.Réessayer');
+    expect(retryOf(state)?.className).toBe('discret');
     expect(JS).not.toMatch(/innerHTML|insertAdjacentHTML/);
     expect(CSS).toContain('.etat > .alerte { display: flex;');
     // Dans la journée, un bloc en panne reprend toute la largeur : le bandeau n'est pas écrasé à côté du titre.
