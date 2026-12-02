@@ -301,13 +301,237 @@ private func proofSession(_ io: FrameIO) -> Int32 {
     }
 }
 
-private final class Lifetime {
+// The real window and the headless proofs use this same clock/event/state controller.
+@MainActor
+private final class Cancellation {
+    private var action: (() -> Void)?
+    init(_ action: @escaping () -> Void) { self.action = action }
+    func cancel() { let action = self.action; self.action = nil; action?() }
+}
+@MainActor
+private protocol PrivateClock {
+    var now: Date { get }
+    var uptime: TimeInterval { get }
+    func schedule(after: TimeInterval, _ action: @escaping @MainActor () -> Void) -> Cancellation
+}
+@MainActor
+private final class SystemClock: PrivateClock {
+    var now: Date { Date() }
+    var uptime: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    func schedule(after: TimeInterval, _ action: @escaping @MainActor () -> Void) -> Cancellation {
+        let timer = Timer(timeInterval: after, repeats: false) { _ in MainActor.assumeIsolated { action() } }
+        RunLoop.main.add(timer, forMode: .common)
+        return Cancellation { timer.invalidate() }
+    }
+}
+private enum PrivateEvent: String, CaseIterable {
+    case locked, sleep, inactive, sessionInactive = "session-inactive", windowClosed = "window-closed"
+    case controllerLost = "controller-lost", cancel, terminate
+}
+@MainActor
+private protocol PrivateEvents {
+    func observe(_ event: PrivateEvent, _ action: @escaping @MainActor () -> Void) -> Cancellation
+}
+@MainActor
+private final class SystemEvents: PrivateEvents {
+    private weak var window: AnyObject?
+    private let base: NotificationCenter
+    private let workspace: NotificationCenter
+    private let distributed: NotificationCenter
+    private var manual: [PrivateEvent: @MainActor () -> Void] = [:]
+    init(_ window: AnyObject?, base: NotificationCenter = .default,
+         workspace: NotificationCenter = NSWorkspace.shared.notificationCenter,
+         distributed: NotificationCenter = DistributedNotificationCenter.default()) {
+        self.window = window; self.base = base; self.workspace = workspace; self.distributed = distributed
+    }
+    func post(_ event: PrivateEvent) { manual[event]?() }
+    func observe(_ event: PrivateEvent, _ action: @escaping @MainActor () -> Void) -> Cancellation {
+        let center: NotificationCenter
+        let name: Notification.Name
+        let object: Any?
+        switch event {
+        case .locked: center = distributed; name = Notification.Name("com.apple.screenIsLocked"); object = nil
+        case .sleep: center = workspace; name = NSWorkspace.willSleepNotification; object = nil
+        case .sessionInactive: center = workspace; name = NSWorkspace.sessionDidResignActiveNotification; object = nil
+        case .windowClosed: center = base; name = NSWindow.willCloseNotification; object = window
+        case .inactive, .controllerLost, .cancel, .terminate:
+            manual[event] = action
+            return Cancellation { [weak self] in self?.manual[event] = nil }
+        }
+        let observer = center.addObserver(forName: name, object: object, queue: .main) { _ in MainActor.assumeIsolated { action() } }
+        return Cancellation { center.removeObserver(observer) }
+    }
+}
+@MainActor
+private final class PrivateLifecycle {
+    private let clock: PrivateClock
+    private let events: PrivateEvents
+    private let expires: Date?
+    private let hide: () -> Void
+    private let ended: (Refusal?, Bool) -> Void
+    private var timer: Cancellation?
+    private var observations: [Cancellation] = []
+    private var deadline: TimeInterval?
+    private var listening = false
     private(set) var alive = true
     private(set) var generation = 0
-    func accepts(_ generation: Int) -> Bool { alive && self.generation == generation }
-    func close() { alive = false; generation += 1 }
-    func inactivate(pending: Bool, shown: Bool) { close() }
+    private(set) var started = false
+    private(set) var pending = false
+    private(set) var shown = false
+    init(clock: PrivateClock, events: PrivateEvents, expires: Date?, hide: @escaping () -> Void, ended: @escaping (Refusal?, Bool) -> Void) {
+        self.clock = clock; self.events = events; self.expires = expires; self.hide = hide; self.ended = ended
+    }
+    func start() {
+        guard alive, !listening else { return }; listening = true
+        observations = PrivateEvent.allCases.map { event in events.observe(event) { [weak self] in self?.finish(.cancelled) } }
+        arm()
+    }
+    private func arm() {
+        timer?.cancel()
+        let delay = min(60, expires?.timeIntervalSince(clock.now) ?? 60)
+        guard delay > 0 else { finish(shown ? nil : .timeout); return }
+        deadline = clock.uptime + delay
+        timer = clock.schedule(after: delay) { [weak self] in
+            guard let self = self else { return }; self.finish(self.shown ? nil : .timeout)
+        }
+    }
+    private func current() -> Bool {
+        guard alive, listening else { return false }
+        if (deadline.map { clock.uptime >= $0 } ?? true) || (expires.map { clock.now >= $0 } ?? false) {
+            finish(shown ? nil : .timeout); return false
+        }
+        return true
+    }
+    func accepts(_ generation: Int) -> Bool { current() && self.generation == generation }
+    func begin() -> Int? {
+        guard current(), !started else { return nil }; started = true; pending = true; return generation
+    }
+    func ready(_ generation: Int) -> Bool {
+        guard accepts(generation), started, pending else { return false }; pending = false; return true
+    }
+    func storing() -> Int? {
+        guard current(), started, !pending, !shown else { return nil }; pending = true; return generation
+    }
+    func stored(_ generation: Int) -> Bool {
+        guard accepts(generation), started, pending else { return false }; pending = false; return true
+    }
+    func display(_ draw: () throws -> Void) rethrows -> Bool {
+        guard current(), started, !pending, !shown else { return false }
+        try draw(); shown = true; arm(); return alive
+    }
+    func finish(_ failure: Refusal?) {
+        guard alive else { return }; alive = false; generation += 1
+        timer?.cancel(); timer = nil; observations.forEach { $0.cancel() }; observations.removeAll()
+        hide(); ended(failure, shown)
+    }
 }
+
+@MainActor
+private final class ProofClock: PrivateClock {
+    private final class Task {
+        let deadline: TimeInterval
+        let action: @MainActor () -> Void
+        var cancelled = false
+        init(_ deadline: TimeInterval, _ action: @escaping @MainActor () -> Void) { self.deadline = deadline; self.action = action }
+    }
+    var now = Date(timeIntervalSince1970: 2_000_000_000)
+    var uptime: TimeInterval = 1000
+    private var tasks: [Task] = []
+    func schedule(after: TimeInterval, _ action: @escaping @MainActor () -> Void) -> Cancellation {
+        let task = Task(uptime + after, action); tasks.append(task)
+        return Cancellation { task.cancelled = true }
+    }
+    func advance(_ seconds: TimeInterval) {
+        now.addTimeInterval(seconds); uptime += seconds
+        while let task = tasks.first(where: { !$0.cancelled && $0.deadline <= uptime }) { task.cancelled = true; task.action() }
+    }
+}
+@MainActor
+private final class ProofEvents: PrivateEvents {
+    private let base = NotificationCenter(), workspace = NotificationCenter(), distributed = NotificationCenter()
+    private let window = NSObject()
+    private lazy var source = SystemEvents(window, base: base, workspace: workspace, distributed: distributed)
+    private(set) var registered = Set<PrivateEvent>()
+    func observe(_ event: PrivateEvent, _ action: @escaping @MainActor () -> Void) -> Cancellation {
+        registered.insert(event)
+        let observation = source.observe(event, action)
+        return Cancellation { [weak self] in observation.cancel(); self?.registered.remove(event) }
+    }
+    func post(_ event: PrivateEvent) {
+        // Independent expected AppKit names exercise SystemEvents' actual registrations without a real window.
+        switch event {
+        case .locked: distributed.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        case .sleep: workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        case .sessionInactive: workspace.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        case .windowClosed: base.post(name: NSWindow.willCloseNotification, object: window)
+        case .inactive, .controllerLost, .cancel, .terminate: source.post(event)
+        }
+    }
+}
+@MainActor
+private func systemClockProof() -> Bool {
+    // Real Foundation scheduling in an additional common mode, without creating NSApplication or a window.
+    let mode = RunLoop.Mode("ACC02HeadlessProof")
+    CFRunLoopAddCommonMode(CFRunLoopGetMain(), CFRunLoopMode(rawValue: mode.rawValue as CFString))
+    let clock = SystemClock()
+    var fired = false, cancelledFired = false, drained = false
+    let live = clock.schedule(after: 0.01) { fired = true }
+    let cancelled = clock.schedule(after: 0.01) { cancelledFired = true }; cancelled.cancel()
+    let sentinel = clock.schedule(after: 0.02) { drained = true }
+    let stop = Date().addingTimeInterval(0.2)
+    while !drained && Date() < stop { _ = RunLoop.main.run(mode: mode, before: stop) }
+    live.cancel(); sentinel.cancel()
+    return fired && drained && !cancelledFired
+}
+@MainActor
+private func lifecycleProof(_ scenario: String) -> Bool {
+    let clock = ProofClock(), events = ProofEvents()
+    let expires = scenario.hasPrefix("expires-") ? clock.now.addingTimeInterval(12) : clock.now.addingTimeInterval(600)
+    var hidden = 0, ended = 0, drawings = 0
+    let controller = PrivateLifecycle(clock: clock, events: events, expires: expires, hide: { hidden += 1 }, ended: { _, _ in ended += 1 })
+    controller.start()
+    guard events.registered == Set(PrivateEvent.allCases) else { return false }
+    let generation = controller.generation
+    if scenario != "idle-60" {
+        guard controller.begin() == generation, controller.begin() == nil,
+              !controller.accepts(generation + 1), !controller.ready(generation + 1), !controller.stored(generation + 1) else { return false }
+        if scenario.hasSuffix("shown") || scenario == "shown-60" {
+            guard controller.ready(generation) else { return false }
+            clock.advance(10)
+            guard controller.display({ drawings += 1 }) else { return false }
+        }
+    }
+    if scenario == "idle-60" || scenario == "shown-60" {
+        clock.advance(59)
+        guard controller.alive, hidden == 0 else { return false }
+        clock.advance(1)
+    } else if scenario.hasPrefix("expires-") {
+        // A displayed QR has only two seconds left: display must not extend the invitation TTL.
+        clock.advance(scenario.hasSuffix("shown") ? 1 : 11)
+        guard controller.alive, hidden == 0 else { return false }
+        clock.advance(1)
+    } else if scenario == "clock-jump" || scenario == "clock-jump-shown" {
+        clock.now.addTimeInterval(601)
+        if scenario == "clock-jump" { guard !controller.ready(generation) else { return false } }
+        else { guard !controller.display({ drawings += 1 }) else { return false } }
+    } else {
+        let suffix = scenario.hasSuffix("-pending") ? "-pending" : "-shown"
+        guard let event = PrivateEvent(rawValue: String(scenario.dropLast(suffix.count))) else { return false }
+        events.post(event)
+    }
+    let before = drawings
+    guard !controller.alive, hidden == 1, ended == 1,
+          !controller.accepts(generation), controller.begin() == nil, !controller.ready(generation),
+          controller.storing() == nil, !controller.stored(generation),
+          !controller.display({ drawings += 1 }), drawings == before else { return false }
+    // Already queued timers, duplicate events and replies cannot display or finish a second time.
+    clock.advance(1000); PrivateEvent.allCases.forEach { events.post($0) }; controller.finish(.cancelled)
+    return hidden == 1 && ended == 1 && drawings == before && events.registered.isEmpty
+}
+private let lifecycleScenarios = ["idle-60", "shown-60", "expires-pending", "expires-shown", "clock-jump", "clock-jump-shown",
+    "locked-pending", "locked-shown", "sleep-pending", "sleep-shown", "inactive-pending", "inactive-shown",
+    "session-inactive-pending", "session-inactive-shown", "window-closed-pending", "window-closed-shown",
+    "controller-lost-pending", "controller-lost-shown", "cancel-pending", "cancel-shown", "terminate-pending", "terminate-shown"]
 
 @MainActor
 private final class LiveController: NSObject, NSApplicationDelegate {
@@ -317,10 +541,8 @@ private final class LiveController: NSObject, NSApplicationDelegate {
     private var button: NSButton?
     private var image: NSImageView?
     private var vault: Vault?
-    private let lifetime = Lifetime()
-    private var live: Bool { lifetime.alive }
-    private var pending = false, started = false, shown = false, finished = false
-    private var timer: Timer?
+    private var events: SystemEvents?
+    private var lifetime: PrivateLifecycle?
     init(_ io: FrameIO, _ open: OpenMessage) { self.io = io; self.open = open }
     func applicationDidFinishLaunching(_ notification: Notification) {
         let view = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 480))
@@ -334,26 +556,25 @@ private final class LiveController: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentRect: view.frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "AIMMO"; window.contentView = view; window.isRestorable = false
         window.isReleasedWhenClosed = false; window.center(); self.window = window
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.finish(.cancelled) } }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.finish(.cancelled) } }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.finish(.cancelled) } }
-        DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in DispatchQueue.main.async { self?.finish(.cancelled) } }
-        timer = Timer.scheduledTimer(withTimeInterval: min(60, open.expires?.timeIntervalSinceNow ?? 60), repeats: false) { [weak self] _ in DispatchQueue.main.async { self?.finish(.timeout) } }
+        let events = SystemEvents(window); self.events = events
+        let lifetime = PrivateLifecycle(clock: SystemClock(), events: events, expires: open.expires,
+            hide: { [weak self] in self?.clearDisplay() }, ended: { [weak self] failure, shown in self?.complete(failure, shown) })
+        self.lifetime = lifetime; lifetime.start()
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         let io = self.io
         DispatchQueue.global().async { [weak self] in
             do {
                 while true { let message = try io.receive(timeout: 65); DispatchQueue.main.async { self?.receive(message) } }
-            } catch { DispatchQueue.main.async { self?.finish(error as? Refusal ?? .protocol) } }
+            } catch { DispatchQueue.main.async { self?.events?.post(.controllerLost) } }
         }
     }
-    @objc private func cancel() { finish(.cancelled) }
+    @objc private func cancel() { events?.post(.cancel) }
     @objc private func begin() {
-        guard live, !started else { return }
+        guard let generation = lifetime?.begin() else { return }
         do { try open.current() } catch { finish(.refused); return }
-        started = true; pending = true; button?.isEnabled = false
+        button?.isEnabled = false
         let vault = RealVault(); self.vault = vault
-        let operation = open.operation, fingerprint = open.fingerprint, generation = lifetime.generation
+        let operation = open.operation, fingerprint = open.fingerprint
         DispatchQueue.global().async { [weak self] in
             do {
                 if operation == "initialize" {
@@ -367,8 +588,7 @@ private final class LiveController: NSObject, NSApplicationDelegate {
         }
     }
     private func ready(_ data: Data?, _ generation: Int) {
-        guard lifetime.accepts(generation), started, pending else { return }
-        pending = false
+        guard lifetime?.ready(generation) == true else { return }
         do {
             try open.current()
             guard NSApp.isActive else { throw Refusal.cancelled }
@@ -377,45 +597,50 @@ private final class LiveController: NSObject, NSApplicationDelegate {
         } catch { finish(error as? Refusal ?? .protocol) }
     }
     private func receive(_ value: [String: Any]) {
-        guard live else { return }
+        guard let lifetime = lifetime, lifetime.accepts(lifetime.generation) else { return }
         do {
             if value["type"] as? String == "cancel" { try command(value, type: "cancel", session: open.session); finish(.cancelled); return }
-            guard started, !pending else { throw Refusal.protocol }
+            guard lifetime.started, !lifetime.pending else { throw Refusal.protocol }
             try open.current()
             if open.operation == "initialize" {
                 try command(value, type: "store", session: open.session, extra: ["pkcs8", "spki", "fingerprint"])
                 let record = try VaultRecord(value)
-                pending = true
-                let vault = self.vault!, generation = lifetime.generation
+                guard let generation = lifetime.storing() else { throw Refusal.protocol }
+                let vault = self.vault!
                 DispatchQueue.global().async { [weak self] in
                     do { try vault.add(record); DispatchQueue.main.async { self?.stored(generation) } }
                     catch { DispatchQueue.main.async { self?.finish(error as? Refusal ?? .unavailable) } }
                 }
             } else {
-                guard !shown, NSApp.isActive else { throw Refusal.protocol }
+                guard !lifetime.shown, NSApp.isActive else { throw Refusal.protocol }
                 let text = try displayURL(value, session: open.session)
                 let cgImage = try qrImage(text)
                 let image = NSImageView(frame: NSRect(x: 24, y: 68, width: 352, height: 352))
                 image.image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
                 image.imageScaling = .scaleProportionallyUpOrDown; image.setAccessibilityLabel("Code temporaire")
-                window?.contentView?.addSubview(image); self.image = image; button?.removeFromSuperview(); shown = true
-                timer?.invalidate(); timer = Timer.scheduledTimer(withTimeInterval: min(60, open.expires!.timeIntervalSinceNow), repeats: false) { [weak self] _ in DispatchQueue.main.async { self?.finish(nil) } }
+                guard lifetime.display({
+                    window?.contentView?.addSubview(image); self.image = image; button?.removeFromSuperview()
+                }) else { return }
                 try io.send(reply("shown", open.session))
             }
         } catch { finish(error as? Refusal ?? .protocol) }
     }
-    private func stored(_ generation: Int) { guard lifetime.accepts(generation) else { return }; do { try io.send(reply("stored", open.session)); finish(nil) } catch { finish(.cancelled) } }
-    func applicationDidResignActive(_ notification: Notification) { lifetime.inactivate(pending: pending, shown: shown); if !live { finish(.cancelled) } }
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { finish(.cancelled); return .terminateCancel }
-    private func finish(_ failure: Refusal?) {
-        guard !finished else { return }; finished = true; lifetime.close(); timer?.invalidate(); vault?.close()
+    private func stored(_ generation: Int) { guard lifetime?.stored(generation) == true else { return }; do { try io.send(reply("stored", open.session)); finish(nil) } catch { finish(.cancelled) } }
+    func applicationDidResignActive(_ notification: Notification) { events?.post(.inactive) }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply { events?.post(.terminate); return .terminateCancel }
+    private func finish(_ failure: Refusal?) { lifetime?.finish(failure) }
+    private func clearDisplay() {
+        vault?.close()
         image?.image = nil; image?.removeFromSuperview(); image = nil; window?.orderOut(nil)
+    }
+    private func complete(_ failure: Refusal?, _ shown: Bool) {
         if shown { try? io.send(reply("closed", open.session)) }
         else if let failure = failure { var value = reply("error", open.session); value["code"] = failure.rawValue; try? io.send(value) }
         Darwin.exit(failure == nil ? 0 : 1)
     }
 }
 
+@MainActor
 private func pureProof() -> Int32 {
     let record = try! VaultRecord(["version": 1, "type": "fixture", "pkcs8": Data("invented private bytes".utf8).base64EncodedString(),
                                   "spki": Data("invented public bytes".utf8).base64EncodedString(), "fingerprint": fingerprintOf(Data("invented public bytes".utf8))], fixture: true)
@@ -433,21 +658,23 @@ private func pureProof() -> Int32 {
     var frameClosed = false
     do { _ = try OpenMessage(["version": 1, "type": "open", "operation": "initialize", "session": String(repeating: "a", count: 32), "manualControlReturned": 1, "privateContextEstablished": true, "deliveryProven": true]) }
     catch { frameClosed = true }
-    let lifetime = Lifetime(), generation = 0
-    let wasLive = lifetime.accepts(generation)
-    lifetime.close()
-    let pendingLifetime = Lifetime(), pendingGeneration = 0
-    pendingLifetime.inactivate(pending: true, shown: false)
     let result: [String: Bool] = ["qrRoundTrip": pureQRProof(), "vaultDouble": double, "framesClosed": frameClosed,
-                                "lifecycleClosed": wasLive && !lifetime.accepts(generation) && !pendingLifetime.accepts(pendingGeneration), "noWindow": NSApp == nil, "realVaultUntouched": RealVault.touches == 0]
-    let data = try! JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])
-    FileHandle.standardOutput.write(data); FileHandle.standardOutput.write(Data([10]))
+                                "lifecycleClosed": systemClockProof() && lifecycleScenarios.allSatisfy { lifecycleProof($0) }, "noWindow": NSApp == nil, "realVaultUntouched": RealVault.touches == 0]
+    do { try FrameIO().send(result) } catch { return 1 }
     return result.values.allSatisfy { $0 } ? 0 : 1
 }
 
 signal(SIGPIPE, SIG_IGN)
 let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments == ["--proof"] { Darwin.exit(pureProof()) }
+if arguments == ["--proof"] { Darwin.exit(MainActor.assumeIsolated { pureProof() }) }
+if arguments.count == 2, arguments[0] == "--proof-lifecycle", lifecycleScenarios.contains(arguments[1]) {
+    let status: Int32 = MainActor.assumeIsolated {
+        let result: [String: Bool] = ["checksPassed": lifecycleProof(arguments[1]), "noWindow": NSApp == nil, "realVaultUntouched": RealVault.touches == 0]
+        do { try FrameIO().send(result) } catch { return 1 }
+        return result.values.allSatisfy { $0 } ? 0 : 1
+    }
+    Darwin.exit(status)
+}
 do {
     guard arguments == ["--session"] || arguments == ["--proof-fd"] else { throw Refusal.protocol }
     let io = try FrameIO()

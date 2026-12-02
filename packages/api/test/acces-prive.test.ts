@@ -30,6 +30,25 @@ function compile() {
   if (result.status !== 0 || !existsSync(binary)) throw new Error('Compilation de la preuve native refusée.');
   compiled = true;
 }
+function proof(mode: string, ...args: string[]) {
+  compile();
+  const result = spawnSync(binary, [mode, ...args], { timeout: 20_000,
+    stdio: ['ignore', 'pipe', 'pipe', 'pipe'], maxBuffer: 16_384, env: { PATH: '/usr/bin:/bin' } });
+  expect(result.status).toBe(0);
+  const output = String(result.stdout || '') + String(result.stderr || '');
+  expect(Buffer.byteLength(output)).toBeLessThanOrEqual(8192);
+  expect([pkcs8, spki, link, 'invitation=', Buffer.from('invented private bytes').toString('base64'), Buffer.from('invented public bytes').toString('base64')].some((value) => output.includes(value))).toBe(false);
+  const bytes = Buffer.from(result.output[3] || []);
+  expect(bytes.length).toBeGreaterThan(4);
+  const length = bytes.readUInt32BE(0);
+  expect(length).toBeGreaterThan(0); expect(length).toBeLessThanOrEqual(4096);
+  expect(bytes.length).toBe(length + 4);
+  let value: Record<string, unknown>;
+  try { value = JSON.parse(bytes.subarray(4).toString('utf8')) as Record<string, unknown>; }
+  catch { throw new Error('Preuve native refusée.'); }
+  expect(Object.values(value).every((item) => item === true)).toBe(true);
+  return value;
+}
 function frame(value: unknown) {
   const bytes = Buffer.from(JSON.stringify(value));
   const header = Buffer.alloc(4); header.writeUInt32BE(bytes.length);
@@ -69,14 +88,19 @@ afterAll(() => { for (const child of children) if (child.exitCode === null) chil
 
 native('ACC02 · coffre double et remise native privée sans fenêtre', () => {
   it('[R13] compile et exécute CoreImage et Vision en mémoire, avec seules preuves booléennes', () => {
-    compile();
-    const result = spawnSync(binary, ['--proof'], { encoding: 'utf8', timeout: 20_000, env: { PATH: '/usr/bin:/bin' } });
-    expect(result.status).toBe(0);
-    const proof = JSON.parse(result.stdout);
-    expect(Object.keys(proof).sort()).toEqual(['framesClosed', 'lifecycleClosed', 'noWindow', 'qrRoundTrip', 'realVaultUntouched', 'vaultDouble']);
-    expect(Object.values(proof).every((value) => value === true)).toBe(true);
-    expect(result.stderr).toBe('');
+    const result = proof('--proof');
+    expect(Object.keys(result).sort()).toEqual(['framesClosed', 'lifecycleClosed', 'noWindow', 'qrRoundTrip', 'realVaultUntouched', 'vaultDouble']);
   }, 120_000);
+
+  for (const scenario of ['idle-60', 'shown-60', 'expires-pending', 'expires-shown', 'clock-jump', 'clock-jump-shown',
+    'locked-pending', 'locked-shown', 'sleep-pending', 'sleep-shown', 'inactive-pending', 'inactive-shown',
+    'session-inactive-pending', 'session-inactive-shown', 'window-closed-pending', 'window-closed-shown',
+    'controller-lost-pending', 'controller-lost-shown', 'cancel-pending', 'cancel-shown', 'terminate-pending', 'terminate-shown']) {
+    it('[R13] le contrôleur commun ferme '+scenario+' et refuse toutes les réponses tardives sans fenêtre ni coffre', () => {
+      const result = proof('--proof-lifecycle', scenario);
+      expect(Object.keys(result).sort()).toEqual(['checksPassed', 'noWindow', 'realVaultUntouched']);
+    }, 120_000);
+  }
 
   it('[R13] le vrai fd3 reçoit une clé inventée puis montre et ferme seulement la même session', async () => {
     const p = connect(); p.send(fixture); p.send(open());
