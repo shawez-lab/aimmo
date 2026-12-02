@@ -99,6 +99,8 @@ jobs:
       - run: npm ci
       - name: Construction iPhone sans signature
         run: npm run build:ios --workspace @aimmo/mobile
+      - name: Le prédicat Foundation du volet de connexion
+        run: npm test -- packages/api/test/mobile-ios-ui.test.ts --maxWorkers=1
       - name: La vraie WebView iPhone par XCUITest
         run: npm run test:ios --workspace @aimmo/mobile
       - uses: actions/upload-artifact@v4
@@ -126,8 +128,8 @@ jobs:
       - run: npm ci
       - name: Navigateur de vérification
         run: |
-          npm install --no-save --package-lock=false playwright@1.65.1
-          npx playwright install --with-deps chromium
+          node packages/mobile/scripts/install-proof-playwright.mjs
+          node node_modules/playwright/cli.js install --with-deps chromium
       - name: Types, paquet embarqué et ouverture
         run: |
           npm run check

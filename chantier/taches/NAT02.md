@@ -15,3 +15,14 @@ Préparation isolée au-dessus de NAT01. Le parent NAT01 final sera repris avant
 Le contrôle du catalogue est une mesure partielle. Les scripts de démarrage injectés par le SDK doivent entrer dans le total : le lot de mesure complète et de réduction reste une condition avant de présenter le natif comme prêt, sans relever les 49 152 octets.
 
 Relecture du 2 décembre, P2 sur #865 : l’écran anglais déjà livré partage ses deux identifiants avec le routage DS007 web. Sa porte native doit accepter ces liens au lancement, avant le routeur et à chaud, avec les mêmes refus d’origine, de recherche et d’identifiants. Quatre rouges réels sont conservés avant l’ajout de la seule entrée anglais à deux identifiants ; aucun autre écran ni contrôle élargi.
+
+Diagnostic du vrai job iPhone 143390640380 sur e451153b : après le tap, la hiérarchie conserve le volet fermé. Le sélecteur exact du texte désigne son bouton enfant de 21 points ; le volet entier mesure 49 points et porte le signe du CSS. Préparation limitée au sélecteur XCUITest du bouton parent, pour les deux états fermé et ouvert. Aucun DOM, produit, accès, assertion, délai ou geste du parcours ne change.
+
+Le prédicat Swift réellement employé est exécuté par Foundation contre une réduction sans identifiants privés de cette hiérarchie. Rouge avant correction, puis choix du parent vérifié aux deux états et refus d'un autre volet. Ce test s'exécute obligatoirement dans le job macOS avant XCUITest ; ailleurs, son cas Foundation se signale sauté. La préparation et les vérifications Node ne prouvent pas le nouveau tap iPhone : la confirmation SDK reste nécessaire.
+
+
+### Notice réservée au HTML natif
+
+La phrase d’aide sur la clé d’appareil n’est pas utile dans les deux pages web. Elle est désormais ajoutée uniquement aux HTML embarqués de l’agent et de la direction, avant la construction du paquet, au même emplacement et sans modifier son texte. L’ancre doit être unique ; une ancre absente ou répétée et une notice déjà présente ferment la construction. Le catalogue reçu reste intact.
+
+Les essais Node vérifient les deux pages web sans notice, la notice identique une fois dans les HTML natifs agent, direction et racine, le refus des ancres invalides et le catalogue inchangé. La mesure Node22 isole un gain HTML de 77 octets compressés ; le script et les styles publics restent identiques. BR103 conserve son assertion et sa réserve de 8 000 octets. Ce correctif n’annonce aucune compilation SDK ni réussite de la distribution.

@@ -29,7 +29,7 @@ import { PROSPECTION_ENTRY_HTML, PROSPECTION_JS } from './prospection.ts';
 import { BIBLIOTHEQUE_ENTRY_HTML, BIBLIOTHEQUE_JS } from './bibliotheque.ts';
 import { ENGAGEMENTS_ENTRY_HTML, ENGAGEMENTS_JS } from './engagements.ts';
 import { LICENCES_ENTRY_HTML, LICENCES_JS } from './licences.ts';
-import { CLES_JS, NATIVE_KEY_NOTICE, clesEntryHtml } from './cles.ts';
+import { CLES_JS, clesEntryHtml } from './cles.ts';
 import { PHASES_ENTRY_HTML, PHASES_JS } from './phases.ts';
 import { GUIDES_PHOTO_ENTRY_HTML, GUIDES_PHOTO_JS } from './guides-photo.ts';
 import { CHARGEUR_JS } from './chargeur.ts';
@@ -141,7 +141,6 @@ ${CLIENTS_TAB_HTML}${MES_BIENS_TAB_HTML}<button id="outils-ouvrir" type="button"
 <section id="connexion" hidden>
 <h2 id="connexion-titre">Connexion</h2>
 <button id="entrer-appareil" type="button" hidden>Entrer avec la clé de cet appareil</button>
-<p id="connexion-cle-appareil" class="doux" hidden>${NATIVE_KEY_NOTICE}</p>
 <p>Nouveau téléphone, ou téléphone perdu : demandez à la direction votre lien d’accès. Il ouvre AIMMO d’un appui, rien à taper.</p>
 <details><summary>J’ai une clé personnelle</summary>
 <form id="form-connexion" autocomplete="off">
@@ -344,7 +343,6 @@ body { --sidebar-width: 12rem; }
 }
 main { max-width: var(--colonne); margin: 0 auto; padding: var(--e-5) var(--e-4) var(--e-8); }
 main > section > h2 { font-size: var(--t-xxl); margin: var(--e-2) 0 var(--e-4); }
-#bien-titre { overflow-wrap: anywhere; }
 #bonjour::after { content: ""; display: block; width: 48px; height: 4px; margin-top: var(--e-3); background: var(--moutarde); border-radius: var(--r-rond); }
 #connexion { padding-top: var(--e-6); }
 #connexion form button { width: 100%; margin-top: var(--e-5); }

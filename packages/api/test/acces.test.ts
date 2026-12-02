@@ -6,7 +6,7 @@ import { handleRequest, sha256Hex } from '../src/index.ts';
 import { fromD1 } from '../src/d1.ts';
 import { exchangeInvitation, mergeKeys, parseGrants, randomToken } from '../src/acces.ts';
 import { AGENT_APP_FILES } from '../src/agent-app.ts';
-import { createAccess, invitationLink, invitationMail, invitationSql, invitationSummary, readRequest, sendFailureDetail, sha256, writeSummary, inputsFromEvent, type Runner } from '../outils/creer-acces.ts';
+import { createAccess, invitationLink, invitationMail, invitationSql, invitationSummary, readRequest, sendFailureDetail, sha256, writeSummary, inputsFromEvent, repositoryMetadata, type Runner } from '../outils/creer-acces.ts';
 import { vi } from 'vitest';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,12 @@ import { loadMigrations } from '../../core/test/migrations.ts';
 import { describeWithSqlite, openMemoryDatabase, type SqliteDatabase } from '../../core/test/sqlite.ts';
 import { fakeD1 } from './fake-d1.ts';
 import { fakeDocument, pageIds } from './fake-dom.ts';
+import { randomBytes } from 'node:crypto';
+
+vi.mock('node:crypto', async (original) => {
+  const crypto = await original<typeof import('node:crypto')>();
+  return { ...crypto, randomBytes: vi.fn(crypto.randomBytes) };
+});
 
 // Tout est inventé : personnes, adresses, réseau, clés.
 const ENV = {
@@ -28,6 +34,103 @@ const ENV = {
 const BASE = 'https://aimmo-api.example.workers.dev';
 const T0 = new Date('2026-11-02T09:00:00.000Z');
 const SECRET_KEY = 'test-cle-secret-direction-zzzzzzzzzzzzzzzzzzzzzz';
+
+const REPOSITORY = 'invented/aimmo';
+const PRIVATE_REPOSITORY = { full_name: REPOSITORY, private: true, visibility: 'private' };
+const UNSAFE_REPOSITORIES: [string, unknown][] = [
+  ['public', { full_name: REPOSITORY, private: false, visibility: 'public' }],
+  ['absent', undefined], ['null', null], ['tableau', []],
+  ['chaîne true', { full_name: REPOSITORY, private: 'true' }],
+  ['nombre 1', { full_name: REPOSITORY, private: 1 }],
+  ['visibilité seule', { full_name: REPOSITORY, visibility: 'private' }],
+  ['contradictoire', { ...PRIVATE_REPOSITORY, visibility: 'public' }],
+  ['autre dépôt', { ...PRIVATE_REPOSITORY, full_name: 'invented/other' }],
+];
+
+describe('SEC01 · aucun lien d’accès dans un résumé public ou inconnu', () => {
+  const env = { ...ENV, ACCES_REMISE: ' resume ', GITHUB_REPOSITORY: REPOSITORY, GITHUB_STEP_SUMMARY: '/invented/summary' };
+  function runner(metadata: unknown) {
+    return {
+      repository: vi.fn(async () => metadata),
+      d1: vi.fn(() => ({ ok: true })), send: vi.fn(async () => ({ ok: true, detail: '' })),
+      summary: vi.fn(() => ({ ok: true })), log: vi.fn(), now: vi.fn(() => T0),
+    };
+  }
+  it('[R13] la lecture REST refuse les erreurs et JSON illisibles sans exposer leur contenu', () => {
+    const response = (status: number, stdout: string) => ({ status, stdout, stderr: '', pid: 0, output: [], signal: null });
+    const read = vi.fn(() => response(0, JSON.stringify(PRIVATE_REPOSITORY)));
+    expect(repositoryMetadata(REPOSITORY, read)).toEqual(PRIVATE_REPOSITORY);
+    expect(read.mock.calls.length).toBe(1);
+    expect(repositoryMetadata(REPOSITORY, () => response(0, 'JSON illisible inventé'))).toBeNull();
+    expect(repositoryMetadata(REPOSITORY, () => response(1, 'détail réseau inventé'))).toBeNull();
+    expect(repositoryMetadata(REPOSITORY, () => { throw new Error('détail réseau inventé'); })).toBeNull();
+    read.mockClear(); expect(repositoryMetadata(undefined, read)).toBeNull(); expect(read.mock.calls.length).toBe(0);
+  });
+  it.each(UNSAFE_REPOSITORIES)('[R13] %s refuse avant jeton, SQL, mail ou résumé', async (_label, metadata) => {
+    const r = runner(metadata); vi.mocked(randomBytes).mockClear();
+    expect(await createAccess(env, r)).toBe(false);
+    expect(vi.mocked(randomBytes).mock.calls.length).toBe(0);
+    expect(r.now.mock.calls.length).toBe(0); expect(r.d1.mock.calls.length).toBe(0);
+    expect(r.send.mock.calls.length).toBe(0); expect(r.summary.mock.calls.length).toBe(0);
+    expect(r.log.mock.calls.map((call) => call.join(' ')).join('\n')).not.toMatch(/invitation=|invented\/|[A-Za-z0-9_-]{43}/);
+  });
+  it('[R13] erreur REST et dépôt attendu absent ferment avant génération', async () => {
+    const r = runner(PRIVATE_REPOSITORY); r.repository.mockRejectedValue(new Error('détail réseau inventé'));
+    vi.mocked(randomBytes).mockClear(); expect(await createAccess(env, r)).toBe(false);
+    expect(await createAccess({ ...env, GITHUB_REPOSITORY: undefined }, runner(PRIVATE_REPOSITORY))).toBe(false);
+    expect(vi.mocked(randomBytes).mock.calls.length).toBe(0); expect(r.d1.mock.calls.length).toBe(0);
+  });
+  it('[R13] une destination absente ferme même avec une fonction de résumé', async () => {
+    const r = runner(PRIVATE_REPOSITORY); vi.mocked(randomBytes).mockClear();
+    expect(await createAccess({ ...env, GITHUB_STEP_SUMMARY: undefined }, r)).toBe(false);
+    expect(vi.mocked(randomBytes).mock.calls.length).toBe(0); expect(r.d1.mock.calls.length).toBe(0);
+  });
+  it.each(['public', 'erreur'])('[R13] privé puis %s ne remet aucun lien après SQL', async (change) => {
+    const r = runner(PRIVATE_REPOSITORY);
+    r.repository.mockResolvedValueOnce(PRIVATE_REPOSITORY);
+    if (change === 'public') r.repository.mockResolvedValueOnce({ ...PRIVATE_REPOSITORY, private: false, visibility: 'public' });
+    else r.repository.mockRejectedValueOnce(new Error('détail réseau inventé'));
+    expect(await createAccess(env, r)).toBe(false);
+    expect(r.d1.mock.calls.length).toBe(1); expect(r.send.mock.calls.length).toBe(0); expect(r.summary.mock.calls.length).toBe(0);
+  });
+  it.each(UNSAFE_REPOSITORIES)('[R200] mail conserve son circuit pour %s sans consulter la visibilité', async (_label, metadata) => {
+    const r = runner(metadata); expect(await createAccess(ENV, r)).toBe(true);
+    expect(r.repository.mock.calls.length).toBe(0); expect(r.d1.mock.calls.length).toBe(1);
+    expect(r.send.mock.calls.length).toBe(1); expect(r.summary.mock.calls.length).toBe(0);
+  });
+  it.each([['privé', PRIVATE_REPOSITORY, 0], ...UNSAFE_REPOSITORIES.map(([name, value]) => [name, value, 1])])('[R13] le vrai préflight workflow : %s', (_label, metadata, expected) => {
+    const yml = readFileSync(new URL('../../../.github/workflows/creer-acces.yml', import.meta.url), 'utf8');
+    const block = /- name: Confidentialité du résumé avant toute écriture([\s\S]*?)- name: Secrets Cloudflare/.exec(yml)?.[1];
+    expect(block, 'défense avant migrations et invitation').toBeDefined();
+    expect(yml.indexOf('Confidentialité du résumé')).toBeLessThan(yml.indexOf('Base D1 et migrations'));
+    const code = /node -e '([\s\S]*?)'\s*$/.exec(block!)?.[1]; expect(code).toBeTruthy();
+    let status = 0; const errors: string[] = [], calls: unknown[] = [];
+    try {
+      runInNewContext(code!, {
+        require: (name: string) => { expect(name).toBe('node:child_process'); return { execFileSync: (command: string, args: string[]) => { calls.push([command, args]); return JSON.stringify(metadata); } }; },
+        process: { env: { ACCES_REMISE: 'resume', GITHUB_REPOSITORY: REPOSITORY }, exit: (exitCode: number) => { throw { exitCode }; } },
+        console: { error: (line: string) => errors.push(line) },
+      });
+    } catch (error) { if (error !== null && typeof error === 'object' && 'exitCode' in error) status = Number(error.exitCode); else throw error; }
+    expect(status).toBe(expected); expect(calls).toEqual([['gh', ['api', 'repos/' + REPOSITORY]]]);
+    expect(errors.join('\n')).not.toMatch(/invitation=|invented\/|[A-Za-z0-9_-]{43}/);
+  });
+  it.each([['mail', 0], ['resume', 1]])('[R13, R200] le préflight %s ne divulgue pas une erreur REST', (mode, expected) => {
+    const yml = readFileSync(new URL('../../../.github/workflows/creer-acces.yml', import.meta.url), 'utf8');
+    const block = /- name: Confidentialité du résumé avant toute écriture([\s\S]*?)- name: Secrets Cloudflare/.exec(yml)![1]!;
+    const code = /node -e '([\s\S]*?)'\s*$/.exec(block)![1]!;
+    let status = 0, calls = 0; const errors: string[] = [];
+    try {
+      runInNewContext(code, {
+        require: () => ({ execFileSync: () => { calls++; throw new Error('détail réseau inventé'); } }),
+        process: { env: { ACCES_REMISE: mode, GITHUB_REPOSITORY: REPOSITORY }, exit: (exitCode: number) => { throw { exitCode }; } },
+        console: { error: (line: string) => errors.push(line) },
+      });
+    } catch (error) { if (error !== null && typeof error === 'object' && 'exitCode' in error) status = Number(error.exitCode); else throw error; }
+    expect(status).toBe(expected); expect(calls).toBe(mode === 'mail' ? 0 : 1);
+    expect(errors.join('\n')).not.toContain('détail réseau inventé');
+  });
+});
 
 interface World {
   raw: SqliteDatabase;
@@ -268,10 +371,11 @@ describeWithSqlite('Z02 · lien d’invitation à usage unique', () => {
 });
 
 describeWithSqlite('Z04 · lien remis dans le résumé du travail, sans mail', () => {
-  const RESUME = { ACCES_REMISE: 'resume', ACCES_PRENOM: 'Camille', ACCES_NOM: 'Exemple', ACCES_RESEAU: 'reseau-essai', ACCES_AGENT: 'agent-direction' };
+  const RESUME = { ACCES_REMISE: 'resume', ACCES_PRENOM: 'Camille', ACCES_NOM: 'Exemple', ACCES_RESEAU: 'reseau-essai', ACCES_AGENT: 'agent-direction', GITHUB_REPOSITORY: REPOSITORY, GITHUB_STEP_SUMMARY: '/invented/summary' };
 
   function runnerFor(w: World, out: { logs: string[]; summaries: string[]; sent: number; sql: string }, summaryOk = true): Runner {
     return {
+      repository: () => PRIVATE_REPOSITORY,
       d1(file) {
         out.sql = readFileSync(file, 'utf8');
         w.sql(out.sql);
