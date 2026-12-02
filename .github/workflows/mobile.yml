@@ -125,6 +125,34 @@ jobs:
             packages/mobile/build/startup-ios-diagnostic.json
           retention-days: 7
 
+  ios-archive:
+    name: iPhone archive appareil non signée
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Xcode compatible avec Capacitor 8
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+      - run: npm ci
+      - name: Vraie archive iphoneos arm64 sans signature
+        run: npm run build:ios:archive --workspace @aimmo/mobile
+      - name: Conserver le bundle et ses permissions dans une archive de vérification
+        run: |
+          test -d packages/mobile/build/ios-device/AIMMO.xcarchive
+          tar -czf "$RUNNER_TEMP/aimmo-iphone-archive-non-signee.tar.gz" -C packages/mobile/build/ios-device AIMMO.xcarchive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aimmo-iphone-archive-non-signee
+          path: |
+            ${{ runner.temp }}/aimmo-iphone-archive-non-signee.tar.gz
+            packages/mobile/build/ios-device/archive-report.json
+          if-no-files-found: error
+          retention-days: 7
+
   shell:
     name: Coquille embarquée hors réseau
     runs-on: ubuntu-latest
