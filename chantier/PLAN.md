@@ -353,7 +353,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Rouge réel à 320 pixels en clair/sombre avant le CSS, puis quatre cas verts, document353à 320 pixels et captures à 100 pour cent identiques. Quatre anciens parcours B repris verts ; 32 audits Axe sans violation, clics et retours réels, check/garde-fous et relectures propres. Suite commune puis Vérifier et Codex du dernier commit avant fusion.
 
 ### QA10 · Vérifier le geste de capture dans son propriétaire servi
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #878 fusionnée par 5ba88194 ; Vérifier et Codex propres sur 35f1ae7f. Contrôle du geste dans le module réellement servi et dans le monolithe ; module manquant et déclaration erronée refusés. Produit inchangé, dix régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Contrôle compatible avec la forme monolithique actuelle et la vente différée. Le routeur servi détermine un propriétaire fermé ; aucun repli si le module annoncé manque.
 - Critères : Ancien rouge conservé, propriétaires absent ou erroné et texte retiré refusés. Ciblés sur les deux formes, check, garde-fous et suite complète verts avant proposition. À fusionner avant NAT07a.
