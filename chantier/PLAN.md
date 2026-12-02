@@ -13,6 +13,15 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 - H13 : Claude est retenu ; l'organisation Claude Console Shawez Immo est déclarée créée le 18/10. Les secrets Worker, la clé et l'empreinte H14 et les accès H22 sont à créer et vérifier par Codex coordinateur. Aucun de ces réglages n'est marqué fait sans preuve.
 - Apple Developer et Meta : ouverture des comptes autorisée ; préparation de TestFlight autorisée. Shawez seul saisit les mots de passe et codes et effectue les paiements ; Codex coordinateur regroupe les étapes qui le nécessitent dans une seule demande. Aucun compte, abonnement ou accord de plateforme n'est déclaré obtenu par cette seule autorisation.
 
+## Protection des accès du chantier
+
+### SEC01 · Fermer la remise d’un lien dans un dépôt public
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : refuser la remise resume du workflow et de l’outil d’accès lorsque le dépôt exact est public ou sa visibilité ne peut pas être vérifiée, avant création du jeton et toute écriture.
+- Critères : métadonnée REST récente du dépôt exact, public ou visibilité inconnue fermés avant jeton/SQL et nouvelle vérification avant Summary ; aucune clé dans un résumé public ; envoi mail existant et contrôles d’authentification inchangés ; tests inventés, check et garde-fous verts, suite complète avant proposition.
+- Suivi : correctif local préparé après le refus préventif du 2 décembre. Aucun nouveau lien ni accès réel créé. Le contrôle manuel de Shawez reste en attente ; aucun navigateur repris.
+
 ## Fiabilité des preuves de design
 
 ### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
