@@ -233,7 +233,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT07a · Charger l’écran Mettre en vente au geste
 - Statut : en cours
-- Validation du 2026-12-02 : Chaîne figée : cinq suites individuelles vertes QA14/NAT02/NAT06/NAT02e/DS070c. Contrôleur historique sorti réellement1 : NAT07a compte8 383réussis,4sauts et un faux positif R13, fragment06-00 dans un UUID inventé. Aucune fuite de coordonnées ou conversation. Rouge conservé et confirmé par injection déterministe ; QA15 stabilise uniquement la fixture, sans changer les contrôles ni le produit. Quatre suites suivantes jamais lancées. Reprise distincte à revoir, aucune tête native corrigée publiée.
+- Validation du 2026-12-02 : Tête21c10fc0/tree4c16389 inchangée, reprise unique ordinaire réellement0 :711fichiers,8 384réussis et4sauts, sources/modes/refs/pools intacts. Le rouge historique R13 et global1 restent conservés séparément. NAT07b/c passent aussi leurs propres suites ; NAT07d et NAT08 en cours. Aucun nouveau head distant ni résultat SDK conforme annoncé.
 - Avancement : Gel77784b29, six fichiers propres, 90 tests ciblés/check/garde-fous/build verts. Huit parcours Chromium avant/après et captures inventées verts. Catalogue 44 712 à 41 530, SDK exclu ; prochaine suite commune et total réel requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT06
 - Objectif : Charger Mettre en vente au geste sans modifier journée, SDK, droits ni plafond. Gelcae84eaf sur9538 : six propres, 90 ciblés et trio partiel check/garde-fous verts. Contrats des enfants armoire et identifiants avec underscore corrigés et relus. Captures, suite complète et total SDK restent attendus.
@@ -387,18 +387,18 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Installer Playwright et son cœur dans un projet temporaire isolé, sans nouvelle résolution du graphe produit ni modification de son verrou.
 - Critères : Sept régressions et véritables installations isolées Node22/npm vertes ; graphe produit volontairement impossible sans incidence ; versions exactes, deux liens de modules seulement, aucun npx ni dépendance produit ajoutée.
-- Suivi : Stage individuel94ad23cb terminé0 :695fichiers,8 245réussis et4sauts, source/modes/refs/pools inchangés. Nouvelle chaîne de10stages locale préparée et contrôlée ; chaque stage aura sa propre suite complète. Aucun résultat distant ancien repris, proposition non publiée à ce point.
+- Suivi : Huit stages sélectionnés ont chacun une vraie suite complète0 sur leur tête exacte : QA14/NAT02/NAT06/NAT02e/DS070c du contrôleur historique et NAT07a/b/c de la reprise distincte. L’ancien global1 et le rouge UUID restent intacts ; la reprise NAT07a a réellement fini0 sans changer son test. NAT07d et NAT08 sont encore en suite, puis postvalidation et sortie réelle7542 requises avant toute publication du lot de10. Aucun nouveau head natif poussé, aucune preuve SDK ancienne réutilisée.
 
 ### ACC01 · Préparer une invitation chiffrée hors du résumé public
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : SEC01
 - Objectif : Ajouter un émetteur RSA-OAEP SHA256 natif Node22, validé avant jeton et D1, vers un seul artefact chiffré supposé public ; mail et SEC01 conservés.
 - Critères : Clé publique canonique et bornée, origine/TTL/destinataire liés, refus avant effets, aucune clé privée ni lien en clair dans fichiers, sortie, résumé ou dépôt ; tests inventés, check, garde-fous, suite et Codex exacts avant proposition.
-- Suivi : Proposition #894 publiée sur b0ee63a6, arbre4759734c identique à la suite locale complète e784964a :695fichiers,8 270réussis et4sauts, source/modes/refs intacts. Codex exact terminé sans constat ; Vérifier en cours à21h45 Paris. Aucune fusion avant les vérifications exactes et la publication du lot natif. Aucun accès, clé, invitation ou workflow réel créé.
+- Suivi : Proposition #894 publiée surb0ee63a6, arbre4759734c identique à la suite locale complète e784964a :695fichiers,8 270réussis et4sauts, source/modes/refs intacts. Vérifier143746057774 et Codex exact terminés verts. Fusion retenue jusqu’à publication des10têtes natives, dont887, pour préserver l’historique des bases. Aucun accès, clé, invitation ou workflow réel créé.
 
 ### ACC02 · Vérifier la réception privée de l’invitation sur le téléphone
 - Statut : en cours
-- Suivi : Huit fichiers locaux c7c6ac4b figés et relus sans P0/P1. Les193ciblés comprenant69réception,26preuves natives pures et98anciens passent, check et garde-fous verts ; suite complète individuelle lancée à21h37 Paris sous un des deux créneaux réservés. Provenance REST/ZIP avant coffre, OAEP Node22 et QR Swift en mémoire par descripteurs privés. Aucun vrai coffre, accès, secret, affichage ou appareil connecté. Initialisation future déjà autorisée, après remise éprouvée et retour du contrôle manuel.
+- Suivi : Proposition #895 publiée surb9c71fa2 après vraie suite697fichiers/8 365réussis/4sauts,193ciblés/check/garde verts et deux relectures locales. Codex relève P1: prouver durée et événements réellement utilisés par le contrôleur du QR. Job macOS rouge :25/26cas verts, preuve binaire0 mais canal stdout contient du texte après JSON ; nature de ce texte non démontrée. Copie corrective indépendante0fda48e1 à trois chemins du périmètre initialhuit, logique commune avec horloge/événements/afficheur doubles et preuve FD ; neuf mutations compilées donnent29rouges attendus. Ciblés finaux/check/garde en cours, aucune nouvelle suite complète ni repousse avant preuve et revue. Aucun vrai coffre, accès, secret, affichage ou appareil connecté.
 - Qui : Codex · Relecture : forte · Dépend de : ACC01
 - Objectif : Vérifier la provenance REST du run, de sa tête et de l’artefact, son digest et son contenu borné, puis le déchiffrer depuis le coffre local et le remettre par un canal privé vérifié.
 - Critères : Dépôt/workflow/main/run/tentative/digest exacts, archive unique sans chemin ni lien, origine/TTL/empreinte contrôlés, refus du canal absent ; aucun lien en stdout, fichier en clair, journal, capture ou conversation. Aucune ouverture automatique qui consomme le lien.
@@ -409,7 +409,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Éviter la collision du fragment de téléphone06-00 avec un UUID inventé dans le test R13 des alertes, par les options newId existantes et sans changer de code produit.
 - Critères : Deux chemins propres, quinze anciens scénarios, téléphone et deux assertions R13 byte-identiques ; UUID locaux déterministes et uniques, collision explicitement éprouvée sans retirer de champ. Trois mutations de courriel, téléphone et référence restent rouges. Check, ciblés et garde-fous verts puis suite complète et Codex exact avant proposition.
-- Suivi : Source311f5254,16ciblés verts, check et garde-fous verts, relecture indépendante sans P0/P1. Faux positif reproduit par UUID imposé et trois vraies fuites artificielles détectées, copies restaurées. Aucun RNG global, filtre de champ, donnée réelle ou contrôle abaissé ; suite complète à préparer.
+- Suivi : Source311f5254 inchangée et revue sans P0/P1. Suite réelle91619 sortie1 conservée :8 239tests verts et4sauts,693fichiers verts et seule suite annuaire en échec de hook Chromium.close à10secondes, ses12cas et les16cas QA15 verts. Ciblé diagnostic identique ensuite12/12vert,13processus Chromium observés tous terminés ; défaut non reproduit et cause inconnue, aucun correctif de nettoyage justifié. Une seule nouvelle suite ordinaire du même gel est à préparer, sans graine, filtre, changement de délai ni garde abaissée. Chaque sortie historique reste visible ; aucun ciblé ne remplace la suite complète.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
