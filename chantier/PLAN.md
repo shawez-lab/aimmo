@@ -367,7 +367,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Rouge historique, neuf cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07b.
 
 ### QA12 · Vérifier le vrai geste de reprise du bandeau
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #880 fusionnée par 296477cc ; Vérifier et Codex propres sur 6a026c3b. Le vrai bouton Réessayer est observé pendant la réponse tenue puis après une panne. Produit inchangé, cinq régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : QA11
 - Objectif : Contrôler le vrai span et le bouton discret, effacement à la nouvelle lecture en attente puis retour sur panne. Contrôles de HTML dynamique et CSS conservés.
 - Critères : Rouge historique, cinq cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07d.
