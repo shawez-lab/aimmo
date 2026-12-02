@@ -180,7 +180,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
 
 ### DS073c1 · Source des conversions de devises
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #881 fusionnée par 480ca3ad ; Vérifier et Codex propres sur 82cd6026. Cours publics datés et bornés, calendrier TARGET et cache contrôlés, aucune donnée de dossier transmise. Tests inventés, contrôles et suites communes verts.
 - Avancement : Réconcilié493cb653 sur B2, huit propres,34ciblés/check/garde-fous et revue de couture verts. Source BCE fermée, fixtures inventées ; prochaine suite commune avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS073b2
 - Portée : cours publics BCE bornés et datés, calendrier de publication contrôlé, aucune donnée de client. Gel et ciblés verts ; suite complète avant proposition.
