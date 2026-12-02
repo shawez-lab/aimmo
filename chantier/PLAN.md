@@ -324,7 +324,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Violation réelle refusée, bundle ignoré distingué et bundle forcé suivi contrôlé pour chaque garde. Rouges réels conservés avant correction ; 103 ciblés, check, garde-fous et relecture forte verts. Suite complète commune : 8 083 tests verts et quatre sauts existants ; proposition à ouvrir.
 
 ### DS003b1 · Chercher un client par son téléphone complet
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #886 fusionnée par 80eebfb3 ; Vérifier et Codex propres sur 55832769. Recherche par téléphone au geste, terme non persisté et anciennes réponses ignorées. Recherche par nom conservée ; filtres de bien/projet/étape restent à livrer.
 - Avancement : Quatre propres52e97142 conservés ;37Node, scénario historique inchangé et téléphone réel verts. Raccord A+B86a508f0 : huit variantes de géométrie/clic/Retour/Axe et douze captures téléphone verts. Nouvelle suite commune avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS003a
 - Objectif : Champ dédié et geste Rechercher dans Clients, sans requête pendant la saisie, sans terme en URL, journal ou stockage local. Recherche par nom conservée et mode actif explicite.
