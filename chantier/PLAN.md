@@ -248,7 +248,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Ancienne réponse après sortie ou réouverture sans effet, envoi unique, champs gardés sur refus. Captures, navigateur, suite complète et total SDK requis avant proposition.
 
 ### NAT05b1 · Moteur de démonstration inventée en mémoire
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #876 fusionnée par 67f66434 ; Vérifier et Codex propres sur 97dabbca. Vraie API et SQLiteWasm en mémoire dans un Worker de démonstration isolé, données et accès éphémères inventés, sorties réseau fermées. Suite commune de 8 083 tests et constructions natives exactes vertes. Aucun compte actif ni interface native de démonstration livrée ; dossier non soumissible aux stores.
 - Avancement : Moteur pur 756a248f préparé sur le parent anglais B2, 21 propres. Vraie API et SQLiteWasm en mémoire, aucune interface native livrée. Suite complète commune avec QA06 à QA09 verte : 684 fichiers et 8 083 tests, quatre sauts existants, artefacts générés conservés ; aucun compte ou dossier soumissible prétendu.
 - Qui : Codex · Relecture : forte · Dépend de : NAT05a
 - Objectif : Vraie API handleRequest et SQLiteWasm dans Worker isolé, jeu inventé créé par les modules, accès éphémère et réinitialisation qui invalide l’ancien accès. Reprise sur le parent anglais final.
