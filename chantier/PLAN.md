@@ -17,6 +17,7 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 
 ### SEC01 · Fermer la remise d’un lien dans un dépôt public
 - Statut : en cours
+- Preuve locale : #893 publiée sur24c3d1f6, arbrecccd9fef strictement identique au gel6e80380e ; 694 fichiers et8 238 tests verts,4sauts, source/modes/refs inchangés. Codex terminé sans constat sur la dernière tête distante. Vérifier absent pendant la panne Actions publique121bhnw0ptrb : aucune fusion, aucun check fabriqué.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : refuser la remise resume du workflow et de l’outil d’accès lorsque le dépôt exact est public ou sa visibilité ne peut pas être vérifiée, avant création du jeton et toute écriture.
 - Critères : métadonnée REST récente du dépôt exact, public ou visibilité inconnue fermés avant jeton/SQL et nouvelle vérification avant Summary ; aucune clé dans un résumé public ; envoi mail existant et contrôles d’authentification inchangés ; tests inventés, check et garde-fous verts, suite complète avant proposition.
@@ -65,8 +66,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
-- Avancement : #865 sur81c1f30d : SDK Android et iPhone existants verts ; P2 écran anglais corrigé localement e3fced73 après quatre rouges puis38ciblés/check/garde-fous et relecture forte verts. Nouvelle suite commune et nouveaux jobs exacts requis avant publication.
-- Proposition : #865 sur 81c1f30d, 47 fichiers propres ; nouveau P2 anglais corrigé localement e3fced73, suite commune avant publication. Aucun résultat de poids total conforme déduit.
+- Avancement : #865 reste ouverte sur e451153b. Correctif du geste iPhone3228 relu et notice native séparée du HTML web afba3e82 : 8 rouges avant produit, 33 ciblés dont BR103, check et garde-fous verts ; 100 fichiers natifs byte-identiques. La notice ne sert pas au navigateur : 77 octets gagnés sans changer JS/CSS. Préparation sur le main courant et suite complète individuelle requises avant nouvelle tête ; aucune entrée personnelle ni distribution prouvée.
+- Proposition : #865 sur e451153b ; Vérifier échoue sur BR10341219 strictement inférieur à41152 exigé. Nouveau correctif local : 41132 avant DS070c, plafond inchangé ; vrai geste iPhone et jobs exacts restent à rejouer.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -82,8 +83,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT06 · Mesurer et alléger le vrai démarrage natif
 - Statut : en cours
-- Avancement : #870 sur83183923 : collecte Android réelle réussie, total55 512 octets compressés contre49 152 ; aucune conformité prétendue. iPhone phase url en timeout : Foundation renvoie/app, corrigé e1010239 avec9cas réels et29ciblés/check/garde-fous verts, relecture séparée propre. Nouvelle suite et SDK restent requis.
-- Proposition : #870 sur 83183923 ; mesure réelle Android55 512 octets compressés, iPhone refusé sur le chemin Foundation /app. Correction locale e1010239 relue et testée ; suite commune puis nouveaux SDK requis.
+- Avancement : #870 reste ouverte sur9e332798. Les anciens jobs865/870/877 ont chacun le seul échec Vérifier BR10341219 pour limite stricte41152 ; NAT02 reprend sa notice réservée au natif. Diagnostic iPhone réel collect/refused, cause encore inconnue ; classification bornée02650fbe éprouvée par5Node, check/garde-fous et7cas WKmacOS réels, sans prétendre une preuve iPhone.
+- Proposition : #870 sur9e332798 ; mesures et injections réelles restent obligatoires sur la nouvelle tête. Aucune conformité iPhone ni distribution déduite des preuves locales.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
 - Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
 - Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
@@ -99,8 +100,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT08 · Préparer l’archive iPhone de distribution
 - Statut : en cours
-- Avancement : Réconcilié5c634cb9 sur le coffre actuel, dix propres,58ciblés/check/garde-fous/plutil et deux analyses syntaxiques Swift verts ; couture workflow relue. Aucune vraie archive appareil ni suite complète de ce nouveau lot encore exécutées.
-- Suivi : Gel34ec0b84 au-dessus du coffreNAT02e : dix propres, dont plist Debug dérivé en français/arm64 et toujours sans storyboard automatique. Rouge de comparaison des plists reproduit puis47 ciblés verts, check et garde-fous verts. Suite complète, archive SDK appareil réelle et relecture finale attendues.
+- Avancement : #892 reste ouverte sur97d3103b. Le vrai SDK appareil a terminé ARCHIVE SUCCEEDED en arm64, puis le contrôle global du plist a échoué sur CreationDate ; le job reste rouge. Correctif local a1a73a14 : lecture du seul dictionnaire ApplicationProperties,17Node avec vrai plutil et2rouges avant code, check/garde-fous et relecture propres. Nouvelle tête, suite individuelle et archive SDK complète verte requises.
+- Suivi : La compilation appareil observée ne vaut ni archive validée pour distribution, ni signature, ni disponibilité TestFlight. H79/H80 restent nécessaires ; aucun compte ni paiement déclaré fait.
 - Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
 - Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
 - Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
@@ -378,6 +379,27 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Qui : Codex · Relecture : forte · Dépend de : QA11
 - Objectif : Contrôler le vrai span et le bouton discret, effacement à la nouvelle lecture en attente puis retour sur panne. Contrôles de HTML dynamique et CSS conservés.
 - Critères : Rouge historique, cinq cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07d.
+
+### QA14 · Installer les outils de preuve hors du graphe produit
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Installer Playwright et son cœur dans un projet temporaire isolé, sans nouvelle résolution du graphe produit ni modification de son verrou.
+- Critères : Sept régressions et véritables installations isolées Node22/npm vertes ; graphe produit volontairement impossible sans incidence ; versions exactes, deux liens de modules seulement, aucun npx ni dépendance produit ajoutée.
+- Suivi : Source e4bf96e9 relue ; raccord NAT02 distinct. Chaque nouveau stage doit avoir sa propre suite complète réellement terminée0 avant proposition. Les anciens échecs npm du job coquille ne sont pas déclarés résolus avant nouveaux jobs exacts.
+
+### ACC01 · Préparer une invitation chiffrée hors du résumé public
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : SEC01
+- Objectif : Ajouter un émetteur RSA-OAEP SHA256 natif Node22, validé avant jeton et D1, vers un seul artefact chiffré supposé public ; mail et SEC01 conservés.
+- Critères : Clé publique canonique et bornée, origine/TTL/destinataire liés, refus avant effets, aucune clé privée ni lien en clair dans fichiers, sortie, résumé ou dépôt ; tests inventés, check, garde-fous, suite et Codex exacts avant proposition.
+- Suivi : Implémentation locale distincte sur le candidat6e80380e ; aucune invitation ou clé réelle créée. La remise privée complète appartient à ACC02 et reste exigée avant emploi réel.
+
+### ACC02 · Vérifier la réception privée de l’invitation sur le téléphone
+- Statut : à faire
+- Qui : Codex · Relecture : forte · Dépend de : ACC01
+- Objectif : Vérifier la provenance REST du run, de sa tête et de l’artefact, son digest et son contenu borné, puis le déchiffrer depuis le coffre local et le remettre par un canal privé vérifié.
+- Critères : Dépôt/workflow/main/run/tentative/digest exacts, archive unique sans chemin ni lien, origine/TTL/empreinte contrôlés, refus du canal absent ; aucun lien en stdout, fichier en clair, journal, capture ou conversation. Aucune ouverture automatique qui consomme le lien.
+- Attend : Retour explicite du contrôle manuel de Shawez pour vérifier le vrai chemin privé jusqu’à son iPhone ; aucun nouvel accès réel pour découvrir ensuite comment le remettre.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
