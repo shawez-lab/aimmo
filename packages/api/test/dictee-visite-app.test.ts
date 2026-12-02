@@ -114,7 +114,7 @@ describe('BR103 · la dictée en sortant d’une visite, depuis l’écran de la
     expect(t.part()).toBeDefined();
     expect(t.scripts()).toEqual([]);
     expect(t.calls.some((c) => c.url.startsWith('/v1/dictee/'))).toBe(false);
-    expect(JS).toContain(`lazyBlock('${DICTEE_VISIT_LABEL}', '/app/dictee.js', 'AIMMO_DICTEE', v.appointmentId)`);
+    expect(AGENT_APP_FILES['/app/visite.js']).toContain(`lazyBlock('${DICTEE_VISIT_LABEL}', '/app/dictee.js', 'AIMMO_DICTEE', v.appointmentId)`);
     expect(DICTEE_SCRIPT).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML/);
     expect(budgetProblems({ html: '', js: DICTEE_SCRIPT }, BUDGETS.page)).toEqual([]);
     expect(budgetProblems({ html: HTML, css: AGENT_APP_FILES['/app/app.css']!, js: JS }, BUDGETS.application)).toEqual([]);
