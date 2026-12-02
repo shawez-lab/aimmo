@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "before": "87f5b1dadfe5346b7928ef8e92e5acd74d10d3eb",
+  "afterProduct": "8467375a771aab01a39d7c8e439dee0ba70b3078",
+  "browser": "159.0.8154.6",
+  "sourceSha256": "e1b57eeaba533ca9d90978bc5e3a1ba2b48da77e8cc380bba757afac839c8745",
+  "files": {
+    "PREUVE.md": "aede0a78b41ffe30b91d799cfd44029e86b77c06c78c22377dc38f7d805dd442",
+    "apres-320-dark-2.png": "10e4fb6eaecfd4bc6f79e2b4b5f3270112a758a9bb3f4050f9160f39b5b01cbc",
+    "apres-320-light-2.png": "134d17579a7c7ed112896907b4265cde5cea8e2cbe92838b9d5d3aba7edb408b",
+    "apres-390-dark-1.png": "0527234e7e58ed790a791e5ad68036c27e16e621cbd2793d85d6cc7381203cef",
+    "apres-390-light-1.png": "2c5fda4d9326e6effc02880b1721eea1bb6ed94494efdc9658c5a3c5a588c515",
+    "avant-320-dark-2.png": "1317580d5d0e46bd8ab62a5936d53edcc8dd854c92d18266cde0705e4f9b18ad",
+    "avant-320-light-2.png": "717b88832fedd7c791c1fb031ad8b7d97c857917bc1f826eeb6acdf978cac60d",
+    "avant-390-dark-1.png": "5c742666167963922cd3886a69bfd64db9056fc2cdbd7c6b2c4c0abb19ec25c8",
+    "avant-390-light-1.png": "c6ef103c4faaae80f431008453f610590149355a6f6adf480e07bcb4d7c915a7",
+    "dessin-source-invente.jpg": "e1b57eeaba533ca9d90978bc5e3a1ba2b48da77e8cc380bba757afac839c8745",
+    "mesures.json": "e85a262fff8f099fb79682765c3fb24c6d49f0e49a8c4bfd12630b0e9bc4ebb6"
+  },
+  "deliveredTest": {
+    "path": "packages/api/test/studio-preparation.test.ts",
+    "sha256": "e096f0bb6e5f2fdb6c359f3eea91efd21e7c1b23e2f47b2d09fd0ede32c3135c"
+  }
+}

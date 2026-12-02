@@ -14,7 +14,7 @@ import { commerces as m16, Diffusion } from '@aimmo/core';
 import { annonces as m07 } from '@aimmo/core';
 import { coverPhoto } from './vignettes.ts';
 
-const { Annonces, DiffusionPortails, DiffusionSurveillee, FicheBien, MediasBien, MentionsAnnonce, MesureBiens, Publication, TextesPortails, shootingPlan } = m07;
+const { AnnoncesTraduites, Annonces, DiffusionPortails, DiffusionSurveillee, FicheBien, MediasBien, MentionsAnnonce, MesureBiens, Publication, TextesPortails, shootingPlan } = m07;
 type ListingChannel = m07.ListingChannel;
 type PortalConnector = m07.PortalConnector;
 type ListingWriter = m07.ListingWriter;
@@ -83,6 +83,7 @@ const badBody = (): Response => failure(400, 'invalid_body', 'Corps JSON attendu
 
 /** Les routes de M07, à ajouter à celles de `app.ts`. `options` porte l'IA et les canaux, absents : secours et essai. */
 export function annonceRoutes(options: AnnonceOptions = {}): AnnonceRoute[] {
+  const traductions = (s: AnnonceServices) => new AnnoncesTraduites(s.db, s.acces, s.journal, { now: s.now });
   const fiches = (s: AnnonceServices) => new FicheBien(s.db, s.acces, s.journal, { now: s.now });
   const mentions = (s: AnnonceServices) => new MentionsAnnonce(s.db, s.acces, s.journal, { now: s.now });
   const textes = (s: AnnonceServices) => new TextesPortails(s.db, s.acces, s.journal, { now: s.now });
@@ -135,6 +136,53 @@ export function annonceRoutes(options: AnnonceOptions = {}): AnnonceRoute[] {
         return reply({ ok: true, value: rows.map((r) => ({ id: r.id, reference: r.reference, city: r.city, state: r.state, kind: r.kind, rooms: r.rooms, dwelling: dwellingOf(r), photo: coverPhoto(r.id, r.payload) })) });
       },
     },
+
+    {
+      method: 'POST', pattern: /^\/annonces\/langues$/, name: 'annonces.langues',
+      handle: async (s, v, _p, request) => {
+        const body = await readJson(request);
+        if (!body || Object.keys(body).some((key) => key !== 'languages' && key !== 'expectedSeq') || !Number.isSafeInteger(body.expectedSeq) || Number(body.expectedSeq) < 0) return badBody();
+        if (v.role !== 'agent') {
+          await appendEvent(s.journal, { type: 'acces.refuse', actor: `${String(v.role)}:${v.userId}`, subject: null, data: { rule: 'R16', kind: 'listing_languages', code: 'role' } }, s.now);
+          return reply({ ok: false, rule: 'R16', code: 'role' });
+        }
+        return reply(await traductions(s).declareLanguages(v, v.userId, body.languages, { ifSeq: Number(body.expectedSeq) }));
+      },
+    },
+    {
+      method: 'GET', pattern: new RegExp(`^/annonces/${ID}/anglais$`), name: 'annonces.anglais',
+      handle: async (s, v, [id]) => {
+        const tr = traductions(s), r = await tr.read(v, id!, 'en');
+        if (!r.ok) return reply(r);
+        const property = await s.db.first<{ agent_id: string | null }>('SELECT agent_id FROM properties WHERE id = ? AND network_id = ?', [id!, v.networkId]);
+        const source = await annonces(s).publishable(v.networkId, id!);
+        const declaration = v.role === 'agent' ? await tr.languageDeclarationOf(v.networkId, v.userId) : { seq: 0, languages: [] };
+        const languages = declaration.languages;
+        const reviewers = await tr.reviewers(v.networkId, id!);
+        const row = await s.db.first<{ seq: number; payload: string; draft_id: string | null }>('SELECT seq, payload, draft_id FROM listing_versions WHERE network_id = ? AND property_id = ? ORDER BY seq DESC LIMIT 1', [v.networkId, id!]);
+        let publication = null;
+        if (row) {
+          const payload = JSON.parse(row.payload) as m07.ListingPayload;
+          const current = row.draft_id && payload.title && payload.body && (payload.state === 'en_vente' || payload.state === 'sous_offre') ? await tr.current(v.networkId, id!, { id: row.draft_id, title: payload.title, body: payload.body }, 'en') : null;
+          publication = { version: Number(row.seq), priceEur: payload.priceEur, mentions: payload.mentions, state: payload.state, currentEnglish: current !== null };
+        }
+        const own = property?.agent_id === v.userId;
+        return reply({ ok: true, value: { source: source ? { id: source.id, title: source.title, body: source.body } : null, translation: r.value, languages, languageSeq: declaration.seq, canWrite: v.role === 'direction' || (v.role === 'agent' && own), canValidate: v.role === 'agent' && ((own && languages.includes('en')) || reviewers.get('en') === v.userId), publication } });
+      },
+    },
+    {
+      method: 'POST', pattern: new RegExp(`^/annonces/${ID}/anglais$`), name: 'annonces.anglais.correction',
+      handle: async (s, v, [id], request) => {
+        const body = await readJson(request);
+        if (!body || Object.keys(body).some((key) => !['sourceId', 'title', 'body'].includes(key)) || typeof body.sourceId !== 'string') return badBody();
+        return reply(await traductions(s).correct(v, id!, 'en', { sourceId: body.sourceId, title: body.title, body: body.body }));
+      },
+    },
+    { method: 'POST', pattern: new RegExp(`^/annonces/traductions/${ID}/validation$`), name: 'annonces.anglais.validation', handle: async (s, v, [id], request) => {
+      // Aucun auteur, date, prix, mention ni validation fournis par le navigateur.
+      if (await request.text()) return badBody();
+      return reply(await traductions(s).validate(v, id!));
+    } },
     { method: 'GET', pattern: new RegExp(`^/annonces/${ID}/fiche$`), name: 'annonces.fiche', handle: async (s, v, [id]) => reply(await fiches(s).read(v, id!)) },
     {
       method: 'POST',

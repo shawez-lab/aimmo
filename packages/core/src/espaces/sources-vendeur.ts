@@ -20,7 +20,9 @@
 import type { Acces } from '../acces/acces.ts';
 import type { Viewer } from '../acces/droits.ts';
 import type { SqlDatabase } from '../db/sql.ts';
+import { latestAgentPublicCard } from '../attirer/page-agent.ts';
 import { mandateTerms } from '../documents/conditions.ts';
+import { formatAddress, latestDesignation } from '../documents/designation.ts';
 import { CheminCritique, type PartyView } from '../dossiers/chemin-critique.ts';
 import { PIECE_LABELS } from '../dossiers/relances.ts';
 import { expectedPieces, type Piece } from '../dossiers/pieces.ts';
@@ -186,6 +188,7 @@ interface PropertyRow {
   city: string | null;
   status: string;
   updated_at: string;
+  agent_id: string;
 }
 
 export class SqlSourcesVendeur implements SourcesVendeur {
@@ -223,12 +226,38 @@ export class SqlSourcesVendeur implements SourcesVendeur {
   async sellerPropertiesOf(networkId: string, personId: string): Promise<readonly SellerProperty[]> {
     const out: SellerProperty[] = [];
     for (const w of await sellerWindows(this.db, this.fiche, networkId, personId)) {
-      const p = await this.db.first<PropertyRow>('SELECT id, reference, city, status, updated_at FROM properties WHERE id = ? AND network_id = ?', [w.propertyId, networkId]);
+      const p = await this.db.first<PropertyRow>('SELECT id, reference, city, status, updated_at, agent_id FROM properties WHERE id = ? AND network_id = ?', [w.propertyId, networkId]);
       if (!p) continue;
       // Le prix du dernier mandat signé sur le bien, après ses avenants signés (D07) ; sa date : celle du dernier écrit.
       const latest = w.latest;
       const terms = await mandateTerms(this.db, latest.id);
       const lastAmendment = terms?.amendments.filter((a) => a.priceEur !== null).at(-1);
+      const [designation, sheet, agent, contact, listing, file] = await Promise.all([
+        latestDesignation(this.db, networkId, p.id),
+        this.db.first<{ data: string; created_at: string }>('SELECT data, created_at FROM property_sheets WHERE network_id = ? AND property_id = ? ORDER BY version DESC LIMIT 1', [networkId, p.id]),
+        this.db.first<{ first_name: string; last_name: string; updated_at: string }>("SELECT first_name, last_name, updated_at FROM agents WHERE network_id = ? AND id = ? AND status = 'active'", [networkId, p.agent_id]),
+        latestAgentPublicCard(this.db, networkId, p.agent_id),
+        this.db.first<{ state: string; created_at: string }>('SELECT state, created_at FROM listing_versions WHERE network_id = ? AND property_id = ? AND created_at >= ? ORDER BY seq DESC LIMIT 1', [networkId, p.id, w.since]),
+        this.ownFile(networkId, p.id, personId, w.since),
+      ]);
+      let photo: { ref: string; at: string } | null = null;
+      if (sheet) {
+        try {
+          const parsed = JSON.parse(sheet.data) as { media?: { kind?: string; edit?: string; ref?: string }[] };
+          const first = Array.isArray(parsed.media) ? parsed.media.find((m) => m?.kind === 'photo' && (m.edit === 'aucune' || m.edit === 'lumiere_cadrage') && typeof m.ref === 'string' && /^biens\/([A-Za-z0-9_-]{1,64})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp)$/.exec(m.ref)?.[1] === p.id) : null;
+          if (first?.ref) photo = { ref: first.ref, at: sheet.created_at };
+        } catch {
+          await appendEvent(this.journal, { type: 'espaces.source_indisponible', actor: ESPACE_READER, subject: `property:${p.id}`, data: { source: 'photo', code: 'fiche_illisible' } }, this.now);
+        }
+      }
+      const milestones = [{ label: 'Mandat signé', source: 'registre des mandats', at: latest.signed_at }];
+      const listingLabel = listing ? ({ en_vente: 'Annonce publiée', sous_offre: 'Annonce sous offre', vendu: 'Annonce vendue', retiree: 'Annonce retirée' } as Record<string, string>)[listing.state] : null;
+      if (listing && listingLabel) milestones.push({ label: listingLabel, source: 'annonce publiée', at: listing.created_at });
+      if (file) {
+        milestones.push({ label: 'Dossier de vente ouvert', source: 'dossier de vente', at: file.opened_at });
+        const closing = await this.db.first<{ at: string }>('SELECT at FROM sale_file_closings WHERE file_id = ? AND network_id = ?', [file.id, networkId]);
+        if (closing) milestones.push({ label: 'Acte rapporté', source: 'acte rapporté par l’agent', at: closing.at });
+      }
       out.push({
         propertyId: p.id,
         reference: p.reference,
@@ -237,6 +266,12 @@ export class SqlSourcesVendeur implements SourcesVendeur {
         statusAt: p.updated_at,
         askingPriceEur: terms?.priceEur ?? null,
         mandateSignedAt: terms?.priceEur === null || terms?.priceEur === undefined ? null : (lastAmendment?.signedAt ?? latest.signed_at),
+        presentation: {
+          address: designation ? { value: formatAddress(designation.address), at: designation.setAt } : null,
+          photo,
+          agent: agent ? { name: `${agent.first_name} ${agent.last_name}`.trim(), phone: contact?.phone ?? null, email: contact?.email ?? null, at: agent.updated_at, ...(contact ? { contactAt: contact.set_at } : {}) } : null,
+          milestones,
+        },
       });
     }
     return out;
@@ -375,10 +410,10 @@ export class SqlSourcesVendeur implements SourcesVendeur {
   }
 
   /** Le dossier de la période dont la personne est le vendeur rangé à l'ouverture : jamais celui d'un autre mandant du bien. */
-  private async ownFile(networkId: string, propertyId: string, personId: string, since: string): Promise<{ id: string } | null> {
+  private async ownFile(networkId: string, propertyId: string, personId: string, since: string): Promise<{ id: string; opened_at: string } | null> {
     const members = await this.fiche.membersOf(personId);
-    return this.db.first<{ id: string }>(
-      `SELECT f.id FROM sale_files f JOIN sale_file_sellers v ON v.file_id = f.id
+    return this.db.first<{ id: string; opened_at: string }>(
+      `SELECT f.id, f.opened_at FROM sale_files f JOIN sale_file_sellers v ON v.file_id = f.id
        WHERE f.network_id = ? AND f.property_id = ? AND f.opened_at >= ? AND NOT EXISTS (SELECT 1 FROM sale_file_stops stop_ WHERE stop_.file_id = f.id) AND v.person_id IN (${placeholders(members.length)})`,
       [networkId, propertyId, since, ...members],
     );

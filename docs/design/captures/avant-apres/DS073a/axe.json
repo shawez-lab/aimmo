@@ -1,0 +1,22 @@
+[
+  {
+    "name": "accueil",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "name": "accueil",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "name": "liste",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "name": "liste",
+    "colorScheme": "dark",
+    "violations": []
+  }
+]

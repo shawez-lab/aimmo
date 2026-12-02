@@ -402,6 +402,7 @@ export class Referencement {
     if (!site) return { ok: false, code: 'unknown_site' };
     const entries: SitemapEntry[] = [{ loc: `${site.baseUrl}/`, lastmod: null, kind: 'page' }];
     for (const p of sitePaths(site.kind, this.recruitingNetworkId === networkId)) entries.push({ loc: `${site.baseUrl}${p.path}`, lastmod: null, kind: 'page' });
+    for (const path of ['/en/', '/en/biens']) entries.push({ loc: `${site.baseUrl}${path}`, lastmod: null, kind: 'page' });
     for (const p of LEGAL_PATHS) entries.push({ loc: `${site.baseUrl}${p}`, lastmod: null, kind: 'page' });
     for (const l of await this.published(networkId)) {
       if (site.kind === 'agent' && l.agentId !== site.agentId) continue;

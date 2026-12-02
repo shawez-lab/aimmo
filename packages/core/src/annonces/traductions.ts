@@ -245,8 +245,9 @@ function publicProblems(source: string, translated: string, language: ListingLan
   return [...out];
 }
 
-const MAX_TITLE = 160;
-const MAX_BODY = 4000;
+export const TRANSLATION_LIMITS = { title: 160, body: 4000 } as const;
+const MAX_TITLE = TRANSLATION_LIMITS.title;
+const MAX_BODY = TRANSLATION_LIMITS.body;
 
 /** Une unité collée au nombre, qui doit le suivre aussi dans la traduction : « 62 m² » n'est jamais « 62 sq ft ». */
 const UNIT_AFTER = /^[   ]?(m²|m2|€|%)/;
@@ -370,7 +371,7 @@ type Problem =
   | { ok: false; rule: null; code: 'unknown_property' | 'unknown_translation' | 'no_listing' | 'bad_text' | 'bad_languages' | 'busy' | 'no_translator' | 'ia_indisponible' }
   | { ok: false; rule: 'R257'; code: 'refused_text'; title: TranslationProblem[]; body: TranslationProblem[] }
   | { ok: false; rule: 'R257'; code: 'ia_refusee' }
-  | { ok: false; rule: 'R258'; code: 'langue_non_parlee' | 'not_latest' | 'stale_listing' | 'already_validated' };
+  | { ok: false; rule: 'R258'; code: 'langue_non_parlee' | 'not_latest' | 'stale_listing' | 'stale_languages' | 'already_validated' };
 
 interface TranslationRow {
   id: string;
@@ -440,29 +441,36 @@ export class AnnoncesTraduites {
 
   // ——— Langues de l'agent ———
 
+  /** Une déclaration lue d'un seul regard : son rang et ses langues vont toujours ensemble. */
+  async languageDeclarationOf(networkId: string, agentId: string): Promise<{ seq: number; languages: ListingLanguage[] }> {
+    const row = await this.db.first<{ seq: number; languages: string }>('SELECT seq, languages FROM agent_language_declarations WHERE network_id = ? AND agent_id = ? ORDER BY seq DESC LIMIT 1', [networkId, agentId]);
+    if (!row) return { seq: 0, languages: [] };
+    const parsed = JSON.parse(row.languages) as unknown[];
+    return { seq: Number(row.seq), languages: LISTING_LANGUAGES.filter((l) => parsed.includes(l)) };
+  }
+
   /** Les langues que l'agent déclare parler, de la liste fermée : la dernière déclaration fait foi. */
   async languagesOf(networkId: string, agentId: string): Promise<ListingLanguage[]> {
-    const row = await this.db.first<{ languages: string }>('SELECT languages FROM agent_language_declarations WHERE network_id = ? AND agent_id = ? ORDER BY seq DESC LIMIT 1', [networkId, agentId]);
-    if (!row) return [];
-    const parsed = JSON.parse(row.languages) as unknown[];
-    return LISTING_LANGUAGES.filter((l) => parsed.includes(l));
+    return (await this.languageDeclarationOf(networkId, agentId)).languages;
   }
 
   /** L'agent déclare ses langues, ou la direction pour lui. Une nouvelle déclaration remplace la précédente, gardée. */
-  async declareLanguages(viewer: Viewer, agentId: string, languages: unknown): Promise<{ ok: true; value: ListingLanguage[] } | Refusal | Problem> {
+  async declareLanguages(viewer: Viewer, agentId: string, languages: unknown, options: { ifSeq?: number } = {}): Promise<{ ok: true; value: ListingLanguage[] } | Refusal | Problem> {
     const subject = `agent:${agentId}`;
     if (!(viewer.role === 'direction' || (viewer.role === 'agent' && viewer.userId === agentId))) return this.refuse(viewer, subject, 'role');
     const agent = await this.db.first<{ id: string }>('SELECT id FROM agents WHERE id = ? AND network_id = ?', [agentId, viewer.networkId]);
     if (!agent) return this.refuse(viewer, subject, 'unknown');
+    if (options.ifSeq !== undefined && (!Number.isSafeInteger(options.ifSeq) || options.ifSeq < 0)) return { ok: false, rule: null, code: 'bad_languages' };
     if (!Array.isArray(languages) || languages.length > LISTING_LANGUAGES.length || !languages.every(isListingLanguage)) return { ok: false, rule: null, code: 'bad_languages' };
     const value = LISTING_LANGUAGES.filter((l) => languages.includes(l));
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        await this.db.run(
+        const changed = await this.db.run(
           `INSERT INTO agent_language_declarations (id, network_id, agent_id, seq, languages, declared_by, declared_at)
-           SELECT ?, ?, ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ? FROM agent_language_declarations WHERE agent_id = ?`,
-          [this.newId(), viewer.networkId, agentId, JSON.stringify(value), this.actor(viewer), this.now().toISOString(), agentId],
+           SELECT ?, ?, ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ? FROM agent_language_declarations WHERE agent_id = ?${options.ifSeq === undefined ? '' : ' HAVING COALESCE(MAX(seq), 0) = ?'}`,
+          [this.newId(), viewer.networkId, agentId, JSON.stringify(value), this.actor(viewer), this.now().toISOString(), agentId, ...(options.ifSeq === undefined ? [] : [options.ifSeq])],
         );
+        if (changed.changes !== 1) return { ok: false, rule: 'R258', code: 'stale_languages' };
       } catch (error) {
         if (/UNIQUE/i.test(String(error))) continue;
         throw error;
@@ -640,13 +648,14 @@ export class AnnoncesTraduites {
   }
 
   /** L'agent écrit ou corrige la traduction lui-même : elle passe le même contrôle. */
-  async correct(viewer: Viewer, propertyId: string, language: unknown, text: { title: unknown; body: unknown }): Promise<{ ok: true; value: ListingTranslation } | Refusal | Problem> {
+  async correct(viewer: Viewer, propertyId: string, language: unknown, text: { title: unknown; body: unknown; sourceId?: unknown }): Promise<{ ok: true; value: ListingTranslation } | Refusal | Problem> {
     const g = await this.gate(viewer, propertyId, 'write');
     if (!g.ok) return g;
     if (!isListingLanguage(language) || !(await this.languagesFor(g.networkId, g.agentId, propertyId)).includes(language)) return { ok: false, rule: 'R258', code: 'langue_non_parlee' };
     if (typeof text.title !== 'string' || typeof text.body !== 'string') return { ok: false, rule: null, code: 'bad_text' };
     const draft = await this.source(g.networkId, propertyId);
     if (!draft) return { ok: false, rule: null, code: 'no_listing' };
+    if (text.sourceId !== undefined && text.sourceId !== draft.id) return { ok: false, rule: 'R258', code: 'stale_listing' };
     const value = { title: text.title.trim(), body: text.body.trim() };
     const control = controlTranslation(draft, value, language);
     if (!control.ok) {

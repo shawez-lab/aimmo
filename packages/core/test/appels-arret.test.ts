@@ -4,6 +4,7 @@ import { FicheUnique } from '../src/fiche/fusion.ts';
 import { Appels, stopSegment, type CallSegment, type CallTranscriber, type IncomingCall } from '../src/voix/appels.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { verifyChain } from '../src/journal/journal.ts';
 
 const T0 = Date.parse('2026-12-08T09:00:00.000Z');
 const at = (s: number): Date => new Date(T0 + s * 1000);
@@ -48,7 +49,7 @@ function call(over: Partial<IncomingCall> = {}): IncomingCall {
   };
 }
 
-async function setup(tr: CallTranscriber | null) {
+async function setup(tr: CallTranscriber | null, newId?: () => string) {
   const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   let clock = at(60);
@@ -57,7 +58,7 @@ async function setup(tr: CallTranscriber | null) {
   const store = new FicheClient(db, { now });
   const fiche = new FicheUnique(db, store, { now });
   const network = await store.createNetwork('Réseau test');
-  const appels = new Appels(db, journal, store, fiche, tr, { now, timeoutMs: 1000, aiTimeoutMs: 1000 });
+  const appels = new Appels(db, journal, store, fiche, tr, { now, timeoutMs: 1000, aiTimeoutMs: 1000, ...(newId ? { newId } : {}) });
   const stops = () => db.all<{ person_id: string; reason: string; channel: string | null; noted_at: string; lifted_at: string | null }>(
     "SELECT person_id, reason, channel, noted_at, lifted_at FROM exclusions WHERE reason = 'stop' ORDER BY noted_at",
   );
@@ -155,15 +156,24 @@ describeWithSqlite('RC20 · une demande d’arrêt dite au téléphone arrête t
   });
 
   it('[R04] [R13] la vue de l’appel montre le passage ; le journal ne dit que « arrêt demandé », sans texte', async () => {
-    const t = await setup(transcriber(STOP_SAID));
+    // UUID et horloge inventés : le vrai SHA-256 de cet événement contient 0600, pas son identifiant.
+    let next = 838;
+    const t = await setup(transcriber(STOP_SAID), () => '04000000-0000-4000-8000-' + (next++).toString(16).padStart(12, '0'));
     const r = await t.appels.receive(t.network.id, call());
     if (!r.ok) throw new Error('refusé');
     const view = await t.appels.get(t.network.id, r.callId);
     expect(view?.stop).toEqual({ quote: 'Alors ne m’appelez plus, s’il vous plaît.', atS: 21 });
     const events = (await t.journal.all()).filter((e) => e.type === 'voix.appel_recu');
     expect(events).toHaveLength(1);
-    expect(events[0]!.data).toMatchObject({ stop: true });
-    expect(JSON.stringify(events[0])).not.toMatch(/appelez|Talant|06 00|0600/);
+    const event = events[0]!;
+    expect(Object.keys(event).sort()).toEqual(['seq', 'at', 'type', 'actor', 'subject', 'data', 'prevHash', 'hash'].sort());
+    expect(event).toMatchObject({ seq: 1, at: at(60).toISOString(), type: 'voix.appel_recu', actor: 'system', subject: `call:${r.callId}`, prevHash: '0'.repeat(64) });
+    expect(r.callId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(event.data).toEqual({ rule: 'R243', status: 'traite', failure: null, attach: 'created', origin: 'inconnue', stop: true });
+    expect(JSON.stringify(event.data)).not.toMatch(/appelez|Talant|06 00 00 07 07|0600000707|33600000707|REC-ARRET|APPEL-ARRET/);
+    expect(event.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(event.hash).toContain('0600');
+    expect(await verifyChain(await t.journal.all())).toEqual({ ok: true });
     // Sans arrêt dit : la vue et le journal le disent aussi.
     const t2 = await setup(transcriber(NO_STOP));
     const r2 = await t2.appels.receive(t2.network.id, call());

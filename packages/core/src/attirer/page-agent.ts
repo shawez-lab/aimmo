@@ -21,6 +21,14 @@ import type { JournalStore } from '../journal/types.ts';
 import { DEFAULT_PROFESSIONAL_TITLE, capitalizedTitle, professionalTitle, type ProfessionalTitle } from './qualite.ts';
 import { LISTINGS_PER_PAGE, LISTABLE_STATUSES, when, type ListingGate } from './liste-biens.ts';
 
+/** Les coordonnées professionnelles les plus récemment rangées, même à date identique. Aucun contact personnel. */
+export function latestAgentPublicCard(db: SqlDatabase, networkId: string, agentId: string): Promise<{ phone: string; email: string; set_at: string } | null> {
+  return db.first<{ phone: string; email: string; set_at: string }>(
+    'SELECT phone, email, set_at FROM agent_public_cards WHERE agent_id = ? AND network_id = ? ORDER BY set_at DESC, rowid DESC LIMIT 1',
+    [agentId, networkId],
+  );
+}
+
 export interface AgentMentions {
   rsacNumber: string;
   rsacRegistry: string;
@@ -260,10 +268,7 @@ export class PageAgent {
     if (!card || card.card_number.trim() === '') return { ok: false, rule: 'R152', reason: 'carte_manquante' };
     const holder = await latestCardHolder(this.db, networkId);
     if (!holder) return { ok: false, rule: 'R152', reason: 'titulaire_manquant' };
-    const contact = await this.db.first<{ phone: string; email: string }>(
-      'SELECT phone, email FROM agent_public_cards WHERE agent_id = ? AND network_id = ? ORDER BY set_at DESC, rowid DESC LIMIT 1',
-      [agentId, networkId],
-    );
+    const contact = await latestAgentPublicCard(this.db, networkId, agentId);
     // La dernière version publiée de chaque bien de l'agent, seulement en vente ou sous offre [R16, R46].
     const versions = await this.db.all<{ property_id: string; property_status: string; state: string; created_at: string; payload: string }>(
       `SELECT v.property_id, p.status AS property_status, v.state, v.created_at, v.payload FROM listing_versions v

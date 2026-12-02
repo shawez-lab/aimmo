@@ -19,6 +19,7 @@ import {
 } from '../src/index.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { verifyChain } from '../src/journal/journal.ts';
 
 // Tout est inventé.
 const NOW = () => new Date('2026-10-27T09:00:00.000Z');
@@ -317,6 +318,62 @@ describeWithSqlite('AU052 · deux adresses données en même temps', () => {
     const rows = await w.db.all<{ version: number; address: string }>('SELECT version, address FROM valuation_addresses WHERE property_id = ? ORDER BY version', [w.property.id]);
     expect(rows.map((r) => r.version)).toEqual([1, 2]);
     expect(rows.map((r) => r.address).sort()).toEqual([ADDRESS, '9 Avenue de l’Essai 21000 Dijon'].sort());
-    expect((await w.journal.all()).filter((e) => e.type === 'avis.adresse_gardee').map((e) => e.data)).toEqual([{ replaced: false }, { replaced: true }]);
+    expect((await w.journal.all()).filter((e) => e.type === 'avis.adresse_gardee').map((e) => e.data).sort((a, b) => Number(a.replaced) - Number(b.replaced))).toEqual([{ replaced: false }, { replaced: true }]);
+  });
+
+  it('[R695] [R18] deux insertions déjà terminées gardent chacune le marqueur de leur propre version', async () => {
+    const w = await world(), run = w.db.run.bind(w.db);
+    let inserted = 0, release!: () => void;
+    const bothInserted = new Promise<void>((resolve) => { release = resolve; });
+    w.db.run = async (sql, values) => {
+      const result = await run(sql, values);
+      if (sql.includes('INSERT INTO valuation_addresses') && result.changes === 1) {
+        if (++inserted === 2) release();
+        await bothInserted;
+      }
+      return result;
+    };
+    const results = await Promise.all([
+      w.prep.prepare(w.as('agent', w.paul.id), w.property.id, { address: ADDRESS, kind: 'apartment' }),
+      w.prep.prepare(w.as('agent', w.paul.id), w.property.id, { address: '9 Avenue de l’Essai 21000 Dijon', kind: 'apartment' }),
+    ]);
+    expect(results.every((result) => result.ok)).toBe(true); expect(inserted).toBe(2);
+    const rows = await w.db.all<{ version: number; address: string }>('SELECT version, address FROM valuation_addresses WHERE property_id = ? ORDER BY version', [w.property.id]);
+    expect(rows.map((row) => row.version)).toEqual([1, 2]);
+    expect(rows.map((row) => row.address).sort()).toEqual([ADDRESS, '9 Avenue de l’Essai 21000 Dijon'].sort());
+    const entries = await w.journal.all();
+    const events = entries.filter((entry) => entry.type === 'avis.adresse_gardee');
+    expect(events.map((entry) => entry.data).sort((a, b) => Number(a.replaced) - Number(b.replaced))).toEqual([{ replaced: false }, { replaced: true }]);
+    expect(await verifyChain(entries)).toEqual({ ok: true });
+    expect(JSON.stringify(entries)).not.toContain('Rue de l’Essai');
+    expect(JSON.stringify(entries)).not.toContain('Avenue de l’Essai');
+  });
+
+  it('[R695] [R18] deux événements peuvent arriver dans l’ordre inverse sans perdre leur sens ni leur chaîne', async () => {
+    const w = await world(), append = w.journal.append.bind(w.journal);
+    let release!: () => void;
+    const replacementRecorded = new Promise<void>((resolve) => { release = resolve; });
+    w.journal.append = async (entry) => {
+      if (entry.type === 'avis.adresse_gardee' && entry.data.replaced === false) await replacementRecorded;
+      await append(entry);
+      if (entry.type === 'avis.adresse_gardee' && entry.data.replaced === true) release();
+    };
+    const results = await Promise.all([
+      w.prep.prepare(w.as('agent', w.paul.id), w.property.id, { address: ADDRESS, kind: 'apartment' }),
+      w.prep.prepare(w.as('agent', w.paul.id), w.property.id, { address: '9 Avenue de l’Essai 21000 Dijon', kind: 'apartment' }),
+    ]);
+    expect(results.every((result) => result.ok)).toBe(true);
+    const entries = await w.journal.all();
+    expect(entries.filter((entry) => entry.type === 'avis.adresse_gardee').map((entry) => entry.data)).toEqual([{ replaced: true }, { replaced: false }]);
+    expect(await verifyChain(entries)).toEqual({ ok: true });
+    expect((await w.db.all<{ version: number }>('SELECT version FROM valuation_addresses WHERE property_id = ? ORDER BY version', [w.property.id])).map((row) => row.version)).toEqual([1, 2]);
+  });
+
+  it('[R695] [R18] une relecture de la version indisponible ne confirme pas un marqueur inventé', async () => {
+    const w = await world(), first = w.db.first.bind(w.db);
+    w.db.first = (sql, values) => sql.startsWith('SELECT version FROM valuation_addresses WHERE id =') ? Promise.resolve(null) : first(sql, values);
+    await expect(w.prep.prepare(w.as('agent', w.paul.id), w.property.id, { address: ADDRESS, kind: 'apartment' })).rejects.toThrow('Version d’adresse indisponible.');
+    expect((await w.journal.all()).filter((entry) => entry.type === 'avis.adresse_gardee')).toEqual([]);
+    expect((await w.db.all('SELECT version FROM valuation_addresses WHERE property_id = ?', [w.property.id]))).toHaveLength(1);
   });
 });

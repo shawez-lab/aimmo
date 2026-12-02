@@ -6,11 +6,12 @@ import { MEDIA_PATH } from '../src/vitrine.ts';
 import { mediaUploads } from '../src/worker.ts';
 import { loadMigrations } from '../../core/test/migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from '../../core/test/sqlite.ts';
+import { publicPhotoFixture, jpegWithPrivateBlock } from '../../core/test/photos-publiques-jeu.ts';
 
-// Réseau, agents, biens, fichiers et clés inventés : les octets ne sont que des en-têtes de type suivis de remplissage.
+// Réseau, agents, biens et clés inventés. Photos : petits dessins au canvas ; vidéo : en-tête de signature seul.
 const BASE = 'https://aimmo-api.example.test';
-const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 3, 1, 4, 1, 5, 9]);
-const CORRECTED = Uint8Array.from([0xff, 0xd8, 0xff, 0xdb, 0, 16, 2, 7, 1, 8, 2, 8, 1, 8, 2, 8]);
+const JPEG = publicPhotoFixture();
+const CORRECTED = publicPhotoFixture('corrected');
 const MP4 = Uint8Array.from([...'\0\0\0\x18ftypisom\0\0\x02\0'].map((c) => c.charCodeAt(0)));
 const KEYS = { alex: 'test-cle-x12-alex-aaaaaaaaaaaaaaaaaaaaaaaaaaaa', partenaire: 'test-cle-x12-part-cccccccccccccccccccccccccccc', sam: 'test-cle-x12-sam-bbbbbbbbbbbbbbbbbbbbbbbbbbbbb' };
 type Who = keyof typeof KEYS;
@@ -73,7 +74,7 @@ describeWithSqlite('X12 · dépôt par /v1/studio, branché dans le socle', () =
     const t = await setup();
     const photo = await t.upload('alex', 'photo', CORRECTED, {}, '?retouche=lumiere_cadrage');
     const ref = photo.body.data.ref;
-    const small = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    const small = publicPhotoFixture();
     expect(await t.thumbnail(ref, small)).toMatchObject({ status: 200, body: { ok: true, data: { ref, size: small.length } } });
     expect([...t.kept.get(`vignettes/${ref}`)!.bytes]).toEqual([...small]);
     expect([...t.kept.get(ref)!.bytes]).toEqual([...CORRECTED]);
@@ -88,7 +89,7 @@ describeWithSqlite('X12 · dépôt par /v1/studio, branché dans le socle', () =
     expect(await t.thumbnail(ref, small, '', 'alex', { 'x-aimmo-sha256': '0'.repeat(64) })).toMatchObject({ status: 409, body: { code: 'empreinte_differente' } });
     expect(await t.thumbnail(ref, small, '', 'sam')).toMatchObject({ status: 403, body: { rule: 'R16' } });
     expect([...t.kept.get(`vignettes/${ref}`)!.bytes]).toEqual([...small]);
-    expect(await t.thumbnail(ref, JPEG)).toMatchObject({ status: 415 });
+    expect(await t.thumbnail(ref, jpegWithPrivateBlock())).toMatchObject({ status: 415 });
     expect(await t.thumbnail(ref, small, '', 'partenaire')).toMatchObject({ status: 403, body: { rule: 'R16' } });
     await t.db.run("UPDATE agents SET status = 'left' WHERE id = ?", [t.alex]);
     expect(await t.thumbnail(ref, small)).toMatchObject({ status: 403, body: { rule: 'R16' } });

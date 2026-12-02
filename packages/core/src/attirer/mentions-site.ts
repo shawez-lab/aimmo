@@ -124,8 +124,10 @@ const HOLDER_LABEL = 'Titulaire de la carte professionnelle';
 export const LEGAL_PATHS = ['/mentions-legales', '/donnees-personnelles'] as const;
 
 /** Les deux pages légales, liées depuis chaque page du site : dans le corps de la page, ou à sa fin si elle n'en a pas. */
-export function withLegalLinks(html: string): string {
-  const links = '<nav class="doux" aria-label="Informations légales"><p><a href="/mentions-legales">Mentions légales</a> · <a href="/donnees-personnelles">Données personnelles</a></p></nav>';
+export function withLegalLinks(html: string, language: 'fr' | 'en' = 'fr'): string {
+  const links = language === 'en'
+    ? '<nav class="doux" aria-label="Legal information"><p><a href="/mentions-legales" hreflang="fr">Legal notice in French</a> · <a href="/donnees-personnelles" hreflang="fr">Privacy information in French</a></p></nav>'
+    : '<nav class="doux" aria-label="Informations légales"><p><a href="/mentions-legales">Mentions légales</a> · <a href="/donnees-personnelles">Données personnelles</a></p></nav>';
   const at = html.lastIndexOf('</main>');
   const end = at >= 0 ? at : html.lastIndexOf('</body>');
   return end >= 0 ? `${html.slice(0, end)}${links}${html.slice(end)}` : html;

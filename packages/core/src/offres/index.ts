@@ -8,3 +8,4 @@ export * from './comparatif.ts';
 export * from './dossier-vente.ts';
 export * from './suivi-offres.ts';
 export * from './depot-offres.ts';
+export * from './seller-responses.ts';

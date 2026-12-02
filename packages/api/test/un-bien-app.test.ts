@@ -242,10 +242,10 @@ describe('DS013 · un bien a son écran : son nom, où il en est, ses outils en 
     expect(a.els['un-bien-titre']!.textContent).toBe('Maison 5 pièces · Talant');
   });
 
-  it('[R201] l’écran est dans la page, sans bouton plein : cinq rangées, et un seul « Retour » de la même forme partout', () => {
+  it('[R201] l’écran est dans la page, sans bouton plein : six rangées, et un seul « Retour » de la même forme partout', () => {
     const screen = /<section id="un-bien" hidden>([\s\S]*?)<\/section>/.exec(HTML)![1]!;
     expect(screen).toContain('<button id="un-bien-retour" type="button" class="retour">Retour</button>');
-    expect([...screen.matchAll(/<button id="un-bien-([a-z]+)" type="button" class="secondaire rangee">([^<]+)<\/button>/g)].map((m) => [m[1], m[2]])).toEqual([['vente', 'Annonce'], ['mandat', 'Mandat'], ['offres', 'Offres'], ['avis', 'Avis de valeur'], ['studio', 'Studio']]);
+    expect([...screen.matchAll(/<button id="un-bien-([a-z]+)" type="button" class="secondaire rangee">([^<]+)<\/button>/g)].map((m) => [m[1], m[2]])).toEqual([['vente', 'Annonce'], ['mandat', 'Mandat'], ['offres', 'Offres'], ['avis', 'Avis de valeur'], ['anglais', 'Texte anglais'], ['studio', 'Studio']]);
     expect(filledButtons(`<main>${screen}</main>`)).toEqual([]);
     // DS037 · le retour de ces écrans a une seule forme : « Retour », fléché, jamais un bouton plein.
     for (const id of ['retour', 'visite-retour', 'vente-retour', 'mandat-retour', 'offres-retour', 'avis-retour', 'studio-retour', 'dossier-retour']) expect(HTML, id).toContain(`<button id="${id}" type="button" class="retour">Retour</button>`);
@@ -302,7 +302,7 @@ describe('DS013, DS041 · dans Chromium', () => {
         return { page: d.documentElement.scrollHeight / (globalThis as any).innerHeight, rows: [...d.querySelectorAll('#un-bien > button.rangee')].map((b: any) => Math.round(b.getBoundingClientRect().height)), wide: d.documentElement.scrollWidth > (globalThis as any).innerWidth };
       });
       expect(screen.page).toBeLessThanOrEqual(1);
-      expect(screen.rows).toHaveLength(5);
+      expect(screen.rows).toHaveLength(6);
       for (const h of screen.rows) expect(h).toBeGreaterThanOrEqual(48);
       expect(screen.wide).toBe(false);
       // Retour du navigateur depuis un outil : on retrouve le bien.

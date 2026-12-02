@@ -25,6 +25,7 @@ import { syncAnnonces, type AnnonceOptions } from './annonces.ts';
 import { listingPresence, type ListingReference } from './attirer.ts';
 import { countPublicView } from './statistiques-site.ts';
 import { thumbnailBytes, thumbnailKey } from './vignettes.ts';
+import { publicImageBytes } from './images-publiques.ts';
 
 export const PAGE_PATH = /^\/biens\/([A-Za-z0-9_-]{1,64})(\/fiche)?$/;
 /** Les médias rangés par la fiche du bien : `biens/<bien>/<uuid>.<ext>`. */
@@ -124,7 +125,14 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   }
   const object = await media.get(ref);
   if (!object) return notFound();
-  return new Response(request.method === 'HEAD' ? null : object.body, { status: 200, headers: { ...headers(MEDIA_TYPES[file![3]!]!), ...cache, 'access-control-allow-origin': '*' } });
+  const type = MEDIA_TYPES[file![3]!]!, bytes = await publicImageBytes(object.body, type);
+  if (!bytes) return notFound();
+  const certificate = await db.first<{ result_sha256: string }>('SELECT result_sha256 FROM photo_certificates WHERE property_id = ? AND result_ref = ?', [propertyId, ref]);
+  if (certificate) {
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (digest !== certificate.result_sha256) return notFound();
+  }
+  return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers: { ...headers(type), ...cache, 'access-control-allow-origin': '*', 'content-length': String(bytes.length) } });
 }
 
 const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -5,6 +5,7 @@ import { FiligranePhotos, WATERMARK_MIN_FONT, watermarkFontSize, watermarkName, 
 import { CertificatsPhotos, checkLocalEdits, checkOperations, RETOUCH_MENTION } from '../src/studio/index.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { inventedStudioDeposit } from './depots-studio-jeu.ts';
 
 const AT = Date.parse('2027-11-02T08:00:00.000Z');
 const ref = (p: string, n: number) => `biens/${p}/0000000${n}-0000-4000-8000-000000000000.jpg`;
@@ -111,6 +112,10 @@ async function setup() {
     JSON.stringify({ characteristics: { bedrooms: 1, outdoor: [], parkingSpaces: 0 }, energy: null, coownership: null, risks: null, media }),
   ]);
   for (let n = 1; n <= 4; n += 1) stored.add(ref(p.id, n)).add(orig(p.id, n));
+  for (let n = 1; n <= 4; n++) {
+    await inventedStudioDeposit(journal, p.id, orig(p.id, n), sha('a'), 'original', now);
+    await inventedStudioDeposit(journal, p.id, ref(p.id, n), sha('b'), 'photo', now);
+  }
   const as = (role: 'agent' | 'direction' | 'assistant', userId: string) => ({ role, userId, networkId: network.id }) as never;
   const input = (n: number, over: Record<string, unknown> = {}) => ({
     resultRef: ref(p.id, n),

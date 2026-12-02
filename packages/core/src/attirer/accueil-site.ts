@@ -17,6 +17,7 @@ import { SITE_CSS, listingCard, when } from './liste-biens.ts';
 import { mentionsLine, type AgentMentions } from './page-agent.ts';
 import type { PublishedListing } from './referencement.ts';
 import { PUBLIC_SEARCH_ENTRY_CSS, publicSearchEntry } from '../recherche/page-publique.ts';
+import { originalFrenchNotice, publicLanguageSwitch, publicText, type PublicLanguage } from './langues.ts';
 
 /** Le nombre de biens montrés sur l'accueil : la liste montre les autres. */
 export const HOME_LISTINGS = 6;
@@ -59,7 +60,7 @@ const CSS =
   '.ouverture .chercher{max-width:46rem;margin:var(--e-5) 0 var(--e-3)}.ouverture .chercher input,.ouverture .chercher button{min-height:56px}.ouverture .chercher button{margin:0}' +
   '.ouverture .second{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}' +
   'h2{margin-top:var(--e-7)}' +
-  '.chemins{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:0 var(--e-6);margin:var(--e-4) 0 var(--e-6);padding:0;list-style:none}' +
+  '.chemins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr));gap:0 var(--e-6);margin:var(--e-4) 0 var(--e-6);padding:0;list-style:none}' +
   '.chemins a{display:block;min-height:44px;padding:var(--e-4) 0;border-top:1px solid var(--trait);text-decoration:none}' +
   '.chemins strong{display:block;font:400 var(--t-l)/1.25 var(--police-titre)}.chemins a:hover strong{text-decoration:underline}' +
   '.chemins span{display:block;margin-top:var(--e-1);font-size:var(--t-s);color:var(--doux)}' +
@@ -84,25 +85,31 @@ export interface SiteHomeInput {
   agent: { agentId: string; name: string; mentions: AgentMentions; title?: ProfessionalTitle | undefined } | null;
   listings: readonly PublishedListing[];
   checkedAt: Date;
+  language?: PublicLanguage;
 }
 
 export function renderSiteHome(input: SiteHomeInput): string {
   const { agent, listings } = input;
-  const title = input.kind === 'reseau' ? 'AIMMO, le réseau d’agents immobiliers' : agent ? `${agent.name}, ${agent.title ?? DEFAULT_PROFESSIONAL_TITLE}` : 'Votre agent immobilier AIMMO';
-  const who = agent ? `<p class="statut doux">${escapeHtml(mentionsLine(agent.mentions))}</p>` : '';
+  const language = input.language ?? 'fr';
+  const text = (fr: string, en: string): string => publicText(language, fr, en);
+  const title = input.kind === 'reseau' ? text('AIMMO, le réseau d’agents immobiliers', 'AIMMO, your property network') : agent ? `${agent.name}, ${agent.title ?? DEFAULT_PROFESSIONAL_TITLE}` : text('Votre agent immobilier AIMMO', 'Your AIMMO agent immobilier');
+  const who = agent ? `<p class="statut doux"${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(mentionsLine(agent.mentions))}</p>` : '';
   const paths = [
     ...(agent ? [{ path: `/agents/${encodeURIComponent(agent.agentId)}`, label: 'Son activité et ses avis', text: 'Sa page, pour le contacter et lire les avis de ses clients.' }] : []),
     ...sitePaths(input.kind, input.recruiting),
   ];
-  const list = listings.length > 0 ? `<ul class="biens">${listings.map(listingCard).join('')}</ul>` : '<p class="doux">Aucun bien en vente en ce moment.</p>';
+  const list = listings.length > 0 ? `<ul class="biens">${listings.map((listing) => listingCard(listing, language)).join('')}</ul>` : `<p class="doux">${text('Aucun bien en vente en ce moment.', 'No properties are currently for sale.')}</p>`;
+  const lede = text(HOME_LEDE[input.kind], input.kind === 'reseau' ? 'Properties with checked mandates, prices drawn from completed sales, and a public account you can follow month by month.' : 'Properties with mandates checked each time you visit. Exact addresses are never published.');
+  const checked = text(`Mandats vérifiés le ${when(input.checkedAt)} : seuls les biens sous mandat en vigueur sont montrés.`, `Mandates checked on ${when(input.checkedAt, language)}. Only properties with a current mandate are shown.`);
+  const frenchPaths = language === 'en' ? paths.filter((path) => path.path !== '/biens') : paths;
   return (
-    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>` +
-    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p></header><div class="frise" aria-hidden="true"></div><main>` +
-    `<section class="ouverture" aria-labelledby="titre"><h1 id="titre">${escapeHtml(title)}</h1>${who}<p class="accroche">${escapeHtml(HOME_LEDE[input.kind])}</p>${publicSearchEntry()}` +
-    `<p><a class="appel second" href="/estimation">Estimer mon logement</a></p></section>` +
-    `<h2>Les derniers biens</h2>${list}<p class="controle">Mandats vérifiés le ${when(input.checkedAt)} : seuls les biens sous mandat en vigueur sont montrés.</p>` +
-    `<p><a class="lien" href="/biens">Voir tous les biens</a></p>` +
-    `<h2>Sur ce site</h2><ul class="chemins">${paths.map((p) => `<li><a href="${escapeHtml(p.path)}"><strong>${escapeHtml(p.label)}</strong><span>${escapeHtml(p.text)}</span></a></li>`).join('')}</ul>` +
-    `<p class="doux">Annonces des agents immobiliers du réseau AIMMO. Les adresses exactes ne sont jamais publiées.</p></main></body></html>`
+    `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>` +
+    `<body><header class="tete"><p class="marque">${LOGO_SVG}</p>${publicLanguageSwitch(language, '/')}</header><div class="frise" aria-hidden="true"></div><main>` +
+    `<section class="ouverture" aria-labelledby="titre"><h1 id="titre">${escapeHtml(title)}</h1>${who}<p class="accroche">${escapeHtml(lede)}</p>${language === 'fr' ? publicSearchEntry() : '<p><a class="appel" href="/en/biens">Browse properties</a></p>'}` +
+    `<p><a class="appel second" href="/estimation"${language === 'en' ? ' hreflang="fr"' : ''}>${text('Estimer mon logement', 'Value my home in French')}</a></p></section>` +
+    `<h2>${text('Les derniers biens', 'Latest properties')}</h2>${originalFrenchNotice(language)}${list}<p class="controle">${escapeHtml(checked)}</p>` +
+    `<p><a class="lien" href="${language === 'en' ? '/en/biens' : '/biens'}">${text('Voir tous les biens', 'View all properties')}</a></p>` +
+    `<h2>${text('Sur ce site', 'Pages in French')}</h2><ul class="chemins"${language === 'en' ? ' lang="fr"' : ''}>${frenchPaths.map((p) => `<li><a href="${escapeHtml(p.path)}"${language === 'en' ? ' hreflang="fr"' : ''}><strong>${escapeHtml(p.label)}</strong><span>${escapeHtml(p.text)}</span></a></li>`).join('')}</ul>` +
+    `<p class="doux">${text('Annonces des agents immobiliers du réseau AIMMO. Les adresses exactes ne sont jamais publiées.', 'Listings from the AIMMO network. Exact addresses are never published.')}</p></main></body></html>`
   );
 }

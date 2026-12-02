@@ -42,6 +42,14 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 /** Les libellés des champs de la vue, en français ; un champ sans libellé garde son nom. */
 const LABELS: Record<string, string> = {
   reference: 'Référence',
+  address: 'Adresse du bien',
+  photo: 'Photo du bien',
+  agent: 'Votre agent immobilier',
+  name: 'Nom',
+  phone: 'Téléphone',
+  email: 'Adresse e-mail',
+  milestones: 'Avancement de la vente',
+  nextStep: 'Prochaine étape',
   city: 'Commune',
   status: 'Statut',
   price: 'Prix',
@@ -86,11 +94,11 @@ const LABELS: Record<string, string> = {
   requested: 'Demandées',
   favorite: 'Favori',
   investor: 'Investissement',
-  grossYield: 'Rendement brut (points de base)',
-  netYield: 'Rendement net (points de base)',
+  grossYield: 'Rendement brut en points de base',
+  netYield: 'Rendement net en points de base',
   hypotheses: 'Hypothèses',
   constraints: 'Contraintes',
-  surface: 'Surface (m²)',
+  surface: 'Surface en m²',
   rooms: 'Pièces principales',
   energyClass: 'Classe énergie',
   publishedAt: 'Publiée le',
@@ -136,9 +144,9 @@ export function renderView(view: unknown): string {
     if (isFait(x)) {
       if (x.value === null) lines.push(`${pad}${label} : non communiquée`);
       else if (typeof x.value === 'object') {
-        lines.push(`${pad}${label} (${scalar(x.source)}, ${scalar(x.at)}) :`);
+        lines.push(`${pad}${label} · Source : ${scalar(x.source)} · Date : ${scalar(x.at)} :`);
         walk(x.value, '', depth + 1);
-      } else lines.push(`${pad}${label} : ${scalar(x.value)} (${scalar(x.source)}, ${scalar(x.at)})`);
+      } else lines.push(`${pad}${label} : ${scalar(x.value)} · Source : ${scalar(x.source)} · Date : ${scalar(x.at)}`);
       return;
     }
     if (Array.isArray(x)) {

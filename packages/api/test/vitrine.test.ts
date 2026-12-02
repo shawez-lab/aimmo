@@ -6,6 +6,7 @@ import { sha256Hex } from '../src/index.ts';
 import { quarterSlot, runListingSync, type MediaStore } from '../src/vitrine.ts';
 import { DELAY_END, MIN, setupAnnonce } from '../../core/test/annonces-jeu.ts';
 import { describeWithSqlite } from '../../core/test/sqlite.ts';
+import { publicPhotoFixture, jpegWithPrivateBlock, pngWithPrivateBlock, webpWithPrivateBlock } from '../../core/test/photos-publiques-jeu.ts';
 
 // Réseau, bien, vendeur, photos et clés inventés.
 const BASE = 'https://aimmo-api.example.test';
@@ -22,8 +23,8 @@ async function setup() {
     const headers: Record<string, string> = who ? { authorization: `Bearer ${KEYS[who]}` } : {};
     return handleRequest(new Request(`${BASE}${path}`, { method, headers }), { db: t.db, apiKeys, mode: 'essai', media, now: t.now });
   };
-  const publish = async () => {
-    const v = await t.annonces.validate(t.agent, t.draftId);
+  const publish = async (draftId = t.draftId) => {
+    const v = await t.annonces.validate(t.agent, draftId);
     if (!v.ok) throw new Error(v.code);
     t.setClock(new Date(DELAY_END.getTime() + 5 * MIN));
     await runListingSync(t.db, t.now);
@@ -32,11 +33,33 @@ async function setup() {
 }
 
 describeWithSqlite('P10 · branchement de M07 dans le socle', () => {
+  it('[R46, R130, R42] DS019b1 · les trois pleins formats sont vérifiés, jamais l’original privé en secours', async () => {
+    const t = await setup(), fiche = new annonces.FicheBien(t.db, t.acces, t.journal, { now: t.now });
+    const row = await fiche.read(t.agent, t.propertyId); if (!row.ok) throw new Error(row.code);
+    const formats = [['image/jpeg', 'jpg', jpegWithPrivateBlock(225, true)], ['image/png', 'png', pngWithPrivateBlock('tEXt', true)], ['image/webp', 'webp', webpWithPrivateBlock('XMP ')]] as const;
+    const media = formats.map(([, ext], i) => ({ ref: `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-00000000000${i + 1}.${ext}`, kind: 'photo', edit: 'aucune' }));
+    expect((await fiche.save(t.agent, t.propertyId, { ...row.value.sheet, media })).ok).toBe(true);
+    const draft = await t.annonces.propose(t.agent, t.propertyId); if (!draft.ok) throw new Error(draft.code);
+    await t.publish(draft.value.id);
+    const original = `biens/${t.propertyId}/originaux/0b6f1d2e-1111-4a2b-8c3d-000000000009.jpg`; t.stored.set(original, jpegWithPrivateBlock().buffer);
+    const reads = vi.spyOn(t.media, 'get');
+    for (const [i, [type, , unsafe]] of formats.entries()) {
+      const ref = media[i]!.ref; t.stored.set(ref, unsafe.buffer);
+      for (const method of ['GET', 'HEAD']) { const refused = await t.fetchAs(null, method, `/medias/${ref}`); expect(refused.status, type).toBe(404); expect(refused.headers.get('access-control-allow-origin')).toBeNull(); expect(await refused.text()).not.toMatch(/Client|GPS|adresse imaginaire/); }
+      const safe = publicPhotoFixture(type); t.stored.set(ref, safe.buffer);
+      const served = await t.fetchAs(null, 'GET', `/medias/${ref}`); expect(served.status).toBe(200); expect(served.headers.get('content-type')).toBe(type); expect(served.headers.get('access-control-allow-origin')).toBe('*'); expect(new Uint8Array(await served.arrayBuffer())).toEqual(safe);
+      const head = await t.fetchAs(null, 'HEAD', `/medias/${ref}`); expect(head.status).toBe(200); expect(await head.text()).toBe('');
+    }
+    expect((await t.fetchAs(null, 'GET', `/medias/${original}`)).status).toBe(404); expect(reads.mock.calls.some(([key]) => key.includes('/originaux/'))).toBe(false);
+    await t.db.run("UPDATE properties SET status = 'withdrawn' WHERE id = ?", [t.propertyId]); reads.mockClear();
+    expect((await t.fetchAs(null, 'GET', `/medias/${media[0]!.ref}`)).status).toBe(404); expect(reads).not.toHaveBeenCalled();
+  });
+
   it('[R16, R42, R46, R130, R201] DS019a · la miniature reste sous la publication et le mandat, sans original lourd en secours', async () => {
     const t = await setup();
     const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
     const path = `/medias/${photo}?vignette=1`;
-    const small = Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]);
+    const small = publicPhotoFixture();
     t.stored.set(photo, 'original lourd');
     t.stored.set(`vignettes/${photo}`, small.buffer);
     const storeReads = vi.spyOn(t.media, 'get');
@@ -69,7 +92,7 @@ describeWithSqlite('P10 · branchement de M07 dans le socle', () => {
   it('[R42, R46] DS019a · le mandat expiré ferme la miniature avant de lire le stockage, sans CORS de secours', async () => {
     const t = await setup();
     const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
-    t.stored.set(`vignettes/${photo}`, Uint8Array.from([255, 216, 255, 192, 0, 11, 8, 0, 240, 1, 64, 1, 1, 17, 0, 255, 217]).buffer);
+    t.stored.set(`vignettes/${photo}`, publicPhotoFixture().buffer);
     await t.publish();
     expect((await t.fetchAs(null, 'GET', `/medias/${photo}?vignette=1`)).status).toBe(200);
     const reads = vi.spyOn(t.media, 'get');
@@ -175,14 +198,14 @@ describeWithSqlite('P10 · branchement de M07 dans le socle', () => {
     const t = await setup();
     const photo = `biens/${t.propertyId}/0b6f1d2e-1111-4a2b-8c3d-000000000001.jpg`;
     const stranger = `biens/${t.propertyId}/0b6f1d2e-9999-4a2b-8c3d-000000000009.jpg`;
-    t.stored.set(photo, 'photo-1');
+    const bytes = publicPhotoFixture(); t.stored.set(photo, bytes.buffer);
     t.stored.set(stranger, 'photo-cachee');
     expect((await t.fetchAs(null, 'GET', `/medias/${photo}`)).status).toBe(404);
     await t.publish();
     const served = await t.fetchAs(null, 'GET', `/medias/${photo}`);
     expect(served.status).toBe(200);
     expect(served.headers.get('content-type')).toBe('image/jpeg');
-    expect(await served.text()).toBe('photo-1');
+    expect(new Uint8Array(await served.arrayBuffer())).toEqual(bytes);
     expect(served.headers.get('access-control-allow-origin')).toBe('*');
     expect(served.headers.get('access-control-allow-credentials')).toBeNull();
     const page = await t.fetchAs(null, 'GET', `/biens/${t.propertyId}`);
