@@ -101,7 +101,7 @@ export function renderSiteHome(input: SiteHomeInput): string {
   const list = listings.length > 0 ? `<ul class="biens">${listings.map((listing) => listingCard(listing, language)).join('')}</ul>` : `<p class="doux">${text('Aucun bien en vente en ce moment.', 'No properties are currently for sale.')}</p>`;
   const lede = text(HOME_LEDE[input.kind], input.kind === 'reseau' ? 'Properties with checked mandates, prices drawn from completed sales, and a public account you can follow month by month.' : 'Properties with mandates checked each time you visit. Exact addresses are never published.');
   const checked = text(`Mandats vérifiés le ${when(input.checkedAt)} : seuls les biens sous mandat en vigueur sont montrés.`, `Mandates checked on ${when(input.checkedAt, language)}. Only properties with a current mandate are shown.`);
-  const frenchPaths = language === 'en' ? paths.filter((path) => path.path !== '/biens') : paths;
+  const frenchPaths = language === 'en' ? paths.filter((path) => path.path !== '/biens' && !path.path.startsWith('/agents/')) : paths;
   return (
     `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>` +
     `<body><header class="tete"><p class="marque">${LOGO_SVG}</p>${publicLanguageSwitch(language, '/')}</header><div class="frise" aria-hidden="true"></div><main>` +
@@ -109,7 +109,7 @@ export function renderSiteHome(input: SiteHomeInput): string {
     `<p><a class="appel second" href="/estimation"${language === 'en' ? ' hreflang="fr"' : ''}>${text('Estimer mon logement', 'Value my home in French')}</a></p></section>` +
     `<h2>${text('Les derniers biens', 'Latest properties')}</h2>${originalFrenchNotice(language)}${list}<p class="controle">${escapeHtml(checked)}</p>` +
     `<p><a class="lien" href="${language === 'en' ? '/en/biens' : '/biens'}">${text('Voir tous les biens', 'View all properties')}</a></p>` +
-    `<h2>${text('Sur ce site', 'Pages in French')}</h2><ul class="chemins"${language === 'en' ? ' lang="fr"' : ''}>${frenchPaths.map((p) => `<li><a href="${escapeHtml(p.path)}"${language === 'en' ? ' hreflang="fr"' : ''}><strong>${escapeHtml(p.label)}</strong><span>${escapeHtml(p.text)}</span></a></li>`).join('')}</ul>` +
+    `${language === 'en' && agent ? `<p><a class="lien" href="/en/agents/${encodeURIComponent(agent.agentId)}">Contact your agent immobilier</a></p>` : ''}<h2>${text('Sur ce site', 'Pages in French')}</h2><ul class="chemins"${language === 'en' ? ' lang="fr"' : ''}>${frenchPaths.map((p) => `<li><a href="${escapeHtml(p.path)}"${language === 'en' ? ' hreflang="fr"' : ''}><strong>${escapeHtml(p.label)}</strong><span>${escapeHtml(p.text)}</span></a></li>`).join('')}</ul>` +
     `<p class="doux">${text('Annonces des agents immobiliers du réseau AIMMO. Les adresses exactes ne sont jamais publiées.', 'Listings from the AIMMO network. Exact addresses are never published.')}</p></main></body></html>`
   );
 }

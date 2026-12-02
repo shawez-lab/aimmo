@@ -1,0 +1,75 @@
+{
+  "invented": true,
+  "home": {
+    "payload": {
+      "reference": "REF-INVENTEE",
+      "version": 2,
+      "state": "en_vente",
+      "title": "Appartement de 62 m²",
+      "body": "Un séjour lumineux.",
+      "priceEur": 240000,
+      "mentions": "Prix 240 000 € honoraires inclus.\nClasse énergie C, classe climat A.",
+      "media": [
+        {
+          "ref": "biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg",
+          "kind": "photo",
+          "overlay": null,
+          "caption": "Séjour lumineux"
+        }
+      ],
+      "surfaces": [
+        {
+          "kind": "habitable",
+          "m2": 62,
+          "source": null
+        }
+      ]
+    },
+    "agent": {
+      "firstName": "Camille",
+      "lastName": "Exemple",
+      "phone": "+33 3 00 00 00 00",
+      "email": "camille@example.test"
+    },
+    "photos": [
+      {
+        "ref": "biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg",
+        "kind": "photo",
+        "overlay": null,
+        "caption": "Séjour lumineux"
+      }
+    ],
+    "propertyId": "bien-invente"
+  },
+  "agent": {
+    "agentId": "agent-invente",
+    "firstName": "Camille",
+    "lastName": "Exemple",
+    "zone": "Villebrune et alentours",
+    "phone": "+33 3 00 00 00 00",
+    "email": "camille@example.test",
+    "mentions": {
+      "rsacNumber": "123 456 789",
+      "rsacRegistry": "Villebrune",
+      "cardHolder": "Société Exemple",
+      "cardNumber": "CPI 0000"
+    },
+    "reviewsUrl": null,
+    "listings": [
+      {
+        "propertyId": "bien-invente",
+        "title": "Appartement de 62 m²",
+        "priceEur": 240000,
+        "state": "en_vente",
+        "mentions": "Prix 240 000 € honoraires inclus.\nClasse énergie C, classe climat A.",
+        "propertyStatus": "available",
+        "publishedAt": "2027-07-01T10:00:00.000Z"
+      }
+    ]
+  },
+  "english": {
+    "title": "Apartment of 62 m²",
+    "body": "A bright living room.",
+    "validatedAt": "2027-07-02T10:00:00.000Z"
+  }
+}

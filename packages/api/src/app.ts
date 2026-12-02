@@ -2455,7 +2455,7 @@ export async function handleRequest(request: Request, config: ApiConfig): Promis
   const space = handleEspacePartenaire(request);
   if (space) return config.mode === TRIAL_MODE ? space : failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
   // La vitrine des biens (P10) : la page publique, la fiche imprimable et les photos de la version publiée.
-  if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/medias/')) {
+  if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/en/biens/') || url.pathname.startsWith('/medias/')) {
     if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
     try {
       const page = await handleVitrine(request, config.db, config.media, now);

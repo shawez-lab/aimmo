@@ -150,7 +150,7 @@ export function listingCard(l: PublishedListing, language: PublicLanguage = 'fr'
     : '<span class="sans"></span>';
   const price = language === 'en' ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(l.priceEur) : euros(l.priceEur);
   const state = publicText(language, STATE_LABEL[l.state], l.state === 'en_vente' ? 'For sale' : 'Under offer');
-  return `<li><a href="/biens/${encodeURIComponent(l.propertyId)}"${language === 'en' ? ' hreflang="fr"' : ''}>${photo}<strong${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(l.title)}</strong><span class="prix">${escapeHtml(price)}</span></a><span class="doux">${l.city ? `${escapeHtml(l.city)} · ` : ''}${state}</span><small class="doux"${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(l.mentions)}</small></li>`;
+  return `<li><a href="${language === 'en' ? '/en' : ''}/biens/${encodeURIComponent(l.propertyId)}">${photo}<strong${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(l.title)}</strong><span class="prix">${escapeHtml(price)}</span></a><span class="doux">${l.city ? `${escapeHtml(l.city)} · ` : ''}${state}</span><small class="doux"${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(l.mentions)}</small></li>`;
 }
 
 export interface ListingsPageInput extends ListingsSelection {

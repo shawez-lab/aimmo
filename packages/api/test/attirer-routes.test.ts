@@ -306,7 +306,9 @@ describeWithSqlite('AT09 · routes de M01 et pages publiques', () => {
     // La même chose par la route de la direction.
     expect((await t.call(direction, 'GET', `/attirer/sites/${sites.net}/plan`)).body.data.filter((e: { kind: string }) => e.kind === 'bien')).toEqual([
       { loc: `${CAMILLE}/biens/b1`, lastmod: '2026-10-11', kind: 'bien' },
+      { loc: `${CAMILLE}/en/biens/b1`, lastmod: null, kind: 'bien' },
       { loc: `${NET}/biens/b2`, lastmod: '2026-10-11', kind: 'bien' },
+      { loc: `${NET}/en/biens/b2`, lastmod: null, kind: 'bien' },
     ]);
     // robots.txt déclare le plan du site lui-même ; en essai, rien n'est indexé.
     for (const host of [NET, CAMILLE]) {

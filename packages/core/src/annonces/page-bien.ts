@@ -25,6 +25,8 @@ import { energyLabels } from './etiquettes.ts';
 import { SURFACE_DISPLAY, SURFACE_LABEL } from './fiche-bien.ts';
 import { energyClassesOf, euros } from './mentions.ts';
 import type { ListingPayload, ListingState } from './publication.ts';
+import { AnnoncesTraduites } from './traductions.ts';
+import { publicLanguageSwitch, publicText, type PublicLanguage } from '../attirer/langues.ts';
 
 export interface AgentCard {
   firstName: string;
@@ -36,6 +38,10 @@ export interface AgentCard {
 }
 
 export interface PageInput {
+  propertyId?: string;
+  language?: PublicLanguage;
+  /** Texte validé pour le brouillon exact de cette version publiée ; jamais un remplacement du prix ni des mentions. */
+  english?: { title: string; body: string; validatedAt: string } | null;
   payload: ListingPayload;
   agent: AgentCard | null;
   /** Les photos de la version publiée, dans l'ordre, avec leur mention [R48] et leur légende [R478] quand elle est faite. */
@@ -59,8 +65,8 @@ const CSS =
   DESIGN_CSS +
   ETIQUETTES_CSS +
   LIEN_CSS +
-  `.tete{display:flex;justify-content:space-between;align-items:center;gap:var(--e-4);padding:var(--e-4)}
-.ref{margin:0;font-size:var(--t-xs);color:var(--doux)}
+  `.tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--e-4);padding:var(--e-4)}
+.ref{overflow-wrap:anywhere;margin:0;font-size:var(--t-xs);color:var(--doux)}
 main{max-width:72rem;margin:0 auto;padding:0 var(--e-4) var(--e-6)}
 .photos{display:flex;gap:var(--e-2);margin:0 calc(-1 * var(--e-4));padding:0 var(--e-4);list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--e-4)}
 .photos li{position:relative;flex:0 0 88%;margin:0;scroll-snap-align:start}.photos li:only-child{flex-basis:100%}
@@ -70,14 +76,16 @@ main{max-width:72rem;margin:0 auto;padding:0 var(--e-4) var(--e-6)}
 .etat{display:inline-block;margin-top:var(--e-5);padding:2px var(--e-2);border:1px solid var(--encre);border-radius:var(--r-s);font-size:var(--t-xs);font-weight:500;letter-spacing:.04em}
 h1{margin:var(--e-3) 0 var(--e-2);max-width:22ch}
 .prix{font:400 clamp(2.2rem,10vw,3.2rem)/1 var(--police-titre);margin:var(--e-3) 0;letter-spacing:-.02em}
-.faits{display:flex;flex-wrap:wrap;gap:var(--e-3) var(--e-6);margin:var(--e-5) 0;padding:var(--e-4) 0;border-top:1px solid var(--trait);border-bottom:1px solid var(--trait)}
-.faits dt{font-size:var(--t-xs);color:var(--doux)}.faits dd{margin:0;font:400 var(--t-xl)/1.2 var(--police-titre)}
-.texte{white-space:pre-line;font-size:var(--t-l);line-height:1.6;max-width:38rem}
+.faits{overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:var(--e-3) var(--e-6);margin:var(--e-5) 0;padding:var(--e-4) 0;border-top:1px solid var(--trait);border-bottom:1px solid var(--trait)}
+.faits div{min-width:0;max-width:100%}.faits dt{font-size:var(--t-xs);color:var(--doux)}.faits dd{margin:0;font:400 var(--t-xl)/1.2 var(--police-titre)}
+h1,.prix,.mentions,.agent{overflow-wrap:anywhere}
+.etiquettes{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}.etiquette{min-width:0}.etiquette figcaption{overflow-wrap:anywhere}.echelle li{flex-wrap:wrap}
+.texte{white-space:pre-line;overflow-wrap:anywhere;font-size:var(--t-l);line-height:1.6;max-width:38rem}
 .mentions{border-top:1px solid var(--trait);padding-top:var(--e-4);margin:var(--e-6) 0;font-size:var(--t-s);white-space:pre-line;max-width:38rem}
 .agent{border-top:1px solid var(--trait);padding-top:var(--e-5);margin-top:var(--e-6)}.agent a{font-weight:600}
 .agent .nom{margin:0;font:400 var(--t-xl)/1.2 var(--police-titre)}
 .contact{display:contents}
-.gestes{position:sticky;bottom:0;display:flex;gap:var(--e-2);margin:var(--e-5) calc(-1 * var(--e-4)) 0;padding:var(--e-3) var(--e-4) max(var(--e-3),env(safe-area-inset-bottom));background:var(--papier);border-top:1px solid var(--trait)}
+.gestes{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:var(--e-2);margin:var(--e-5) calc(-1 * var(--e-4)) 0;padding:var(--e-3) var(--e-4) max(var(--e-3),env(safe-area-inset-bottom));background:var(--papier);border-top:1px solid var(--trait)}
 .gestes .appel{flex:1 1 0;margin:0}.gestes .second{flex:0 1 auto;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .retire{margin:var(--e-7) 0;font-size:var(--t-l);color:var(--doux)}
 @media (min-width:60rem){.photos{display:grid;grid-auto-flow:column;grid-template-rows:1fr 1fr;grid-auto-columns:calc(25% - var(--e-2) * .75);height:min(64vh,36rem);margin:var(--e-4) 0 0;padding:0 0 var(--e-2);scroll-snap-type:x proximity;scroll-padding:0}
@@ -122,22 +130,22 @@ h1{flex:none;font:400 20pt/1.12 var(--police-titre);margin:0 0 3mm}
 .agent p{margin:0}.agent a{color:inherit;text-decoration:none}`;
 
 /** Une photo de la version publiée, avec sa mention [R48] et sa légende [R478]. */
-function photoItem(p: PageInput['photos'][number], first: boolean): string {
+function photoItem(p: PageInput['photos'][number], first: boolean, language: PublicLanguage = 'fr'): string {
   // Une photo d'aménagement virtuel porte la mention sur l'image elle-même [R48].
-  const virtual = p.overlay ? `<span class="virtuel">${escapeHtml(p.overlay)}</span>` : '';
+  const virtual = p.overlay ? `<span class="virtuel"${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(p.overlay)}</span>` : '';
   // La légende des portails [R478], quand la version publiée en a une : texte de remplacement et légende visible (AU114).
-  const alt = p.caption ?? (p.overlay ? 'Photo du bien, aménagement virtuel' : 'Photo du bien');
-  const caption = p.caption ? `<span class="legende">${escapeHtml(p.caption)}</span>` : '';
+  const alt = p.caption ?? (p.overlay ? publicText(language, 'Photo du bien, aménagement virtuel', 'Property photo with virtual staging') : publicText(language, 'Photo du bien', 'Property photo'));
+  const caption = p.caption ? `<span class="legende"${language === 'en' ? ' lang="fr"' : ''}>${escapeHtml(p.caption)}</span>` : '';
   // DS072 · sur la page, la première photo est le visage du bien : elle n'attend pas le défilement.
   const load = first ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<li><img src="${escapeHtml(mediaUrl(p.ref))}" alt="${escapeHtml(alt)}" ${load} decoding="async">${virtual}${caption}</li>`;
+  return `<li><img src="${escapeHtml(mediaUrl(p.ref))}" alt="${escapeHtml(alt)}"${language === 'en' && p.caption ? ' lang="fr"' : ''} ${load} decoding="async">${virtual}${caption}</li>`;
 }
 
-function photoList(photos: PageInput['photos'], limit: number, hero = false): string {
+function photoList(photos: PageInput['photos'], limit: number, hero = false, language: PublicLanguage = 'fr'): string {
   const items = photos
     .filter((p) => p.kind === 'photo')
     .slice(0, limit)
-    .map((p, i) => photoItem(p, hero && i === 0));
+    .map((p, i) => photoItem(p, hero && i === 0, language));
   return items.length > 0 ? `<ul class="photos">${items.join('')}</ul>` : '';
 }
 
@@ -159,14 +167,16 @@ const M2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
  * Un local, des murs ou un fonds se disent d'abord par leur surface utile (AU063, R47) : la version publiée la range en
  * tête pour eux, et la page la garde en tête, suivie des autres. Pour un logement, le site dit l'habitable et la Carrez.
  */
-export function keyFacts(p: ListingPayload): string {
+export function keyFacts(p: ListingPayload, language: PublicLanguage = 'fr'): string {
   const published = p.surfaces ?? [];
+  const number = language === 'en' ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }) : M2;
+  const labels = { habitable: 'Living area', carrez: 'Carrez area', utile: 'Usable area' };
   const commerce = published[0]?.kind === 'utile';
   const facts: [string, string][] = published
     .filter((x) => commerce || SURFACE_DISPLAY.site.includes(x.kind))
-    .map((x) => [SURFACE_LABEL[x.kind].replace(/^s/, 'S'), `${M2.format(x.m2)}\u00a0m²`]);
+    .map((x) => [publicText(language, SURFACE_LABEL[x.kind].replace(/^s/, 'S'), labels[x.kind]), `${number.format(x.m2)}\u00a0m²`]);
   const classes = energyClassesOf(p.mentions);
-  if (classes) facts.push(['Classe énergie', classes.energy], ['Classe climat', classes.climate]);
+  if (classes) facts.push([publicText(language, 'Classe énergie', 'Energy class'), classes.energy], [publicText(language, 'Classe climat', 'Climate class'), classes.climate]);
   return facts.length > 0 ? `<dl class="faits">${facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>` : '';
 }
 
@@ -175,7 +185,7 @@ export function keyFacts(p: ListingPayload): string {
  * l'écran sur téléphone ; le numéro et l'adresse restent écrits en clair. Un bien qui n'est plus « en vente » ne propose
  * plus de visite. Sans coordonnées réglées, aucun geste.
  */
-function contactBlock(agent: AgentCard | null, p: ListingPayload): string {
+function contactBlock(agent: AgentCard | null, p: ListingPayload, language: PublicLanguage = 'fr'): string {
   if (!agent) return '';
   const phone = agent.phone && PHONE.test(agent.phone) ? agent.phone : null;
   const email = agent.email && EMAIL.test(agent.email) ? agent.email : null;
@@ -183,39 +193,36 @@ function contactBlock(agent: AgentCard | null, p: ListingPayload): string {
   if (phone) lines.push(`<p><a class="lien" href="tel:${escapeHtml(phone.replace(/[ .]/g, ''))}">${escapeHtml(phone)}</a></p>`);
   if (email) lines.push(`<p><a class="lien" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>`);
   const visit = p.state === 'en_vente';
-  const subject = encodeURIComponent(`${visit ? 'Demande de visite' : 'Votre annonce'}, réf. ${p.reference}`);
+  const subject = encodeURIComponent(`${visit ? publicText(language, 'Demande de visite', 'Viewing request') : publicText(language, 'Votre annonce', 'Your listing')}, ${publicText(language, 'réf.', 'ref.')} ${p.reference}`);
   const gestures = [
-    ...(email ? [`<a class="appel${visit || !phone ? '' : ' second'}" href="mailto:${escapeHtml(email)}?subject=${subject}">${visit ? 'Demander une visite' : 'Écrire à l’agent'}</a>`] : []),
-    ...(phone ? [`<a class="appel${email && visit ? ' second' : ''}" href="tel:${escapeHtml(phone.replace(/[ .]/g, ''))}">Appeler</a>`] : []),
+    ...(email ? [`<a class="appel${visit || !phone ? '' : ' second'}" href="mailto:${escapeHtml(email)}?subject=${subject}">${visit ? publicText(language, 'Demander une visite', 'Request a viewing') : publicText(language, 'Écrire à l’agent', 'Email your agent immobilier')}</a>`] : []),
+    ...(phone ? [`<a class="appel${email && visit ? ' second' : ''}" href="tel:${escapeHtml(phone.replace(/[ .]/g, ''))}">${publicText(language, 'Appeler', 'Call')}</a>`] : []),
   ];
   const bar = gestures.length > 0 ? `<p class="gestes">${gestures.join('')}</p>` : '';
-  return `<div class="contact"><section class="agent" aria-label="Votre agent">${lines.join('')}</section>${bar}</div>`;
+  return `<div class="contact"><section class="agent" aria-label="${publicText(language, 'Votre agent', 'Your agent immobilier')}">${lines.join('')}</section>${bar}</div>`;
 }
 
 /** La page publique du bien, depuis la version publiée. Une annonce retirée ne montre plus rien du bien. */
 export function renderListingPage(input: PageInput): string {
-  const p = input.payload;
-  const title = p.state === 'retiree' || !p.title ? 'Bien retiré de la vente' : p.title;
-  const head = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="${p.state === 'retiree' ? 'noindex' : 'index'}"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
-  const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><p class="ref">Réf. ${escapeHtml(p.reference)}</p></header><div class="frise" aria-hidden="true"></div>`;
+  const p = input.payload, language = input.language ?? 'fr', en = language === 'en';
+  const translated = en ? input.english : null;
+  const removed = p.state === 'retiree' || !p.title;
+  const title = removed ? publicText(language, 'Bien retiré de la vente', 'Property no longer for sale') : translated?.title ?? p.title!;
+  const head = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="${p.state === 'retiree' ? 'noindex' : 'index'}"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
+  const switcher = input.propertyId && /^[A-Za-z0-9_-]{1,64}$/.test(input.propertyId) ? publicLanguageSwitch(language, `/biens/${input.propertyId}`) : '';
+  const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><p class="ref">${publicText(language, 'Réf.', 'Ref.')} ${escapeHtml(p.reference)}</p>${switcher}</header><div class="frise" aria-hidden="true"></div>`;
   if (p.state === 'retiree' || p.priceEur === null || !p.body || !p.mentions) {
-    return `${head}<body>${brand}<main><h1>${escapeHtml(title)}</h1><p class="retire">Ce bien n'est plus proposé à la vente.</p>${agentBlock(input.agent)}</main></body></html>`;
+    return `${head}<body>${brand}<main><h1>${escapeHtml(title)}</h1><p class="retire">${publicText(language, "Ce bien n'est plus proposé à la vente.", 'This property is no longer offered for sale.')}</p>${agentBlock(input.agent)}</main></body></html>`;
   }
-  return (
-    `${head}<body>${brand}<main>` +
-    photoList(input.photos, 40, true) +
-    `<div class="corps"><div>` +
-    `<p><span class="etat">${STATE_LABEL[p.state]}</span></p>` +
-    `<h1>${escapeHtml(p.title ?? '')}</h1>` +
-    `<p class="prix">${escapeHtml(euros(p.priceEur))}</p>` +
-    keyFacts(p) +
-    `<p class="texte">${escapeHtml(p.body)}</p>` +
-    `<section class="mentions" aria-label="Informations obligatoires">${escapeHtml(p.mentions)}</section>` +
-    // Les deux étiquettes du DPE en couleur, de la même version que les mentions (AU006) [R43].
-    energyLabels(p.mentions) +
-    `</div>${contactBlock(input.agent, p)}</div>` +
-    `</main></body></html>`
-  );
+  const notice = en ? translated ? '<p class="doux">English description reviewed by an agent immobilier. Mandatory information is shown in the original French.</p>' : '<p class="doux">No reviewed English description is available. The published French description is shown below. Prices are in euros.</p>' : '';
+  const state = en ? { en_vente: 'For sale', sous_offre: 'Under offer', vendu: 'Sold', retiree: 'No longer for sale' }[p.state] : STATE_LABEL[p.state];
+  const original = en && !translated ? ' lang="fr"' : '';
+  return `${head}<body>${brand}<main>` + photoList(input.photos, 40, true, language) +
+    `<div class="corps"><div><p><span class="etat">${state}</span></p>${notice}<h1${original}>${escapeHtml(title)}</h1>` +
+    `<p class="prix">${escapeHtml(en ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(p.priceEur) : euros(p.priceEur))}</p>` + keyFacts(p, language) +
+    `<p class="texte"${original}>${escapeHtml(translated?.body ?? p.body)}</p>` +
+    `<section class="mentions" aria-label="${publicText(language, 'Informations obligatoires', 'Mandatory information in French')}"${en ? ' lang="fr"' : ''}>${escapeHtml(p.mentions)}</section>` +
+    (en ? `<div lang="fr">${energyLabels(p.mentions)}</div>` : energyLabels(p.mentions)) + `</div>${contactBlock(input.agent, p, language)}</div></main></body></html>`;
 }
 
 /** Les lignes qu'un texte prend sur une largeur donnée en signes, comptées large : une ligne par retour, une de plus par tranche entamée. */
@@ -311,9 +318,9 @@ export class PageBien {
   }
 
   /** Ce que la page et la fiche montrent : la dernière version publiée, l'agent du bien, les photos de la fiche publiée. */
-  async inputFor(networkId: string, propertyId: string): Promise<PageInput | null> {
-    const v = await this.db.first<{ network_id: string; seq: number; payload: string }>(
-      'SELECT network_id, seq, payload FROM listing_versions WHERE property_id = ? ORDER BY seq DESC LIMIT 1',
+  async inputFor(networkId: string, propertyId: string, language: PublicLanguage = 'fr'): Promise<PageInput | null> {
+    const v = await this.db.first<{ network_id: string; seq: number; payload: string; draft_id: string | null }>(
+      'SELECT network_id, seq, payload, draft_id FROM listing_versions WHERE property_id = ? ORDER BY seq DESC LIMIT 1',
       [propertyId],
     );
     if (!v || v.network_id !== networkId) return null;
@@ -330,11 +337,16 @@ export class PageBien {
       a && a.status === 'active'
         ? { firstName: a.first_name, lastName: a.last_name, phone: card?.phone ?? null, email: card?.email ?? null, title: await professionalTitle(this.db, networkId, a.id) }
         : null;
-    return { payload, agent, photos };
+    let english: PageInput['english'] = null;
+    if (language === 'en' && v.draft_id && payload.title && payload.body && (payload.state === 'en_vente' || payload.state === 'sous_offre')) {
+      const translation = await new AnnoncesTraduites(this.db, this.acces, this.journal, { now: this.now }).current(networkId, propertyId, { id: v.draft_id, title: payload.title, body: payload.body }, 'en');
+      if (translation?.validated) english = { title: translation.title, body: translation.body, validatedAt: translation.validated.at };
+    }
+    return { payload, agent, photos, propertyId, language, english };
   }
 
-  async page(networkId: string, propertyId: string): Promise<string | null> {
-    const input = await this.inputFor(networkId, propertyId);
+  async page(networkId: string, propertyId: string, language: PublicLanguage = 'fr'): Promise<string | null> {
+    const input = await this.inputFor(networkId, propertyId, language);
     return input ? renderListingPage(input) : null;
   }
 
