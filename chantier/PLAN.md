@@ -187,7 +187,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Portée : cours publics BCE bornés et datés, calendrier de publication contrôlé, aucune donnée de client. Gel et ciblés verts ; suite complète avant proposition.
 
 ### DS073c2 · Présentation des devises sur le site
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #882 fusionnée par 41108380 ; Vérifier et Codex propres sur f25d22aa. GBP et USD indicatifs avec source et date ; EUR reste la référence de publication. Panne fermée, formulaires et CSP conservés. Cent soixante captures et audits Axe inventés sans violation ; suites communes vertes.
 - Avancement : Réconcilié2afa7a38,17propres,183ciblés/check/garde-fous verts. Cas réels navigateur2+1CSP,160captures/Axe et24navigations inventées : aprèsC2 zéro débordement/violation sur128vues ; six débordements C1 conservés. Relecture root propre ; suite avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS073c1
 - Portée : EUR reste la référence publiée, GBP et USD indicatifs avec source et date. Formulaires seulement sur les quatre pages interactives, aucune permission élargie aux pages juridiques ou imprimées. Gel, navigation Chromium et ciblés verts ; suite complète avant proposition.
