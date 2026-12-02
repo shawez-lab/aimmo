@@ -20,6 +20,8 @@ import { appendEvent } from '../journal/journal.ts';
 import type { JournalStore } from '../journal/types.ts';
 import { DEFAULT_PROFESSIONAL_TITLE, capitalizedTitle, professionalTitle, type ProfessionalTitle } from './qualite.ts';
 import { LISTINGS_PER_PAGE, LISTABLE_STATUSES, when, type ListingGate } from './liste-biens.ts';
+import { publicLanguagePath, publicLanguageSwitch, publicText, originalFrenchNotice, type PublicLanguage } from './langues.ts';
+import { CURRENCY_CSS, currencyControl, currencyPrice, withCurrency, type CurrencyView } from './devises-affichage.ts';
 
 /** Les coordonnées professionnelles les plus récemment rangées, même à date identique. Aucun contact personnel. */
 export function latestAgentPublicCard(db: SqlDatabase, networkId: string, agentId: string): Promise<{ phone: string; email: string; set_at: string } | null> {
@@ -92,17 +94,18 @@ export function normalizeRsac(value: string): string | null {
 const CSS =
   DESIGN_CSS +
   LIEN_CSS +
-  `.tete{display:flex;justify-content:space-between;align-items:center;gap:var(--e-4);padding:var(--e-4)}
+  CURRENCY_CSS +
+  `.tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--e-4);padding:var(--e-4)}
 main{max-width:46rem;margin:0 auto;padding:0 var(--e-4) var(--e-8)}
-.qui{margin:var(--e-6) 0 var(--e-5);border-bottom:2px solid var(--accent);padding-bottom:var(--e-5)}
-.qui h1{margin:0 0 var(--e-2);font-size:clamp(2rem,9vw,3rem);line-height:1.05;letter-spacing:-.02em}
+.qui{overflow-wrap:anywhere;margin:var(--e-6) 0 var(--e-5);border-bottom:2px solid var(--accent);padding-bottom:var(--e-5)}
+.qui h1{overflow-wrap:anywhere;margin:0 0 var(--e-2);font-size:clamp(2rem,9vw,3rem);line-height:1.05;letter-spacing:-.02em}
 .metier{margin:0;font-weight:700;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-size:var(--t-xs)}
 .statut{background:var(--surface);border-radius:var(--r-m);box-shadow:inset 4px 0 0 var(--moutarde);padding:var(--e-3) var(--e-4);margin:var(--e-4) 0 0;font-size:var(--t-s);max-width:38rem}
 .contact{display:flex;flex-wrap:wrap;gap:var(--e-3);margin:var(--e-5) 0}
-.contact a{display:inline-block;padding:var(--e-2) var(--e-4);border:2px solid var(--accent);border-radius:var(--r-s);font-weight:600;text-decoration:none;color:var(--accent);min-height:44px}
+.contact a{overflow-wrap:anywhere;max-width:100%;display:inline-block;padding:var(--e-2) var(--e-4);border:2px solid var(--accent);border-radius:var(--r-s);font-weight:600;text-decoration:none;color:var(--accent);min-height:44px}
 .biens{list-style:none;margin:0;padding:0;display:grid;gap:var(--e-3)}
-.biens a{display:block;padding:var(--e-4);background:var(--surface);border-radius:var(--r-m);text-decoration:none;color:var(--encre)}
-.biens strong{display:block;font-size:var(--t-l)}.biens .prix{font:600 var(--t-l) var(--police-titre);color:var(--accent)}
+.biens a{overflow-wrap:anywhere;display:block;padding:var(--e-4);background:var(--surface);border-radius:var(--r-m);text-decoration:none;color:var(--encre)}
+.biens strong{overflow-wrap:anywhere;display:block;font-size:var(--t-l)}.biens .prix{font:600 var(--t-l) var(--police-titre);color:var(--accent)}
 .mentions{margin:var(--e-2) var(--e-4) 0;font-size:var(--t-xs);white-space:pre-line;color:var(--encre)}
 .etat{font-size:var(--t-xs);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)}
 .doux{color:var(--doux)}`;
@@ -113,37 +116,26 @@ export function mentionsLine(m: AgentMentions): string {
 }
 
 /** La page de l'agent : la base du système de design d'AIMMO, puis sa mise en page, en jetons [R201]. */
-export function renderAgentPage(input: AgentPageInput, check?: { at: Date; more: boolean }): string {
-  const name = `${input.firstName} ${input.lastName}`;
-  const quality = input.title ?? DEFAULT_PROFESSIONAL_TITLE;
+export function renderAgentPage(input: AgentPageInput, check?: { at: Date; more: boolean; language?: PublicLanguage; currency?: CurrencyView }): string {
+  const language = check?.language ?? 'fr', en = language === 'en';
+  const name = `${input.firstName} ${input.lastName}`, quality = input.title ?? DEFAULT_PROFESSIONAL_TITLE;
   const title = `${name}, ${quality}`;
-  const head = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
-  const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><a class="lien" href="/">Accueil</a></header><div class="frise" aria-hidden="true"></div>`;
+  const head = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="index"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
+  const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><a class="lien" href="${escapeHtml(withCurrency(publicLanguagePath(language, '/'), check?.currency?.code))}">${publicText(language, 'Accueil', 'Home')}</a>${/^[A-Za-z0-9_-]{1,64}$/.test(input.agentId) ? publicLanguageSwitch(language, `/agents/${input.agentId}`, '', check?.currency?.code) : ''}</header><div class="frise" aria-hidden="true"></div>`;
   const contact: string[] = [];
-  if (input.phone && PHONE.test(input.phone)) contact.push(`<a href="tel:${escapeHtml(input.phone.replace(/[ .]/g, ''))}">Appeler ${escapeHtml(input.phone)}</a>`);
-  if (input.email && EMAIL.test(input.email)) contact.push(`<a href="mailto:${escapeHtml(input.email)}">Écrire à ${escapeHtml(input.firstName)}</a>`);
-  const listings =
-    input.listings.length > 0
-      ? `<ul class="biens">${input.listings
-          .map(
-            (l) =>
-              `<li><a href="/biens/${encodeURIComponent(l.propertyId)}"><span class="etat">${STATE_LABEL[l.state]}</span><strong>${escapeHtml(l.title)}</strong><span class="prix">${escapeHtml(euros(l.priceEur))}</span></a><p class="mentions">${escapeHtml(l.mentions)}</p></li>`,
-          )
-          .join('')}</ul>`
-      : `<p class="doux">Aucun bien en vente en ce moment.</p>`;
-  const reviews =
-    input.reviewsUrl && REVIEWS_URL.test(input.reviewsUrl)
-      ? `<p><a href="${escapeHtml(input.reviewsUrl)}" rel="noopener noreferrer">Lire les avis de ses clients</a>, publiés par eux-mêmes. Chaque client est invité à en laisser un après la vente, sans tri ni contrepartie.</p>`
-      : `<p class="doux">Les avis de ses clients seront bientôt en ligne.</p>`;
-  return (
-    `${head}<body>${brand}<main>` +
-    `<section class="qui" aria-labelledby="nom"><p class="metier">${escapeHtml(capitalizedTitle(quality))}${input.zone ? ` · ${escapeHtml(input.zone)}` : ''}</p><h1 id="nom">${escapeHtml(name)}</h1>` +
-    `<p class="statut">${escapeHtml(mentionsLine(input.mentions))}</p></section>` +
-    (contact.length > 0 ? `<nav class="contact" aria-label="Contacter ${escapeHtml(input.firstName)}">${contact.join('')}</nav>` : '') +
-    `<h2>Ses biens</h2>${check ? `<p class="doux">Mandats vérifiés le ${when(check.at)}.</p>` : ''}${listings}${check?.more ? '<p><a href="/biens">Voir tous les biens du site</a></p>' : ''}` +
-    `<h2>Avis de ses clients</h2>${reviews}` +
-    `</main></body></html>`
-  );
+  if (input.phone && PHONE.test(input.phone)) contact.push(`<a href="tel:${escapeHtml(input.phone.replace(/[ .]/g, ''))}">${publicText(language, 'Appeler', 'Call')} ${escapeHtml(input.phone)}</a>`);
+  if (input.email && EMAIL.test(input.email)) contact.push(`<a href="mailto:${escapeHtml(input.email)}">${publicText(language, 'Écrire à', 'Email')} ${escapeHtml(input.firstName)}</a>`);
+  const listings = input.listings.length > 0
+    ? `<ul class="biens">${input.listings.map((l) => `<li><a href="${escapeHtml(withCurrency(`${en ? '/en' : ''}/biens/${encodeURIComponent(l.propertyId)}`, check?.currency?.code))}"><span class="etat">${en ? l.state === 'en_vente' ? 'For sale' : 'Under offer' : STATE_LABEL[l.state]}</span><strong${en ? ' lang="fr"' : ''}>${escapeHtml(l.title)}</strong><span class="prix">${escapeHtml(en ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(l.priceEur) : euros(l.priceEur))}</span>${currencyPrice(l.priceEur, check?.currency, language)}</a><p class="mentions"${en ? ' lang="fr"' : ''}>${escapeHtml(l.mentions)}</p></li>`).join('')}</ul>`
+    : `<p class="doux">${publicText(language, 'Aucun bien en vente en ce moment.', 'No property is currently for sale.')}</p>`;
+  const reviews = input.reviewsUrl && REVIEWS_URL.test(input.reviewsUrl)
+    ? `<p><a href="${escapeHtml(input.reviewsUrl)}" rel="noopener noreferrer">${publicText(language, 'Lire les avis de ses clients', 'Read client reviews')}</a>${publicText(language, ', publiés par eux-mêmes. Chaque client est invité à en laisser un après la vente, sans tri ni contrepartie.', ', published by the clients themselves. Every client is invited to leave a review after the sale, without selection or reward.')}</p>`
+    : `<p class="doux">${publicText(language, 'Les avis de ses clients seront bientôt en ligne.', 'No public review link is available.')}</p>`;
+  return `${head}<body>${brand}<main><section class="qui" aria-labelledby="nom"><p class="metier"${en ? ' lang="fr"' : ''}>${escapeHtml(capitalizedTitle(quality))}${input.zone ? ` · ${escapeHtml(input.zone)}` : ''}</p><h1 id="nom">${escapeHtml(name)}</h1>` +
+    `<p class="statut"${en ? ' lang="fr"' : ''}>${escapeHtml(mentionsLine(input.mentions))}</p>${en ? '<p class="doux">Professional information is shown in the original French.</p>' : ''}</section>` +
+    (contact.length > 0 ? `<nav class="contact" aria-label="${publicText(language, 'Contacter', 'Contact')} ${escapeHtml(input.firstName)}">${contact.join('')}</nav>` : '') +
+    `<h2>${publicText(language, 'Ses biens', 'Properties')}</h2>${currencyControl(check?.currency, language, `${en ? '/en' : ''}/agents/${encodeURIComponent(input.agentId)}`)}${originalFrenchNotice(language)}${check ? `<p class="doux">${publicText(language, 'Mandats vérifiés le', 'Mandates checked on')} ${when(check.at, language)}.</p>` : ''}${listings}${check?.more ? `<p><a class="lien" href="${escapeHtml(withCurrency(publicLanguagePath(language, '/biens'), check.currency?.code))}">${publicText(language, 'Voir tous les biens du site', 'View all properties')}</a></p>` : ''}` +
+    `<h2>${publicText(language, 'Avis de ses clients', 'Client reviews')}</h2>${reviews}</main></body></html>`;
 }
 
 /** Le dernier statut rangé d'un agent par la direction : le plus récent, puis le dernier écrit (AT03, AU007) [R152]. */
@@ -325,7 +317,7 @@ export class PageAgent {
    * La page publique : chaque bien repasse la porte de diffusion à cet instant, comme sur la liste [R220]. Les plus récents
    * d'abord, et pas plus de contrôles qu'une page de la liste, quel que soit le nombre de biens de l'agent.
    */
-  async page(networkId: string, agentId: string, gate: ListingGate): Promise<AgentPage> {
+  async page(networkId: string, agentId: string, gate: ListingGate, language: PublicLanguage = 'fr', currency?: CurrencyView): Promise<AgentPage> {
     const r = await this.inputFor(networkId, agentId);
     if (!r.ok) return r;
     const at = this.now();
@@ -337,6 +329,6 @@ export class PageAgent {
       if ((await gate.canDiffuse(networkId, l.propertyId, at)).allowed) listings.push(l);
     }
     const input = { ...r.input, listings };
-    return { ok: true, html: renderAgentPage(input, { at, more: candidates.length > LISTINGS_PER_PAGE }), input };
+    return { ok: true, html: renderAgentPage(input, { at, more: candidates.length > LISTINGS_PER_PAGE, language, ...(currency ? { currency } : {}) }), input };
   }
 }

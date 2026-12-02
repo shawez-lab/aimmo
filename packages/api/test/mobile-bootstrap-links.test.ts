@@ -44,6 +44,7 @@ async function phone() {
 describe('NAT02 · liens reçus avant le routeur différé', () => {
   it.each([
     ['/app/#fiche/client-invente', '#fiche/client-invente'],
+    ['/app/#anglais/bien_invente/REF_INVENTEE', '#anglais/bien_invente/REF_INVENTEE'],
     ['/notifications/envoi-invente', '#envoi=envoi-invente'],
   ])('[R16] conserve %s dans l’adresse avant le routeur, même si le lien froid identique est dédoublé', async (path, hash) => {
     const t = await phone(), url = API_ORIGIN + path;
@@ -54,6 +55,18 @@ describe('NAT02 · liens reçus avant le routeur différé', () => {
     expect(t.location.hash).toBe(hash);
     expect(t.warnings).toEqual([]); expect(t.replacements).toEqual([]); expect(t.reloads()).toBe(0); expect(t.requests()).toBe(0);
     expect([...t.memory.values()].join(' ')).not.toContain(url);
+  });
+
+  it('[R16] ouvre le texte anglais au démarrage puis à chaud avec le contrôle du routeur', async () => {
+    const t = await phone();
+    await t.finish(API_ORIGIN + '/app/#anglais/bien_invente/REF_INVENTEE');
+    expect(t.location.hash).toBe('#anglais/bien_invente/REF_INVENTEE');
+    expect(t.warnings).toEqual([]); expect(t.requests()).toBe(0);
+    const seen: string[] = [];
+    t.context.AIMMO_NATIVE_OPEN = (hash: string) => { seen.push(hash); return hash === '#anglais/autre_bien/AUTRE_REF'; };
+    await t.open(API_ORIGIN + '/app/#anglais/autre_bien/AUTRE_REF');
+    expect(seen).toEqual(['#anglais/autre_bien/AUTRE_REF']);
+    expect(t.warnings).toEqual([]); expect(t.replacements).toEqual([]); expect(t.reloads()).toBe(0); expect(t.requests()).toBe(0);
   });
 
   it('[R16] conserve le dernier écran reçu avant le script, sans rétablir le premier par getLaunchUrl', async () => {

@@ -89,8 +89,8 @@ describeWithSqlite('AT04 · référencement : plan du site, données structurée
     expect(await t.ref.canonicalFor('net-1', 'b2')).toBe(`${NET}/biens/b2`);
     const network = await t.ref.sitemap('net-1', s.net);
     const own = await t.ref.sitemap('net-1', s.cam);
-    expect(locs(network).filter((l) => l.includes('/biens/'))).toEqual([`${CAMILLE}/biens/b1`, `${NET}/biens/b2`]);
-    expect(locs(own).filter((l) => l.includes('/biens/'))).toEqual([`${CAMILLE}/biens/b1`]);
+    expect(locs(network).filter((l) => l.includes('/biens/'))).toEqual([`${CAMILLE}/biens/b1`, `${CAMILLE}/en/biens/b1`, `${NET}/biens/b2`, `${NET}/en/biens/b2`]);
+    expect(locs(own).filter((l) => l.includes('/biens/'))).toEqual([`${CAMILLE}/biens/b1`, `${CAMILLE}/en/biens/b1`]);
     if (!network.ok) throw new Error('plan');
     expect(network.entries.find((e) => e.loc.endsWith('/b1'))).toEqual({ loc: `${CAMILLE}/biens/b1`, lastmod: '2026-10-11', kind: 'bien' });
     // Le site de l'agent mis hors service : ses biens reviennent à la page du réseau, une seule à la fois.
@@ -125,20 +125,24 @@ describeWithSqlite('AT04 · référencement : plan du site, données structurée
     const s = await sites(t);
     await listing(t.db, 'b1', 'ag-1', 1, 'en_vente');
     await listing(t.db, 'b2', 'ag-3', 1, 'en_vente');
-    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'essai', signalled: 2, failed: 0 });
+    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'essai', signalled: 4, failed: 0 });
     // Rien de nouveau : rien n'est signalé de nouveau.
     expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'essai', signalled: 0, failed: 0 });
     // Une nouvelle version : modifiée ; un retrait : retirée.
     await listing(t.db, 'b1', 'ag-1', 2, 'sous_offre');
     await listing(t.db, 'b2', 'ag-3', 2, 'retiree');
-    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'essai', signalled: 2, failed: 0 });
+    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'essai', signalled: 4, failed: 0 });
     expect(locs(await t.ref.sitemap('net-1', s.net))).not.toContain(`${NET}/biens/b2`);
     const rows = await t.db.all<{ url: string; change: string; mode: string; outcome: string }>('SELECT url, change, mode, outcome FROM seo_signals ORDER BY rowid');
     expect(rows).toEqual([
       { url: `${CAMILLE}/biens/b1`, change: 'publiee', mode: 'essai', outcome: 'essai' },
+      { url: `${CAMILLE}/en/biens/b1`, change: 'publiee', mode: 'essai', outcome: 'essai' },
       { url: `${NET}/biens/b2`, change: 'publiee', mode: 'essai', outcome: 'essai' },
+      { url: `${NET}/en/biens/b2`, change: 'publiee', mode: 'essai', outcome: 'essai' },
       { url: `${CAMILLE}/biens/b1`, change: 'modifiee', mode: 'essai', outcome: 'essai' },
+      { url: `${CAMILLE}/en/biens/b1`, change: 'modifiee', mode: 'essai', outcome: 'essai' },
       { url: `${NET}/biens/b2`, change: 'retiree', mode: 'essai', outcome: 'essai' },
+      { url: `${NET}/en/biens/b2`, change: 'retiree', mode: 'essai', outcome: 'essai' },
     ]);
     // Le service n'a jamais été appelé : en essai, rien ne part [R26].
     expect(calls).toEqual([]);
@@ -159,8 +163,8 @@ describeWithSqlite('AT04 · référencement : plan du site, données structurée
     expect((await real.signalChanges('net-1')).mode).toBe('essai');
     expect(sent).toEqual([]);
     await completeMentions(t.db, t.journal, true);
-    expect(await real.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 1, failed: 0 });
-    expect(sent).toEqual([`${CAMILLE}/biens/b1`]);
+    expect(await real.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 2, failed: 0 });
+    expect(sent).toEqual([`${CAMILLE}/biens/b1`, `${CAMILLE}/en/biens/b1`]);
     expect(await real.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 0, failed: 0 });
   });
 
@@ -180,14 +184,14 @@ describeWithSqlite('AT04 · référencement : plan du site, données structurée
     await completeMentions(t.db, t.journal, true, t.now);
     await listing(t.db, 'b1', 'ag-1', 1, 'en_vente');
     await listing(t.db, 'b2', 'ag-3', 1, 'en_vente');
-    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 1, failed: 1 });
+    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 2, failed: 2 });
     expect(calls).toEqual([
-      { host: 'camille.exemple.test', urls: [`${CAMILLE}/biens/b1`] },
-      { host: 'reseau.exemple.test', urls: [`${NET}/biens/b2`] },
+      { host: 'camille.exemple.test', urls: [`${CAMILLE}/biens/b1`, `${CAMILLE}/en/biens/b1`] },
+      { host: 'reseau.exemple.test', urls: [`${NET}/biens/b2`, `${NET}/en/biens/b2`] },
     ]);
     down = false;
-    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 1, failed: 0 });
-    expect(calls[2]).toEqual({ host: 'camille.exemple.test', urls: [`${CAMILLE}/biens/b1`] });
+    expect(await t.ref.signalChanges('net-1')).toEqual({ mode: 'reel', signalled: 2, failed: 0 });
+    expect(calls[2]).toEqual({ host: 'camille.exemple.test', urls: [`${CAMILLE}/biens/b1`, `${CAMILLE}/en/biens/b1`] });
     const types = (await t.journal.all()).map((e) => e.type);
     expect(types).toContain('referencement.signalement_echec');
   });
@@ -279,8 +283,8 @@ describeWithSqlite('AT04 · référencement : plan du site, données structurée
     const plan = await t.ref.sitemap('net-1', s.net);
     // Lou n'a pas ses mentions : sa page n'est pas publiée, elle n'entre pas au plan.
     // [RS02] L'accueil et les pages où il mène entrent au plan de leur site, la preuve au seul réseau.
-    expect(locs(plan)).toEqual([`${NET}/`, `${NET}/biens`, `${NET}/agents`, `${NET}/prix`, `${NET}/estimation`, `${NET}/simulateur`, `${NET}/preuve`, `${NET}/en/`, `${NET}/en/biens`, `${NET}/mentions-legales`, `${NET}/donnees-personnelles`, `${NET}/agents/ag-1`, `${NET}/prix/ville-inventee`, `${NET}/prix/ville-inventee/centre`]);
-    expect(locs(await t.ref.sitemap('net-1', s.cam))).toEqual([`${CAMILLE}/`, `${CAMILLE}/biens`, `${CAMILLE}/estimation`, `${CAMILLE}/simulateur`, `${CAMILLE}/en/`, `${CAMILLE}/en/biens`, `${CAMILLE}/mentions-legales`, `${CAMILLE}/donnees-personnelles`, `${CAMILLE}/agents/ag-1`]);
+    expect(locs(plan)).toEqual([`${NET}/`, `${NET}/biens`, `${NET}/agents`, `${NET}/prix`, `${NET}/estimation`, `${NET}/simulateur`, `${NET}/preuve`, `${NET}/en/`, `${NET}/en/biens`, `${NET}/mentions-legales`, `${NET}/donnees-personnelles`, `${NET}/agents/ag-1`, `${NET}/en/agents/ag-1`, `${NET}/prix/ville-inventee`, `${NET}/prix/ville-inventee/centre`]);
+    expect(locs(await t.ref.sitemap('net-1', s.cam))).toEqual([`${CAMILLE}/`, `${CAMILLE}/biens`, `${CAMILLE}/estimation`, `${CAMILLE}/simulateur`, `${CAMILLE}/en/`, `${CAMILLE}/en/biens`, `${CAMILLE}/mentions-legales`, `${CAMILLE}/donnees-personnelles`, `${CAMILLE}/agents/ag-1`, `${CAMILLE}/en/agents/ag-1`]);
     // [RS03] [R150] La liste des communes : une case publiée, jamais une commune sans case publiable.
     expect((await t.ref.priceCommunes('net-1')).map((c) => c.slug)).toEqual(['ville-inventee']);
     expect(renderSitemap([{ loc: 'https://x.exemple.test/a?b=1&c=<2>', lastmod: '2026-10-20', kind: 'prix' }])).toBe(

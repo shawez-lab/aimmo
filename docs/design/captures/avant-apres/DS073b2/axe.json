@@ -1,0 +1,1012 @@
+{
+  "available": true,
+  "version": "4.14.1",
+  "runs": [
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".energie > figcaption"
+            ],
+            [
+              ".energie > ol > li:nth-child(1) > b > i"
+            ]
+          ]
+        }
+      ],
+      "passes": 36
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "h1"
+            ],
+            [
+              "div:nth-child(1) > dt"
+            ],
+            [
+              "div:nth-child(1) > dd"
+            ],
+            [
+              ".energie > figcaption"
+            ],
+            [
+              ".climat > figcaption"
+            ],
+            [
+              ".climat > ol > .ce-bien[aria-current=\"true\"] > strong"
+            ],
+            [
+              "a[href=\"mailto:camille@example.test\"]"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ],
+            [
+              ".second"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".energie > figcaption"
+            ],
+            [
+              ".energie > ol > li:nth-child(1) > b > i"
+            ]
+          ]
+        }
+      ],
+      "passes": 36
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "h1"
+            ],
+            [
+              "div:nth-child(1) > dt"
+            ],
+            [
+              "div:nth-child(1) > dd"
+            ],
+            [
+              ".energie > figcaption"
+            ],
+            [
+              ".climat > figcaption"
+            ],
+            [
+              ".climat > ol > .ce-bien[aria-current=\"true\"] > strong"
+            ],
+            [
+              "a[href=\"mailto:camille@example.test\"]"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ],
+            [
+              ".second"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 34
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".lien"
+            ]
+          ]
+        }
+      ],
+      "passes": 35
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 34
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".lien"
+            ]
+          ]
+        }
+      ],
+      "passes": 35
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".mentions"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "h1"
+            ],
+            [
+              ".prix"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".mentions"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "h1"
+            ],
+            [
+              ".prix"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [],
+      "passes": 36
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [],
+      "passes": 36
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(3) > dt"
+            ],
+            [
+              "div:nth-child(3) > dd"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(3) > dt"
+            ],
+            [
+              "div:nth-child(3) > dd"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ],
+            [
+              ".appel:nth-child(1)"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ],
+            [
+              "h1"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "label": "390",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              ".texte"
+            ]
+          ]
+        }
+      ],
+      "passes": 37
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [
+        {
+          "id": "image-redundant-alt",
+          "impact": "minor",
+          "help": "Alternative text of images should not be repeated as text",
+          "nodes": [
+            {
+              "target": [
+                "img"
+              ],
+              "failureSummary": "Fix all of the following:\n  Element contains <img> element with alt text that duplicates existing text"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            [
+              "div:nth-child(1) > .doux"
+            ]
+          ]
+        }
+      ],
+      "passes": 38
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "light",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "light",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [],
+      "passes": 36
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "dark",
+      "label": "390",
+      "violations": [],
+      "incomplete": [],
+      "passes": 35
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "dark",
+      "label": "320-200",
+      "violations": [],
+      "incomplete": [],
+      "passes": 36
+    }
+  ],
+  "ruleMetadata": {
+    "image-redundant-alt": {
+      "impact": "minor",
+      "tags": [
+        "cat.text-alternatives",
+        "best-practice"
+      ],
+      "inheritedFromBefore": true
+    }
+  },
+  "summary": {
+    "wcagViolations": 0,
+    "bestPracticeWarnings": 24,
+    "beforeWarnings": 4,
+    "afterWarnings": 20
+  }
+}

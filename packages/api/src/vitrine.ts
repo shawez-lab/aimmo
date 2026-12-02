@@ -19,6 +19,8 @@
  */
 import { Acces, Diffusion, FicheClient, FicheUnique, SqlJournalStore, annonces as m07, type SqlDatabase } from '@aimmo/core';
 import { LISTABLE_STATUSES } from '../../core/src/attirer/liste-biens.ts';
+import { publicLanguageLinks, publicLanguagePath, type BilingualPath, type PublicLanguage } from '../../core/src/attirer/langues.ts';
+import { listingStructuredData } from '../../core/src/attirer/referencement.ts';
 import { withLegalLinks } from '../../core/src/attirer/mentions-site.ts';
 import { journalError } from './app.ts';
 import { syncAnnonces, type AnnonceOptions } from './annonces.ts';
@@ -26,8 +28,11 @@ import { listingPresence, type ListingReference } from './attirer.ts';
 import { countPublicView } from './statistiques-site.ts';
 import { thumbnailBytes, thumbnailKey } from './vignettes.ts';
 import { publicImageBytes } from './images-publiques.ts';
+import { currencyChoice } from '../../core/src/attirer/devises-affichage.ts';
+import type { EuroReferenceRates } from '../../core/src/attirer/devises.ts';
+import { publicCurrencyView } from './devises.ts';
 
-export const PAGE_PATH = /^\/biens\/([A-Za-z0-9_-]{1,64})(\/fiche)?$/;
+export const PAGE_PATH = /^\/(?:en\/)?biens\/([A-Za-z0-9_-]{1,64})(\/fiche)?$/;
 /** Les médias rangés par la fiche du bien : `biens/<bien>/<uuid>.<ext>`. */
 export const MEDIA_PATH = /^\/medias\/(biens\/([A-Za-z0-9_-]{1,64})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp))$/;
 const MEDIA_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
@@ -39,6 +44,7 @@ export interface MediaStore {
 
 // La page n'a ni script ni ressource extérieure ; ses images viennent de ce Worker.
 const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const INTERACTIVE_CSP = PAGE_CSP.replace("form-action 'none'", "form-action 'self'");
 
 const headers = (type: string): Record<string, string> => ({
   'content-type': type,
@@ -79,12 +85,16 @@ function pageBien(db: SqlDatabase, now: () => Date): InstanceType<typeof m07.Pag
 }
 
 /** La page publique ou la fiche imprimable d'un bien ; null si l'adresse n'est pas à la vitrine. */
-export async function handleVitrine(request: Request, db: SqlDatabase, media: MediaStore | undefined, now: () => Date): Promise<Response | null> {
+export async function handleVitrine(request: Request, db: SqlDatabase, media: MediaStore | undefined, now: () => Date, currencyRates?: EuroReferenceRates): Promise<Response | null> {
   const path = new URL(request.url).pathname;
+  const language: PublicLanguage = path.startsWith('/en/') ? 'en' : 'fr';
   const page = PAGE_PATH.exec(path);
+  if (language === 'en' && page?.[2]) return notFound();
   const file = page ? null : MEDIA_PATH.exec(path);
   if (!page && !file) return null;
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Méthode non admise.', { status: 405, headers: { ...headers('text/plain; charset=utf-8'), allow: 'GET, HEAD' } });
+  const currency = page && !page[2] ? currencyChoice(new URL(request.url).searchParams) : 'EUR';
+  if (currency === null) return new Response('Devise inconnue ou répétée.', { status: 400, headers: headers('text/plain; charset=utf-8') });
   const propertyId = page ? page[1]! : file![2]!;
   const network = await publishedNetwork(db, propertyId);
   if (!network) return notFound();
@@ -97,16 +107,19 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   // Une annonce disponible peut sortir à tout moment : une réponse en cache ne lui survit qu'une minute.
   const cache: Record<string, string> = live === 'disponible' ? { 'cache-control': 'public, max-age=60' } : {};
   if (page) {
-    const html = page[2] ? await pages.print(network, propertyId) : await pages.page(network, propertyId);
+    const source = page[2] ? null : await pages.inputFor(network, propertyId, language);
+    const input = source ? { ...source, currency: await publicCurrencyView(currency, currencyRates, now()) } : null;
+    const html = page[2] ? await pages.print(network, propertyId) : input ? m07.renderListingPage(input) : null;
     if (html === null) return notFound();
     // La fiche imprimable ne porte pas la référence : seule la page du bien en est une.
-    const ref = presence.kind === 'reference' && !page[2] ? presence : null;
-    const framed = ref ? withReference(html, ref) : html;
+    const originalRef = presence.kind === 'reference' && !page[2] ? presence : null;
+    const ref = originalRef && input ? localizedReference(originalRef, input, language) : originalRef;
+    const framed = ref ? withReference(html, ref, language) : html;
     // Sur un site du réseau, la page du bien mène aux pages légales ; pas sa fiche imprimable, ni l'adresse de l'API.
-    const body = !page[2] && presence.kind !== 'hors_site' ? withLegalLinks(framed) : framed;
+    const body = !page[2] && presence.kind !== 'hors_site' ? withLegalLinks(framed, language) : framed;
     // La page du bien servie sur un site du réseau compte une vue (BR41) ; ni sa fiche imprimable, ni la page à l'adresse de l'API [R285].
     if (!page[2] && presence.kind !== 'hors_site') await countPublicView({ db, journal: new SqlJournalStore(db), now }, request, network, 'bien', propertyId);
-    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { ...headers('text/html; charset=utf-8'), ...cache, ...(ref ? { link: ref.link } : {}) } });
+    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { ...headers('text/html; charset=utf-8'), ...(!page[2] ? { 'content-security-policy': INTERACTIVE_CSP } : {}), 'content-language': language, ...cache, ...(currency !== 'EUR' ? { 'cache-control': 'no-store' } : {}), ...(ref ? { link: ref.link } : {}) } });
   }
   // Une photo n'est servie que si la dernière version publiée la porte, et tant que l'annonce n'est pas retirée.
   const input = await pages.inputFor(network, propertyId);
@@ -135,13 +148,26 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   return new Response(request.method === 'HEAD' ? null : bytes, { status: 200, headers: { ...headers(type), ...cache, 'access-control-allow-origin': '*', 'content-length': String(bytes.length) } });
 }
 
-const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Métadonnées tirées de la même version que la page, notamment son prix, jamais d'une autre lecture publiée. */
+function localizedReference(ref: ListingReference, input: m07.PageInput, language: PublicLanguage): ListingReference {
+  const url = new URL(ref.canonical);
+  const canonical = `${url.origin}${publicLanguagePath(language, url.pathname)}`;
+  const p = input.payload;
+  if (p.priceEur === null || !p.title || (p.state !== 'en_vente' && p.state !== 'sous_offre')) return { ...ref, canonical, link: `<${canonical}>; rel="canonical"` };
+  const original = JSON.parse(ref.structuredData) as { contentLocation?: { address?: { addressLocality?: unknown } } };
+  const city = original.contentLocation?.address?.addressLocality;
+  const agentName = input.agent ? `${input.agent.firstName} ${input.agent.lastName}` : null;
+  return { canonical, link: `<${canonical}>; rel="canonical"`, structuredData: listingStructuredData({ canonical, title: language === 'en' ? input.english?.title ?? p.title : p.title, priceEur: p.priceEur, state: p.state, city: typeof city === 'string' ? city : null, agentName }) };
+}
 
 /** Le lien canonique et les données structurées, posés en fin d'en-tête ; une page sans en-tête reste telle quelle. */
-function withReference(html: string, ref: ListingReference): string {
+function withReference(html: string, ref: ListingReference, language: PublicLanguage): string {
   const at = html.indexOf('</head>');
   if (at < 0) return html;
-  return `${html.slice(0, at)}<link rel="canonical" href="${attr(ref.canonical)}"><script type="application/ld+json">${ref.structuredData}</script>${html.slice(at)}`;
+  const canonical = new URL(ref.canonical);
+  const path = language === 'en' ? canonical.pathname.slice(3) : canonical.pathname;
+  const tags = publicLanguageLinks({ origin: canonical.origin, path: path as BilingualPath, language });
+  return `${html.slice(0, at)}${tags}<script type="application/ld+json">${ref.structuredData}</script>${html.slice(at)}`;
 }
 
 /**
