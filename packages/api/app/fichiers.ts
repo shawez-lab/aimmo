@@ -1,3 +1,4 @@
+import { CHIFFRES_JS } from './chiffres.ts';
 import { APRES_JS } from './apres.ts';
 import { VISITE_JS } from './visite.ts';
 import { VENTE_JS } from './vente.ts';
@@ -767,9 +768,9 @@ ${native ? `    if (!nativeAuth()) return Promise.resolve(false);
   function quiet(b) { b.className = 'secondaire'; return b; }
   // DS061 · une panne ne ressemble pas à une aide : elle se voit, et « Réessayer » relit l'écran. Écrite dans la zone
   // d'état, elle part avec le prochain message qui s'y écrit.
-  function down(state, offline) {
+  function down(state, offline, allowed) {
     state.textContent = '';
-    state.appendChild(el('span', offline ? 'Pas de réseau.' : 'Indisponible pour le moment.', 'alerte')).appendChild(button('Réessayer', retry)).className = 'discret';
+    state.appendChild(el('span', offline ? 'Pas de réseau.' : 'Indisponible pour le moment.', 'alerte')).appendChild(button('Réessayer', allowed ? function () { if (allowed()) retry(); } : retry)).className = 'discret';
   }
   function retry() {
     if (!currentKey || !shownId) return;
@@ -1077,9 +1078,6 @@ ${APRES_JS}
   // Un numéro par formulaire dessiné par l'application, pour que chaque champ ait un identifiant à lui (conformité).
   var formSeq = 0;
 ${PARTENAIRES_JS}  /* ---------- M13 : mes chiffres (K08). Chaque chiffre s'ouvre sur ses lignes ; rien n'est comparé à un autre agent. ---------- */
-  var APPOINTMENT_KINDS = { estimation: 'Rendez-vous d’estimation', visite: 'Visite', signature: 'Signature', appel: 'Appel' };
-  var FEE_STATUS = { prevue: 'prévue, compromis signé', due: 'due, acte signé', facturee: 'facturée, en attente du versement' };
-  var chiffresRange = 'mois';
   function parisToday() {
     try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (e) { return new Date().toISOString().slice(0, 10); }
   }
@@ -1095,61 +1093,8 @@ ${PARTENAIRES_JS}  /* ---------- M13 : mes chiffres (K08). Chaque chiffre s'ouvr
     var n = Number(cents) / 100;
     try { return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u202f\u00a0]/g, ' ') + ' €'; } catch (e) { return n.toFixed(2) + ' €'; }
   }
-  function figure(body, label, value, lines, line) {
-    var d = el('details', null, 'chiffre');
-    var s = el('summary');
-    s.appendChild(el('span', label));
-    s.appendChild(el('span', value, 'valeur'));
-    d.appendChild(s);
-    var list = el('ul');
-    (lines || []).forEach(function (l) { list.appendChild(line(l)); });
-    if (!list.firstChild) d.appendChild(el('p', 'Aucune ligne sur la période.', 'doux'));
-    else d.appendChild(list);
-    body.appendChild(d);
-  }
   function plural(n, one, many) { return n > 1 ? many : one; }
-  function renderChiffres(data) {
-    var body = $('chiffres-corps');
-    clear(body);
-    var c = data.contacts || { value: 0, lines: [] };
-    figure(body, plural(c.value, 'Contact reçu', 'Contacts reçus'), c.value, c.lines, function (l) {
-      var li = el('li', 'Reçu le ' + date(l.at));
-      if (ID.test(l.personId)) li.appendChild(ficheButton(l.personId));
-      return li;
-    });
-    var a = data.appointments || { value: 0, lines: [] };
-    figure(body, plural(a.value, 'Rendez-vous tenu', 'Rendez-vous tenus'), a.value, a.lines, function (l) { return el('li', (APPOINTMENT_KINDS[l.kind] || 'Rendez-vous') + ', le ' + date(l.at)); });
-    var m = data.mandates || { value: 0, lines: [] };
-    figure(body, plural(m.value, 'Mandat signé', 'Mandats signés'), m.value, m.lines, function (l) { return el('li', 'Signé le ' + date(l.at)); });
-    var v = data.sales || { value: 0, lines: [] };
-    figure(body, plural(v.value, 'Vente', 'Ventes'), v.value, v.lines, function (l) { return el('li', 'Acte signé le ' + date(l.signedOn + 'T12:00:00Z')); });
-    var f = data.upcomingFees || { value: 0, lines: [] };
-    figure(body, 'Honoraires à venir', euros(f.value), f.lines, function (l) { return el('li', euros(l.amountCents) + ' · ' + (FEE_STATUS[l.status] || 'en cours')); });
-    body.appendChild(el('p', 'Les honoraires à venir sont vos parts pas encore versées, quelle que soit la période. Ces chiffres sont calculés depuis vos dossiers, jamais saisis ni estimés.', 'doux'));
-    body.appendChild(lazyBlock('Mes rapports sur mesure', '/app/rapports-agent.js', 'AIMMO_RAPPORTS_AGENT', ''));
-  }
-  function wipeChiffres() {
-    clear($('chiffres-corps'));
-    $('chiffres-etat').textContent = '';
-    wipeFinances();
-  }
-  function openChiffres(range) {
-    if (!currentKey) return Promise.resolve(false);
-    chiffresRange = range || chiffresRange;
-    session += 1;
-    wipeChiffres();
-    show('chiffres');
-    ['mois', 'precedent', 'annee'].forEach(function (r) { $('chiffres-' + r).setAttribute('aria-pressed', r === chiffresRange ? 'true' : 'false'); });
-    var p = periodOf(chiffresRange);
-    $('chiffres-etat').textContent = 'Chargement…';
-    return send('/v1/pilotage/mes-chiffres?du=' + p.from + '&au=' + p.to, 'GET').then(function (res) {
-      if (res.gone) return false;
-      if (!res.ok) { down($('chiffres-etat'), res.offline); return false; }
-      $('chiffres-etat').textContent = 'Du ' + date(p.from + 'T12:00:00Z') + ' au ' + date(p.to + 'T12:00:00Z') + '.';
-      renderChiffres(res.body.data || {});
-      return true;
-    });
-  }
+${CHIFFRES_JS}
 ${RESEAU_JS}  function saveCsv(path, name, state, failed, done) {
     if (!currentKey) return Promise.resolve(false);
     var mine = session;
