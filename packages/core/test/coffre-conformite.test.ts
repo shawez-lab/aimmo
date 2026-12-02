@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { Acces, ControlesSignature, FicheClient, FicheUnique, Modeles, SqlJournalStore, applyMigrations, conformite, fromSyncSqlite, verifyChain, type SqlDatabase, type Viewer } from '../src/index.ts';
 import { loadMigrations } from './migrations.ts';
+import { listPackageSourceFiles } from './package-source-files.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
 import { designerTout } from './designation-jeu.ts';
 
@@ -201,16 +201,9 @@ describeWithSqlite('L01 · coffre de la conformité', () => {
     expect(text).not.toContain(r.receipt.pieceId);
     // Aucun autre module, et donc aucun appel à l'IA, ne lit la table du coffre.
     const root = fileURLToPath(new URL('../../', import.meta.url));
-    const readers: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (name === 'node_modules' || name === 'test') continue;
-        if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(ts|mjs|js)$/.test(name) && readFileSync(path, 'utf8').includes('compliance_vault_pieces')) readers.push(path.slice(root.length));
-      }
-    };
-    walk(root);
+    const readers = listPackageSourceFiles(fileURLToPath(new URL('../../../', import.meta.url)))
+      .filter((path) => readFileSync(path, 'utf8').includes('compliance_vault_pieces'))
+      .map((path) => path.slice(root.length));
     // Le registre des traitements (L06) nomme la table sans la lire ; le dossier figé du signalement (L05) et du gel des
     // avoirs (HX57) n'en garde que l'empreinte de chaque ligne, et ne la montre qu'au responsable.
     // Le dossier de la lutte contre le blanchiment de l'agence sous licence (HX76) remet la table entière au seul

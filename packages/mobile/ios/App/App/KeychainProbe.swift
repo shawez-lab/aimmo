@@ -47,7 +47,13 @@ final class AimmoKeychainProbe: UIViewController {
         actual["initialized"] as? Bool == true && actual["primary"] is NSNull && actual["management"] is NSNull
     }
     private func execute() throws {
-        try arm()
+        if Self.marker() == .unreadable {
+            // Une relance ordinaire ne remplace jamais un marqueur refusé. Seul le nettoyage explicite
+            // peut tenter la purge, en gardant ce marqueur en place jusqu’à sa confirmation.
+            guard stage == "erase" else { throw failure() }
+        } else {
+            try arm()
+        }
         let store = AimmoSessionStore()
         switch stage {
         case "write":
@@ -63,7 +69,13 @@ final class AimmoKeychainProbe: UIViewController {
             var refused = false
             do { _ = try store.read() } catch { refused = true }
             guard refused else { throw failure() }
+        case "corrupt-marker":
+            guard let url = Self.markerURL else { throw failure() }
+            try Data([0]).write(to: url, options: [.atomic, .completeFileProtection])
         case "erase", "recover":
+            if ProcessInfo.processInfo.environment["AIMMO_PROBE_REFUSE_KEYCHAIN"] == "1" {
+                try store.refuseProbeUpdate()
+            }
             try store.write(["primary": NSNull(), "management": NSNull()])
             guard empty(try store.read()) else { throw failure() }
             try store.verifyProbeAttributes()

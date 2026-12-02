@@ -111,4 +111,71 @@ final class AimmoShellUITests: XCTestCase {
         XCTAssertTrue(probe("empty", "empty:ok", withPair: false))
     }
 
+    @MainActor
+    private func launchNativeKeychainProbe(_ app: XCUIApplication, stage: String?, expected: String, environment: [String: String] = [:]) {
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Le processus précédent doit être entièrement terminé.")
+        app.launchArguments = stage.map { ["--aimmo-keychain-probe=" + $0] } ?? []
+        app.launchEnvironment = environment
+        app.launch()
+        let state = app.staticTexts["aimmo-keychain-probe-state"]
+        XCTAssertTrue(state.waitForExistence(timeout: 15), "La récupération doit rester dans le contrôleur natif.")
+        XCTAssertFalse(app.webViews.firstMatch.exists, "Le coffre d’essai ne doit jamais ouvrir de WebView.")
+        XCTAssertEqual(state.label, expected, "Le diagnostic natif ne doit révéler aucun détail du coffre.")
+    }
+
+    @MainActor
+    private func cleanKeychainAfterTest(_ app: XCUIApplication) {
+        // XCTest exécute ce nettoyage même si une assertion interrompt le corps du test.
+        addTeardownBlock { [self] in
+            await MainActor.run {
+                self.launchNativeKeychainProbe(app, stage: "erase", expected: "erase:ok", environment: [:])
+                app.terminate()
+            }
+        }
+    }
+
+    @MainActor
+    func testInterruptedKeychainWriteRecoversWithoutArguments() throws {
+        let app = XCUIApplication()
+        cleanKeychainAfterTest(app)
+        let pair = ["AIMMO_PROBE_PRIMARY": UUID().uuidString + UUID().uuidString,
+                    "AIMMO_PROBE_MANAGEMENT": UUID().uuidString + UUID().uuidString]
+        launchNativeKeychainProbe(app, stage: "write", expected: "write:ok", environment: pair)
+        // Interruption après la vraie écriture : aucun passage par erase avant la relance ordinaire.
+        app.terminate()
+        launchNativeKeychainProbe(app, stage: nil, expected: "recover:ok", environment: [:])
+        launchNativeKeychainProbe(app, stage: "empty", expected: "empty:ok", environment: [:])
+    }
+
+    @MainActor
+    func testUnreadableKeychainMarkerBlocksEveryUnflaggedLaunch() throws {
+        let app = XCUIApplication()
+        cleanKeychainAfterTest(app)
+        let pair = ["AIMMO_PROBE_PRIMARY": UUID().uuidString + UUID().uuidString,
+                    "AIMMO_PROBE_MANAGEMENT": UUID().uuidString + UUID().uuidString]
+        launchNativeKeychainProbe(app, stage: "write", expected: "write:ok", environment: pair)
+        launchNativeKeychainProbe(app, stage: "corrupt-marker", expected: "corrupt-marker:ok", environment: [:])
+        launchNativeKeychainProbe(app, stage: nil, expected: "échec", environment: [:])
+        launchNativeKeychainProbe(app, stage: nil, expected: "échec", environment: [:])
+        launchNativeKeychainProbe(app, stage: "erase", expected: "erase:ok", environment: [:])
+        launchNativeKeychainProbe(app, stage: "empty", expected: "empty:ok", environment: [:])
+    }
+
+    @MainActor
+    func testRejectedKeychainRecoveryStaysNativeUntilPurgeSucceeds() throws {
+        let app = XCUIApplication()
+        cleanKeychainAfterTest(app)
+        let pair = ["AIMMO_PROBE_PRIMARY": UUID().uuidString + UUID().uuidString,
+                    "AIMMO_PROBE_MANAGEMENT": UUID().uuidString + UUID().uuidString]
+        let refusal = ["AIMMO_PROBE_REFUSE_KEYCHAIN": "1"]
+        launchNativeKeychainProbe(app, stage: "write", expected: "write:ok", environment: pair)
+        launchNativeKeychainProbe(app, stage: nil, expected: "échec", environment: refusal)
+        launchNativeKeychainProbe(app, stage: nil, expected: "échec", environment: refusal)
+        // Le refus Security n’a pas effacé la paire ; le processus suivant relit les mêmes valeurs.
+        launchNativeKeychainProbe(app, stage: "read", expected: "read:ok", environment: pair)
+        launchNativeKeychainProbe(app, stage: nil, expected: "recover:ok", environment: [:])
+        launchNativeKeychainProbe(app, stage: "empty", expected: "empty:ok", environment: [:])
+    }
+
 }

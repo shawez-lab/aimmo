@@ -14,3 +14,5 @@ Critères écrits avant le code :
 - Essais Node du calcul avant code, puis preuve dans les vrais jobs Android et iOS lorsqu’ils ont tourné. Aucun succès OS local n’est annoncé sans SDK. La réduction du démarrage sera un lot distinct et devra garder les gestes, liens profonds et parcours sans réseau.
 
 Une tâche, une branche, une proposition. Check, tests et garde-fous verts ; relecture indépendante et Codex sur le dernier commit ; Vérifier et travaux natifs verts avant fusion. PLAN, JOURNAL et HUMAIN restent coordonnés séparément.
+
+Diagnostic SDK du 2 décembre : le collecteur iPhone termine à la phase url car Foundation normalise capacitor://localhost/app/ en chemin /app. Le vrai prédicat Swift doit accepter cette racine et garder les mêmes refus de schéma, hôte et préfixe. Un cas Foundation exécuté avant correction reproduit le refus, puis vérifie neuf cas dont la valeur absente. Le job iPhone impose ce contrôle avant ses XCUITests. Les trois assertions UI et leurs délais restent inchangés ; leur nouveau passage SDK demeure requis.

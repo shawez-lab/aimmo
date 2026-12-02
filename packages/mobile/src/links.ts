@@ -4,7 +4,7 @@ export interface NativeLink { path: '/app/' | '/app/reseau.html'; hash: string; 
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ROUTES: Readonly<Record<string, number>> = {
-  fiche: 1, visite: 1, bien: 2, 'un-bien': 2, vente: 2, mandat: 2, dossier: 2, offres: 2, avis: 2, studio: 2,
+  fiche: 1, visite: 1, bien: 2, 'un-bien': 2, vente: 2, mandat: 2, dossier: 2, offres: 2, avis: 2, studio: 2, anglais: 2,
   clients: 0, 'mes-biens': 0, chiffres: 0, partenaires: 0, apres: 0, louer: 0, investir: 0, commerces: 0, gagner: 0, outils: 0,
 };
 

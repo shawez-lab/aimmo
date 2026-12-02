@@ -4,6 +4,7 @@ import { PUBLIC_PATHS, attirerRoutes, handleAttirerPublic, type AttirerServices 
 import { ProgrammesNeufs, areaOf, dayOf, eurosOf, floorOf, sourceText } from '../../core/src/neuf-viager/index.ts';
 import { loadMigrations } from '../../core/test/migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from '../../core/test/sqlite.ts';
+import { handleRequest } from '../src/app.ts';
 
 // Réseau, agents, promoteur, programme, lots et barèmes inventés ; adresses en exemple.test.
 const NET = 'https://reseau.exemple.test';
@@ -47,7 +48,7 @@ async function setup(opts: { scales?: boolean; promoter?: string; name?: string 
     expect(r.ok).toBe(true);
   };
   const get = (url: string, method = 'GET') => handleAttirerPublic(as, new Request(url, { method }));
-  return { db, network, alex, program, lot, get, setNow: (iso: string) => (clock = Date.parse(iso)) };
+  return { db, network, alex, program, lot, get, now, setNow: (iso: string) => (clock = Date.parse(iso)) };
 }
 
 it('BR76 · les mises en forme de la grille', () => {
@@ -66,6 +67,14 @@ it('BR76 · les mises en forme de la grille', () => {
 });
 
 describeWithSqlite('BR76 · la grille d’un programme neuf sur le site du réseau', () => {
+  it('[R201] DS073c2 · le programme neuf garde sa CSP sans formulaire après les pages de devise', async () => {
+    const t = await setup(); await t.lot('A01', 'disponible', '2027-03-10');
+    const page = await handleRequest(new Request(`${NET}/neuf/${t.program}`), { db: t.db, apiKeys: '[]', mode: 'essai', now: t.now });
+    expect(page.status).toBe(200); expect(page.headers.get('content-security-policy')).toContain("form-action 'none'");
+    expect(page.headers.get('content-security-policy')).not.toContain("form-action 'self'");
+    const html = await page.text(); expect(html).toContain('Lot A01'); expect(html).not.toContain('name="devise"');
+  });
+
   it('[R543] seuls les lots disponibles confirmés depuis 14 jours au plus sont montrés', async () => {
     const t = await setup();
     await t.lot('A01', 'disponible', '2027-03-10');

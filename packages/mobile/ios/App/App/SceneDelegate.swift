@@ -151,7 +151,7 @@ private enum AimmoStartupProbe {
     static func record(_ webView: WKWebView, attempt: Int = 0, previous: String? = nil) {
         if webView.accessibilityIdentifier == "aimmo-startup-recorded" { return }
         guard !active.contains(ObjectIdentifier(webView)) else { return }
-        let local = webView.url.map { $0.scheme == "capacitor" && $0.host == "localhost" && $0.path.hasPrefix("/app/") } ?? false
+        let local = webView.url.map { $0.scheme == "capacitor" && $0.host == "localhost" && ($0.path == "/app" || $0.path.hasPrefix("/app/")) } ?? false
         let phase = !local ? "url" : (webView.isLoading ? "load" : "ready")
         if phase != previous { diagnostic(phase, "pending") }
         guard attempt < 120 else { diagnostic(phase, "timeout"); webView.accessibilityIdentifier = "aimmo-startup-failed"; return }
@@ -265,6 +265,14 @@ extension AimmoSessionStore {
     func corruptProbeRecord() throws {
         Self.lock.lock(); defer { Self.lock.unlock() }
         guard SecItemUpdate(query as CFDictionary, [kSecValueData as String: Data([0])] as CFDictionary) == errSecSuccess else { throw failure() }
+    }
+    func refuseProbeUpdate() throws {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        // Security reçoit une valeur d’attribut invalide, uniquement sur l’item du simulateur d’essai.
+        // S’il ne la refuse pas, la récupération continue et le XCUITest attendant « échec » devient rouge.
+        let invalid = [kSecAttrAccessible as String: "aimmo-probe-invalid-accessibility"]
+        let status = SecItemUpdate(query as CFDictionary, invalid as CFDictionary)
+        guard status == errSecSuccess else { throw failure() }
     }
 }
 #endif

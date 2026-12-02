@@ -26,7 +26,7 @@ Les chiffres « maintenant » sont dans `docs/design/captures/mesures-29-novembr
 
 Le verdict est lu dans le « Suivi » de chaque point du PLAN, pas dans son statut seul (plusieurs points « à faire » y portent du travail fusionné). « Corrigé » : la correction est fusionnée ; sans numéro ni capture, l'essai est `packages/api/test/design.test.ts` (ou celui du point). « Corrigé en partie » : ce qui est fait est prouvé, le reste est écrit dans la colonne de droite. « Reporté » : rien de livré, la raison est dite.
 
-Mises à jour ciblées des 29 et 30 novembre après les fusions #863, #860, #862, #867, #868 et #869 : les preuves ciblées liées ci-dessous utilisent uniquement des jeux inventés. Elles complètent les mesures historiques du début du document ; aucun nouveau passage global des 118 vues ni aucune observation de production ne sont déduits de cette mise à jour.
+Mises à jour ciblées des 29 et 30 novembre et du 2 décembre après les fusions #863, #860, #862, #867, #868, #869 et #875 : les preuves ciblées liées ci-dessous utilisent uniquement des jeux inventés. Elles complètent les mesures historiques du début du document ; aucun nouveau passage global des 118 vues ni aucune observation de production ne sont déduits de cette mise à jour.
 
 | Point | Titre | Verdict | Preuve | Reste ou raison |
 | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Mises à jour ciblées des 29 et 30 novembre après les fusions #863, #860, #862
 | DS018 | La frise rayée se lit comme un ruban de chantier | corrigé | essai `design.test.ts` | — |
 | DS019 | Aucune image dans toute l'application | corrigé en partie, reste reporté | PR #857, #867 et #868 ; captures avant-après DS019a | Vignettes contrôlées sur liste et détail, fermeture des métadonnées publiques et préparation JPEG sRGB sur appareil livrées. Droits relus à chaque image, originaux privés conservés. Restent le rattachement privé des vraies photos haut de gamme et MEDIA H25/H45. Aucune photo réelle dans le dépôt ou les essais. |
 | DS020 | Le losange est partout, donc nulle part | corrigé | essai `design.test.ts` | — |
-| DS021 | Rien ne dit le haut de gamme | corrigé en partie, reste reporté | PR #856, #863 et #869 ; DS015 ; captures DS016 et DS073 | Logotype original, voix typographique, palette, accueil et liste anglais livrés. Restent les vraies photos haut de gamme rattachées avec leurs droits et les fiches publiques de biens et d’agents en anglais. |
+| DS021 | Rien ne dit le haut de gamme | corrigé en partie, reste reporté | PR #856, #863, #869 et #875 ; DS015 ; captures DS016 et DS073 | Logotype original, voix typographique, palette, accueil, liste, fiches de biens et pages d’agents en anglais livrés. Restent les vraies photos haut de gamme rattachées avec leurs droits et le renseignement des traductions relues. |
 | DS022 | Trop de boutons pleins : aucune action ne domine | corrigé en partie, reste reporté | PR #826, #828, #835 ; capture DS022-attirer.jpg | Restent : le détail des offres, deux mandats préparés en même temps (chacun garde son contrôle plein), les formulaires des blocs ouverts au geste (coffre, réclamations, dates connues), et l'écran de visite (l'alerte de sécurité et deux moments gardent leur bouton plein). |
 | DS023 | Le bien s'appelle « B-E6B8BB51 » | corrigé en partie, reste reporté | PR #837 ; capture DS023-titres-des-outils.jpg | Restent la rue, et « l'étape est l'onglet ». |
 | DS024 | Toutes les cartes ont le même poids | reporté | — | retouche de hiérarchie visuelle des cartes ; l'effet visé (un seul bouton plein) est déjà mesuré, le poids des cartes attend une seconde passe visuelle |
@@ -103,7 +103,7 @@ Mises à jour ciblées des 29 et 30 novembre après les fusions #863, #860, #862
 | DS070 | Les gestes sont hors de portée du pouce | corrigé en partie, reste reporté | PR #850 (DS059) | fait pour l'envoi de la fiche du bien ; le reste des écrans à reprendre |
 | DS071 | L'accueil du site est une liste de liens | corrigé | PR #814, #833 ; capture DS071-accueil-du-site.jpg | — |
 | DS072 | La page d'un bien ne vend pas le bien | corrigé | PR #813 ; capture DS072-page-du-bien.jpg | — |
-| DS073 | Aucune page en anglais | corrigé en partie | [PR #863](https://github.com/shawez-lab/aimmo/pull/863), [PR #869](https://github.com/shawez-lab/aimmo/pull/869) ; [captures et contrôles DS073a](captures/avant-apres/DS073a/PREUVE.md) et [DS073b1](captures/avant-apres/DS073b1/PREUVE.md) | Accueil `/en/` et liste `/en/biens`, éditeur anglais et relecture explicite livrés, avec mêmes portes de publication. Les titres restés en français sont signalés. Restent les fiches publiques de biens, les pages d’agent, le renseignement effectif des traductions relues et les devises. Le site entier n’est pas anglais. |
+| DS073 | Aucune page en anglais | corrigé en partie | [PR #863](https://github.com/shawez-lab/aimmo/pull/863), [PR #869](https://github.com/shawez-lab/aimmo/pull/869), [PR #875](https://github.com/shawez-lab/aimmo/pull/875) ; [DS073a](captures/avant-apres/DS073a/PREUVE.md), [DS073b1](captures/avant-apres/DS073b1/PREUVE.md), [DS073b2](captures/avant-apres/DS073b2/PREUVE.md) | Accueil, liste, fiches publiques de biens et pages d’agents en anglais, éditeur et relecture explicite livrés, avec mêmes portes de publication. Les sources françaises non traduites sont signalées. Restent le renseignement effectif des traductions relues et les devises. Aucun site entièrement traduit en production n’est déduit de ces jeux inventés. |
 | DS074 | « Rejoindre AIMMO » demande d'agir par un lien souligné | corrigé | PR #817 ; capture DS074-candidature.jpg | — |
 | DS075 | Les listes d'agents et de communes n'ont ni recherche ni index | corrigé | PR #818 ; capture DS075-listes.jpg | — |
 | DS076 | Le jargon de la preuve passe avant le contenu | corrigé | essai `design.test.ts` | — |
@@ -123,7 +123,7 @@ Les captures avant et après sont dans `docs/design/captures/avant-apres/`.
 
 ## 3. Six surfaces face aux concurrents
 
-Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis le poste de travail : la comparaison est faite sur ce qu'ils publient (pages, avis, comparatifs), sources en fin de document. Aucune capture de concurrent. Les indications sur les concurrents restent celles de ce relevé initial ; les deux lignes AIMMO du vendeur et du site sont actualisées avec les livraisons vérifiées du 29 novembre.
+Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis le poste de travail : la comparaison est faite sur ce qu'ils publient (pages, avis, comparatifs), sources en fin de document. Aucune capture de concurrent. Les indications sur les concurrents restent celles de ce relevé initial ; les deux lignes AIMMO du vendeur et du site sont actualisées avec les livraisons vérifiées des 29 novembre et 2 décembre.
 
 | Surface | AIMMO maintenant | Concurrent | Ce qu'on sait de lui | Verdict |
 | --- | --- | --- | --- | --- |
@@ -132,9 +132,9 @@ Les sites des concurrents n'ont pas pu être ouverts dans un navigateur depuis l
 | Mandat | fil Préparer, Contrôler, Signer, Inscrit ; état du mandat de vente et de location | Modelo | Aucune source conservée : pas de comparaison | Non jugé |
 | Fiche du bien | six parties repliées avec leur compte, une seule action d'enregistrement collée en haut | Hektor | Aucun détail publié sur sa fiche bien | Pas de comparaison possible ; la fiche d'AIMMO se remplit au pouce |
 | Espace du vendeur | Sur jeux inventés : bien, adresse et photo privés, agent immobilier, faits de vente, prochaine étape et choix personnel d’une offre | Sextant | Six onglets (résumé, vendeur, documents, visites, offres, contacts), le vendeur accepte ou refuse une offre lui-même | Présentation et choix personnel livrés par #860/#862. Photos réelles et MEDIA sous H25/H45, autres espaces DS082 et validation juridique restent distincts. |
-| Site public (accueil et bien) | Accueil et liste des biens en français et en anglais ; annonces sources françaises identifiées | Barnes, iad | Barnes sert six langues et un prestige visuel fort ; iad ouvre sur son estimation | Accueil et liste anglais livrés par #863. Restent les fiches de biens, les pages d’agent, les traductions relues, les devises et les photos réelles DS019. |
+| Site public (accueil et bien) | Accueil, liste, fiches de biens et pages d’agents disponibles en français et en anglais ; sources françaises non traduites identifiées | Barnes, iad | Barnes sert six langues et un prestige visuel fort ; iad ouvre sur son estimation | Pages anglaises et relecture livrées par #863, #869 et #875. Restent les traductions effectivement relues, les devises et les photos réelles DS019. Aucun nouveau classement des concurrents. |
 
-Le relevé initial décrivait un retard de l’espace vendeur et l’absence de pages anglaises. Les fusions #860, #862 et #863 apportent les fonctions ciblées et leurs preuves sur jeux inventés. Le travail restant est conservé dans DS019, DS073 et DS082 ; ces captures ne fondent aucun nouveau classement global des concurrents.
+Le relevé initial décrivait un retard de l’espace vendeur et l’absence de pages anglaises. Les fusions #860, #862, #863, #869 et #875 apportent les fonctions ciblées et leurs preuves sur jeux inventés. Le travail restant est conservé dans DS019, DS073 et DS082 ; ces captures ne fondent aucun nouveau classement global des concurrents.
 
 ## 4. Vérification par un second agent
 

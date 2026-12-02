@@ -1,4 +1,5 @@
 import { mobileAssociations, type MobileAssociationSettings } from './mobile-associations.ts';
+import { clientsSearchRoutes } from './clients-recherche.ts';
 import { UNSUBSCRIBE_PATH, handleUnsubscribe } from './alertes.ts';
 import { handleLetterUnsubscribe } from './lettre-desinscription.ts';
 import { LETTER_UNSUBSCRIBE_PATH } from './marketing-passage.ts';
@@ -97,6 +98,8 @@ import { repriseRoutes } from './reprise.ts';
 import { BON_VISITE_PUBLIC_PATH, bonVisiteLinkBase, handleBonVisitePublic } from './bon-visite-public.ts';
 import { APRES_VENTE_PATH, apresVentePublicError, apresVenteRoutes, handleApresVentePublic } from './apres-vente.ts';
 import { handleVitrine, type MediaStore } from './vitrine.ts';
+import { handleCurrencyRates } from './devises.ts';
+import type { EuroReferenceRates } from '../../core/src/attirer/devises.ts';
 import { handleSortiePublic, reseauRoutes, type ReseauOptions } from './reseau.ts';
 import { locationRoutes, type LocationRoute, type LocationServices } from './location.ts';
 import { coproprieteRoutes, type CoproprieteRoute, type CoproprieteServices } from './copropriete.ts';
@@ -192,6 +195,8 @@ export interface ApiConfig {
   apiKeys: string | undefined;
   /** Variable `MODE` : doit valoir « essai ». */
   mode: string | undefined;
+  /** DS073c1 : taux publics datés de la BCE, sans dossier ni donnée du demandeur. Absents : indisponible. */
+  currencyRates?: EuroReferenceRates;
   /** Secret `INTAKE_KEYS` : clés qui ne peuvent que déposer un formulaire du site (voir auth.ts). */
   intakeKeys?: string | undefined;
   /** Le passage des automatisations du site à 10 % : fermé tant que B04 ne l'a pas ouvert [R26]. Le Worker ne le branche pas encore. */
@@ -468,6 +473,7 @@ interface RouteDef {
 const ID = '([A-Za-z0-9_-]{1,64})';
 
 const ROUTES: RouteDef[] = [
+  ...clientsSearchRoutes(),
   {
     method: 'GET',
     pattern: /^\/moi$/,
@@ -1954,7 +1960,7 @@ function m20Routes(options: ApiConfig['gagner']): RouteDef[] {
 }
 
 /** Les services de M01 sur ceux du socle, en mode essai : IndexNow n'est jamais réel ; la fiche Google l'est avec son vrai client (AU037) [R26]. */
-function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'estimation' | 'estimationLimits' | 'attirer' | 'candidatureNetworkId'>): AttirerServices {
+function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'estimation' | 'estimationLimits' | 'attirer' | 'candidatureNetworkId' | 'currencyRates'>): AttirerServices {
   const diffusion = new Diffusion(db, acces, journal, { now });
   return {
     db,
@@ -1969,6 +1975,7 @@ function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: 
     neighbourhoodWriter: config.attirer?.neighbourhoodWriter ?? null,
     diffusion: { canDiffuse: (networkId, propertyId, at) => diffusion.canDiffuse(networkId, propertyId, at) },
     recruitingNetworkId: config.candidatureNetworkId || null,
+    ...(config.currencyRates ? { currencyRates: config.currencyRates } : {}),
     estimation: config.estimation ?? null,
     estimationLimits: config.estimationLimits,
   };
@@ -2459,11 +2466,16 @@ export async function handleRequest(request: Request, config: ApiConfig): Promis
   // L'espace partenaire en ligne (U10) : une coquille sans donnée, qui ne lit que par /v1/partenaires.
   const space = handleEspacePartenaire(request);
   if (space) return config.mode === TRIAL_MODE ? space : failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
+  // DS073c1 : deux taux indicatifs publics, sans accès à une donnée métier.
+  if (url.pathname === '/devises.json') {
+    if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
+    return handleCurrencyRates(request, config.currencyRates, now());
+  }
   // La vitrine des biens (P10) : la page publique, la fiche imprimable et les photos de la version publiée.
-  if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/medias/')) {
+  if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/en/biens/') || url.pathname.startsWith('/medias/')) {
     if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
     try {
-      const page = await handleVitrine(request, config.db, config.media, now);
+      const page = await handleVitrine(request, config.db, config.media, now, config.currencyRates);
       if (page) return page;
     } catch (error) {
       await journalError(new SqlJournalStore(config.db), 'public:vitrine', 'vitrine', error, now);

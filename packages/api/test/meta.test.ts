@@ -387,6 +387,8 @@ describeWithSqlite('C07 · Instagram, Facebook et WhatsApp, en mode essai', () =
       expect(uses, file).toEqual(
         file === 'worker.ts'
           ? [
+              // DS073c1 : XML public fixe de la BCE, sans donnée de personne ou de bien, sans cookie ni redirection.
+              'const currencyRates = new HttpEuroReferenceRates(fetch.bind(globalThis));',
               // Les vraies publications du réseau sur Facebook et Instagram (AU036), seulement mises en service quand
               // tout est rangé (R134) ; chaque publication est validée par l'agent, et retirée quand le bien ne peut
               // plus être diffusé (R42). Ce ne sont pas des messages à une personne.

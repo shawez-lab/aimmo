@@ -13,3 +13,5 @@ Préparation isolée au-dessus de NAT01. Le parent NAT01 final sera repris avant
 - Preuves : fixtures inventées, vrais parcours Chromium, instrumentation native et compilation lorsqu’elles ont réellement tourné. Le poste n’a ni Java utilisable ni SDK simulateur Xcode ; aucune réussite native locale n’est annoncée. Check, suite complète et garde-fous verts, relectures indépendantes et Codex du dernier commit avant fusion.
 
 Le contrôle du catalogue est une mesure partielle. Les scripts de démarrage injectés par le SDK doivent entrer dans le total : le lot de mesure complète et de réduction reste une condition avant de présenter le natif comme prêt, sans relever les 49 152 octets.
+
+Relecture du 2 décembre, P2 sur #865 : l’écran anglais déjà livré partage ses deux identifiants avec le routage DS007 web. Sa porte native doit accepter ces liens au lancement, avant le routeur et à chaud, avec les mêmes refus d’origine, de recherche et d’identifiants. Quatre rouges réels sont conservés avant l’ajout de la seule entrée anglais à deux identifiants ; aucun autre écran ni contrôle élargi.

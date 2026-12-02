@@ -17,6 +17,10 @@
  * La grille d'un programme neuf n'a qu'une page de référence, sur le site du réseau ; elle n'est donnée aux moteurs que
  * tant qu'elle a au moins un lot publié, et signalée modifiée dès que sa grille publiée change (BR77) [R153, R543].
  */
+import { Acces } from '../acces/acces.ts';
+import { FicheClient } from '../db/fiche-client.ts';
+import { FicheUnique } from '../fiche/fusion.ts';
+import { PageBien } from '../annonces/page-bien.ts';
 import type { Viewer } from '../acces/droits.ts';
 import type { SqlDatabase } from '../db/sql.ts';
 import { appendEvent } from '../journal/journal.ts';
@@ -171,6 +175,12 @@ export class Referencement {
     this.recruitingNetworkId = options.recruitingNetworkId ?? null;
     // Le mode réel exige un service réel : sans lui, on reste en essai.
     this.mode = options.mode === 'reel' && this.indexNow ? 'reel' : 'essai';
+  }
+
+  /** Le même lecteur de version que la page anglaise, sans traduction implicite ni cache de qualification. */
+  private englishPages(): PageBien {
+    const store = new FicheClient(this.db, { now: this.now });
+    return new PageBien(this.db, new Acces(this.db, store, new FicheUnique(this.db, store, { now: this.now }), this.journal, { now: this.now }), this.journal, { now: this.now });
   }
 
   private actor(viewer: Viewer): string {
@@ -404,11 +414,15 @@ export class Referencement {
     for (const p of sitePaths(site.kind, this.recruitingNetworkId === networkId)) entries.push({ loc: `${site.baseUrl}${p.path}`, lastmod: null, kind: 'page' });
     for (const path of ['/en/', '/en/biens']) entries.push({ loc: `${site.baseUrl}${path}`, lastmod: null, kind: 'page' });
     for (const p of LEGAL_PATHS) entries.push({ loc: `${site.baseUrl}${p}`, lastmod: null, kind: 'page' });
+    const english = this.englishPages();
     for (const l of await this.published(networkId)) {
       if (site.kind === 'agent' && l.agentId !== site.agentId) continue;
       const home = this.homeOf(sites, l.agentId);
       if (!home) continue;
       entries.push({ loc: `${home.baseUrl}/biens/${encodeURIComponent(l.propertyId)}`, lastmod: l.day, kind: 'bien' });
+      const page = await english.inputFor(networkId, l.propertyId, 'en');
+      const reviewed = page?.english?.validatedAt.slice(0, 10) ?? null;
+      entries.push({ loc: `${home.baseUrl}/en/biens/${encodeURIComponent(l.propertyId)}`, lastmod: reviewed ? [reviewed, l.day].sort().at(-1)! : null, kind: 'bien' });
     }
     const pages = new PageAgent(this.db, this.journal, { now: this.now });
     const agents = site.kind === 'agent' ? [site.agentId!] : (await this.db.all<{ id: string }>("SELECT id FROM agents WHERE network_id = ? AND status = 'active' ORDER BY id", [networkId])).map((a) => a.id);
@@ -417,6 +431,7 @@ export class Referencement {
       // Une page sans ses mentions n'est pas publiée : elle n'entre pas au plan [R152].
       if (!(await pages.inputFor(networkId, a)).ok) continue;
       entries.push({ loc: `${site.baseUrl}/agents/${encodeURIComponent(a)}`, lastmod: null, kind: 'agent' });
+      entries.push({ loc: `${site.baseUrl}/en/agents/${encodeURIComponent(a)}`, lastmod: null, kind: 'agent' });
     }
     if (site.kind === 'reseau') for (const p of await this.pricePaths(networkId)) entries.push({ loc: `${site.baseUrl}${p.path}`, lastmod: p.day, kind: 'prix' });
     // La grille d'un programme neuf : sur le seul site du réseau, et seulement avec au moins un lot publié [R153, R543].
@@ -428,9 +443,14 @@ export class Referencement {
   private async currentPages(networkId: string): Promise<Map<string, string>> {
     const pages = new Map<string, string>();
     const sites = await this.sites(networkId);
+    const english = this.englishPages();
     for (const l of await this.published(networkId)) {
       const home = this.homeOf(sites, l.agentId);
-      if (home) pages.set(`${home.baseUrl}/biens/${encodeURIComponent(l.propertyId)}`, await sha256(`bien:${l.versionId}`));
+      if (home) {
+        pages.set(`${home.baseUrl}/biens/${encodeURIComponent(l.propertyId)}`, await sha256(`bien:${l.versionId}`));
+        const input = await english.inputFor(networkId, l.propertyId, 'en');
+        pages.set(`${home.baseUrl}/en/biens/${encodeURIComponent(l.propertyId)}`, await sha256(`bien-en:${JSON.stringify(input)}`));
+      }
     }
     const network = sites.find((s) => s.kind === 'reseau');
     const agentPages = new PageAgent(this.db, this.journal, { now: this.now });
@@ -438,7 +458,10 @@ export class Referencement {
       const agents = s.kind === 'agent' ? [s.agentId!] : (await this.db.all<{ id: string }>("SELECT id FROM agents WHERE network_id = ? AND status = 'active' ORDER BY id", [networkId])).map((a) => a.id);
       for (const a of agents) {
         const r = await agentPages.inputFor(networkId, a);
-        if (r.ok) pages.set(`${s.baseUrl}/agents/${encodeURIComponent(a)}`, await sha256(`agent:${JSON.stringify(r.input)}`));
+        if (r.ok) {
+          pages.set(`${s.baseUrl}/agents/${encodeURIComponent(a)}`, await sha256(`agent:${JSON.stringify(r.input)}`));
+          pages.set(`${s.baseUrl}/en/agents/${encodeURIComponent(a)}`, await sha256(`agent-en:${JSON.stringify(r.input)}`));
+        }
       }
     }
     if (network) {

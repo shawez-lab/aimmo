@@ -42,6 +42,49 @@ it('[R13] le vrai bundle référence la sonde et l’essai conserve sa paire seu
   expect(ui).toContain('XCTAssertFalse(app.webViews.firstMatch.exists');
 });
 
+it('[R16] les essais système couvrent interruption, relance sans argument et refus bloquants avec nettoyage XCTest', () => {
+  const ui = read(app + 'AppUITests/AimmoShellUITests.swift');
+  const launcher = ui.slice(ui.indexOf('private func launchNativeKeychainProbe'), ui.indexOf('private func cleanKeychainAfterTest'));
+  expect(launcher).toContain('app.launchArguments = stage.map');
+  expect(launcher).toContain('?? []');
+  expect(launcher).toContain('app.launchEnvironment = environment');
+  expect(launcher).toContain('app.wait(for: .notRunning');
+  expect(launcher).toContain('XCTAssertFalse(app.webViews.firstMatch.exists');
+  expect(launcher).toContain('XCTAssertEqual(state.label, expected');
+  const cleanup = ui.slice(ui.indexOf('private func cleanKeychainAfterTest'), ui.indexOf('func testInterruptedKeychainWriteRecoversWithoutArguments'));
+  expect(cleanup).toContain('addTeardownBlock');
+  expect(cleanup).toContain('stage: "erase"');
+  const interrupted = ui.slice(ui.indexOf('func testInterruptedKeychainWriteRecoversWithoutArguments'), ui.indexOf('func testUnreadableKeychainMarkerBlocksEveryUnflaggedLaunch'));
+  expect(interrupted.indexOf('cleanKeychainAfterTest(app)')).toBeLessThan(interrupted.indexOf('stage: "write"'));
+  expect(interrupted).toContain('app.terminate()');
+  expect(interrupted).toContain('stage: nil, expected: "recover:ok", environment: [:]');
+  expect(interrupted).toContain('stage: "empty"');
+  const marker = ui.slice(ui.indexOf('func testUnreadableKeychainMarkerBlocksEveryUnflaggedLaunch'), ui.indexOf('func testRejectedKeychainRecoveryStaysNativeUntilPurgeSucceeds'));
+  expect(marker).toContain('stage: "corrupt-marker"');
+  expect(marker.match(/stage: nil, expected: "échec", environment: \[:\]/g)).toHaveLength(2);
+  const keychain = ui.slice(ui.indexOf('func testRejectedKeychainRecoveryStaysNativeUntilPurgeSucceeds'));
+  expect(keychain.match(/stage: nil, expected: "échec", environment: refusal/g)).toHaveLength(2);
+  expect(keychain).toContain('stage: "read"');
+  expect(keychain).toContain('stage: nil, expected: "recover:ok", environment: [:]');
+  expect(keychain).toContain('stage: "empty"');
+});
+
+it('[R16] un marqueur illisible reste bloquant et le refus Security est fermé dans l’extension DEBUGsimulateur', () => {
+  const probe = read(app + 'App/KeychainProbe.swift');
+  expect(probe).toContain('if Self.marker() == .unreadable');
+  expect(probe).toContain('guard stage == "erase" else { throw failure() }');
+  expect(probe).toContain('case "corrupt-marker":');
+  expect(probe).toContain('Data([0]).write');
+  expect(probe).toContain('ProcessInfo.processInfo.environment["AIMMO_PROBE_REFUSE_KEYCHAIN"] == "1"');
+  expect(probe).toContain('try store.refuseProbeUpdate()');
+  const scene = read(app + 'App/SceneDelegate.swift');
+  const extension = scene.slice(scene.indexOf('extension AimmoSessionStore'));
+  expect(extension).toContain('func refuseProbeUpdate() throws');
+  expect(extension).toContain('SecItemUpdate(query as CFDictionary');
+  expect(extension).toContain('"aimmo-probe-invalid-accessibility"');
+  expect(extension).toContain('guard status == errSecSuccess else { throw failure() }');
+});
+
 
 it('[R16] seul Debug sur simulateur retire les deux chargements automatiques du storyboard', () => {
   const ordinary = read(app + 'App/Info.plist');
