@@ -16,7 +16,8 @@ Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le d�
 ## Protection des accès du chantier
 
 ### SEC01 · Fermer la remise d’un lien dans un dépôt public
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #893 fusionnée par cd6c5eb3 ; Vérifier et Codex propres sur 24c3d1f6. Remise resume refusée sur dépôt public ou visibilité REST non vérifiée, avant migrations et jeton/SQL ; visibilité relue avant résumé. Fenêtre non atomique documentée, aucune invitation ni clé réelle créée. Dernier arbre local694fichiers et8 238tests verts,4sauts,66ciblés/check/garde/build et relecture forte propres ; Vérifier et Codex verts sur24c3d1f6. Neuf lots web déjà déployés et contrôle public téléphone/APIessai réussi. QA14 full individuel0 et ACC01 full individuel0 consignés, ACC02 locale en cours ; aucun accès personnel ni TestFlight déclaré livré.
 - Preuve locale : #893 publiée sur24c3d1f6, arbrecccd9fef strictement identique au gel6e80380e ; 694 fichiers et8 238 tests verts,4sauts, source/modes/refs inchangés. Codex terminé sans constat sur la dernière tête distante. Vérifier absent pendant la panne Actions publique121bhnw0ptrb : aucune fusion, aucun check fabriqué.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : refuser la remise resume du workflow et de l’outil d’accès lorsque le dépôt exact est public ou sa visibilité ne peut pas être vérifiée, avant création du jeton et toute écriture.
@@ -385,17 +386,18 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Installer Playwright et son cœur dans un projet temporaire isolé, sans nouvelle résolution du graphe produit ni modification de son verrou.
 - Critères : Sept régressions et véritables installations isolées Node22/npm vertes ; graphe produit volontairement impossible sans incidence ; versions exactes, deux liens de modules seulement, aucun npx ni dépendance produit ajoutée.
-- Suivi : Source e4bf96e9 relue ; raccord NAT02 distinct. Chaque nouveau stage doit avoir sa propre suite complète réellement terminée0 avant proposition. Les anciens échecs npm du job coquille ne sont pas déclarés résolus avant nouveaux jobs exacts.
+- Suivi : Stage individuel94ad23cb terminé0 :695fichiers,8 245réussis et4sauts, source/modes/refs/pools inchangés. Nouvelle chaîne de10stages locale préparée et contrôlée ; chaque stage aura sa propre suite complète. Aucun résultat distant ancien repris, proposition non publiée à ce point.
 
 ### ACC01 · Préparer une invitation chiffrée hors du résumé public
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : SEC01
 - Objectif : Ajouter un émetteur RSA-OAEP SHA256 natif Node22, validé avant jeton et D1, vers un seul artefact chiffré supposé public ; mail et SEC01 conservés.
 - Critères : Clé publique canonique et bornée, origine/TTL/destinataire liés, refus avant effets, aucune clé privée ni lien en clair dans fichiers, sortie, résumé ou dépôt ; tests inventés, check, garde-fous, suite et Codex exacts avant proposition.
-- Suivi : Implémentation locale distincte sur le candidat6e80380e ; aucune invitation ou clé réelle créée. La remise privée complète appartient à ACC02 et reste exigée avant emploi réel.
+- Suivi : Émetteur local e784964a terminé et relu,7propres. Suite individuelle réellement terminée0 et consommée67198 :695fichiers,8 270réussis et4sauts,2 144fichiers/modes/refs et source intacts ;98ciblés/check/garde verts. Aucun accès, clé, invitation ou workflow réel créé. Réception privée distincte ACC02 ; proposition à préparer sur le socle SEC01 fusionné.
 
 ### ACC02 · Vérifier la réception privée de l’invitation sur le téléphone
-- Statut : à faire
+- Statut : en cours
+- Suivi : Implémentation locale distincte sur e784 : huit fichiers figés, tests avant code. Provenance REST/ZIP avant coffre, OAEP Node22 et QR Swift en mémoire par descripteurs privés ; preuves CoreImage/Vision inventées sans fenêtre. Aucun vrai coffre, accès, secret, affichage ou appareil connecté. Initialisation future déjà autorisée par Shawez, étape distincte après remise éprouvée et retour du contrôle manuel.
 - Qui : Codex · Relecture : forte · Dépend de : ACC01
 - Objectif : Vérifier la provenance REST du run, de sa tête et de l’artefact, son digest et son contenu borné, puis le déchiffrer depuis le coffre local et le remettre par un canal privé vérifié.
 - Critères : Dépôt/workflow/main/run/tentative/digest exacts, archive unique sans chemin ni lien, origine/TTL/empreinte contrôlés, refus du canal absent ; aucun lien en stdout, fichier en clair, journal, capture ou conversation. Aucune ouverture automatique qui consomme le lien.
