@@ -16,3 +16,10 @@ Critères écrits avant le code :
 Une tâche, une branche, une proposition. Check, tests et garde-fous verts ; relecture indépendante et Codex sur le dernier commit ; Vérifier et travaux natifs verts avant fusion. PLAN, JOURNAL et HUMAIN restent coordonnés séparément.
 
 Diagnostic SDK du 2 décembre : le collecteur iPhone termine à la phase url car Foundation normalise capacitor://localhost/app/ en chemin /app. Le vrai prédicat Swift doit accepter cette racine et garder les mêmes refus de schéma, hôte et préfixe. Un cas Foundation exécuté avant correction reproduit le refus, puis vérifie neuf cas dont la valeur absente. Le job iPhone impose ce contrôle avant ses XCUITests. Les trois assertions UI et leurs délais restent inchangés ; leur nouveau passage SDK demeure requis.
+
+Diagnostic natif borné, critères écrits avant le code :
+
+- À la phase collect seulement, reconnaître le domaine NSError exact WKErrorDomain et les deux codes WebKit javaScriptExceptionOccurred et javaScriptResultTypeIsUnsupported. Exporter respectivement javascript-exception et result-type-unsupported. Tout autre domaine, code ou phase conserve refused.
+- Le diagnostic conserve exclusivement format, phase et cause. Aucune exception, URL, source, donnée, domaine ou code brut ne quitte la WebView. Le collecteur hôte refuse les deux nouvelles causes hors de collect, les champs supplémentaires et toute taille supérieure à la limite existante de 4 096 octets.
+- Le collecteur JavaScript, ses gardes, ses délais, les limites de mesure et les seuils restent identiques. Ce lot distingue deux refus sans affirmer leur cause dans un job iPhone ni corriger la collecte. Une preuve WebKit macOS séparée peut vérifier le classifieur extrait, sans valoir succès iOS.
+- Écrire et exécuter le rouge du validateur hôte avant la modification produit, puis les mêmes cas verts. Le nouveau passage SDK iPhone reste requis.

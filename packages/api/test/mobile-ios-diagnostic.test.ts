@@ -68,3 +68,47 @@ it('[R201] même Xcode refusé laisse le diagnostic puis le nettoyage précéder
     expect(calls.at(-1)?.slice(0, 2)).toEqual(['simctl', 'delete']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+it('[R201] les deux refus WebKit fermés sont exportables seulement pendant la collecte', () => {
+  const root = mkdtempSync(join(tmpdir(), 'aimmo-ios-diagnostic-webkit-'));
+  try {
+    const sandbox = join(root, 'simulator-data'); mkdirSync(join(sandbox, 'Library/Caches'), { recursive: true });
+    const raw = join(sandbox, 'Library/Caches/aimmo-startup-ios-diagnostic.json');
+    const target = join(root, 'build/startup-ios-diagnostic.json');
+    for (const cause of ['javascript-exception', 'result-type-unsupported']) {
+      for (const phase of ['url', 'load', 'ready', 'collect', 'fetch', 'decode', 'write']) {
+        const value = { format: 1, phase, cause };
+        writeFileSync(raw, JSON.stringify(value));
+        if (phase === 'collect') {
+          expect(collectIOSStartupDiagnostic(root, '11111111-2222-4333-8444-555555555555', () => sandbox)).toBe(target);
+          expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(value);
+          rmSync(target);
+        } else {
+          expect(() => collectIOSStartupDiagnostic(root, '11111111-2222-4333-8444-555555555555', () => sandbox)).toThrow('Diagnostic iPhone absent ou refusé.');
+          expect(existsSync(target)).toBe(false);
+        }
+        expect(existsSync(raw)).toBe(false);
+      }
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+it('[R13] les causes WebKit ne permettent aucun champ brut ni dépassement de la taille du diagnostic', () => {
+  const root = mkdtempSync(join(tmpdir(), 'aimmo-ios-diagnostic-webkit-private-'));
+  try {
+    const sandbox = join(root, 'simulator-data'); mkdirSync(join(sandbox, 'Library/Caches'), { recursive: true });
+    const raw = join(sandbox, 'Library/Caches/aimmo-startup-ios-diagnostic.json');
+    const target = join(root, 'build/startup-ios-diagnostic.json');
+    for (const cause of ['javascript-exception', 'result-type-unsupported']) {
+      const value = { format: 1, phase: 'collect', cause };
+      const rejected = ['domain', 'code', 'message', 'url', 'source', 'tokens', 'body'].map((key) => JSON.stringify({ ...value, [key]: note }));
+      rejected.push(JSON.stringify({ ...value, cause: note }), JSON.stringify(value) + ' '.repeat(4096));
+      for (const text of rejected) {
+        writeFileSync(raw, text);
+        expect(() => collectIOSStartupDiagnostic(root, '11111111-2222-4333-8444-555555555555', () => sandbox)).toThrow('Diagnostic iPhone absent ou refusé.');
+        expect(existsSync(raw)).toBe(false);
+        expect(existsSync(target)).toBe(false);
+      }
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

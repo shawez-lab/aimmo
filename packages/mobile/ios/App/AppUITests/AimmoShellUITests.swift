@@ -35,7 +35,9 @@ final class AimmoShellUITests: XCTestCase {
         app.launch()
         let web = connection(in: app)
         keepScreenshot(app, "Connexion embarquée")
-        let disclosure = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "J’ai une clé personnelle")).firstMatch
+        // WebKit expose aussi le texte comme un bouton enfant : toucher le volet entier,
+        // dont le signe change à l'ouverture, puis le même volet pour le refermer.
+        let disclosure = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "+ J’ai une clé personnelle", "– J’ai une clé personnelle")).firstMatch
         XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
         disclosure.tap()
         let key = web.secureTextFields.firstMatch

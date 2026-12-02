@@ -2,7 +2,7 @@ name: Créer l'accès de Shawez
 
 # Z02 · Lancé à la main, depuis main seulement. Range une invitation à usage unique, valable 24 heures (empreinte
 # seule), puis envoie le lien par mail à l'adresse donnée ici ; en remise « resume » (Z04), sans mail, le lien est
-# écrit seulement dans le résumé du travail (Summary), jamais dans sa sortie. Le lien ouvre l'application déjà connectée : le Worker
+# écrit seulement dans le résumé du travail (Summary), sur un dépôt privé vérifié, jamais dans sa sortie. Le lien ouvre l'application déjà connectée : le Worker
 # tire alors les clés et n'en garde que l'empreinte. Le secret API_KEYS n'est ni lu ni réécrit.
 # Le prénom, le nom et les adresses sont donnés au lancement : ils ne sont jamais écrits dans le dépôt.
 
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       remise:
-        description: Remise du lien (mail, ou resume pour l'écrire seulement dans le résumé du travail)
+        description: Remise du lien (mail, ou resume réservé à un dépôt privé vérifié)
         required: true
         default: mail
         type: choice
@@ -63,9 +63,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      GH_TOKEN: ${{ github.token }}
+      ACCES_REMISE: ${{ inputs.remise }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      - name: Confidentialité du résumé avant toute écriture
+        run: |
+          node -e '
+            if ((process.env.ACCES_REMISE || "").trim() !== "resume") process.exit(0);
+            const repository = process.env.GITHUB_REPOSITORY || "";
+            let metadata;
+            try {
+              metadata = JSON.parse(require("node:child_process").execFileSync("gh", ["api", "repos/" + repository], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 20000, maxBuffer: 1048576 }));
+            } catch {}
+            if (!repository || !metadata || Array.isArray(metadata) || metadata.full_name !== repository || metadata.private !== true || (metadata.visibility !== undefined && metadata.visibility !== "private")) {
+              console.error("::error::Remise par résumé refusée : dépôt privé non vérifié. Rien n’est créé.");
+              process.exit(1);
+            }'
       - name: Secrets Cloudflare présents (H04)
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
@@ -107,7 +122,6 @@ jobs:
         # Le prénom, le nom et les adresses ne passent pas par l'environnement de l'étape, que GitHub affiche en tête
         # de son journal : le programme les lit lui-même dans l'événement du lancement (GITHUB_EVENT_PATH).
         env:
-          ACCES_REMISE: ${{ inputs.remise }}
           ACCES_RESEAU: ${{ inputs.reseau }}
           ACCES_AGENT: ${{ inputs.agent }}
         run: node --experimental-strip-types packages/api/outils/creer-acces.ts

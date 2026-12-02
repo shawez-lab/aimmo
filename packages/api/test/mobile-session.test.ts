@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { AGENT_APP_FILES } from '../src/agent-app.ts';
+import { NATIVE_KEY_NOTICE } from '../app/cles.ts';
+import { packNativeFiles } from '../../mobile/src/pack.ts';
+import { createNativeFiles } from '../../mobile/src/shell.ts';
 import { createNativeSession, type SessionBackend, type SessionValues } from '../../mobile/src/session.ts';
 
 const PRIMARY = 'connexion-inventee-' + 'a'.repeat(32);
@@ -153,4 +157,48 @@ describe('NAT02 · accès durable dans le rangement natif protégé', () => {
     expect(t.writes).toEqual([]);
   });
 
+});
+
+
+// La notice concerne seulement le paquet embarqué. Aucun navigateur ni SDK dans ces essais.
+const NATIVE_NOTICE_ANCHOR = '<button id="entrer-appareil" type="button" hidden>Entrer avec la clé de cet appareil</button>\n';
+const NATIVE_NOTICE_PARAGRAPH = '<p id="connexion-cle-appareil" class="doux" hidden>' + NATIVE_KEY_NOTICE + '</p>\n';
+const compileUnchanged = (source: string) => ({ code: source });
+
+describe('NAT02 · la notice de connexion reste dans le HTML natif', () => {
+  it('[R201] retire seulement la notice inutilisée des deux pages web sans changer le catalogue reçu', () => {
+    const catalogue = Object.freeze({ ...AGENT_APP_FILES });
+    const before = { ...catalogue };
+    for (const path of ['/app/', '/app/reseau']) {
+      expect(catalogue[path]).not.toContain('connexion-cle-appareil');
+      expect(catalogue[path]).not.toContain(NATIVE_KEY_NOTICE);
+      expect(catalogue[path]!.split(NATIVE_NOTICE_ANCHOR)).toHaveLength(2);
+    }
+    packNativeFiles(catalogue, compileUnchanged);
+    expect(catalogue).toEqual(before);
+  });
+
+  it('[R16] garde la même notice une fois dans les HTML natifs agent, direction et racine, au même emplacement', () => {
+    const plain = createNativeFiles(AGENT_APP_FILES);
+    const packed = packNativeFiles(AGENT_APP_FILES, compileUnchanged);
+    for (const path of ['app/index.html', 'app/reseau.html', 'index.html']) {
+      expect(packed[path]!.split(NATIVE_NOTICE_PARAGRAPH)).toHaveLength(2);
+      expect(packed[path]).toContain(NATIVE_NOTICE_ANCHOR + NATIVE_NOTICE_PARAGRAPH);
+      expect(packed[path]!.replace(NATIVE_NOTICE_PARAGRAPH, '')).toBe(plain[path]);
+    }
+    expect(packed['index.html']).toBe(packed['app/index.html']);
+  });
+
+  for (const path of ['/app/', '/app/reseau']) {
+    for (const kind of ['absent', 'doublon', 'notice-déjà-présente']) it('[R16] refuse '+kind+' dans '+path+' avant de fabriquer un paquet incomplet', () => {
+      const html = AGENT_APP_FILES[path]!;
+      const changed = kind === 'absent' ? html.replace(NATIVE_NOTICE_ANCHOR, '')
+        : kind === 'doublon' ? html.replace(NATIVE_NOTICE_ANCHOR, NATIVE_NOTICE_ANCHOR + NATIVE_NOTICE_ANCHOR)
+          : html + NATIVE_NOTICE_PARAGRAPH;
+      const catalogue = Object.freeze({ ...AGENT_APP_FILES, [path]: changed });
+      const before = { ...catalogue };
+      expect(() => packNativeFiles(catalogue, compileUnchanged)).toThrow('La notice de connexion native doit être revérifiée.');
+      expect(catalogue).toEqual(before);
+    });
+  }
 });

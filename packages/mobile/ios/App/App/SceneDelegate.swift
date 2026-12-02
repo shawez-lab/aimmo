@@ -122,9 +122,21 @@ final class AimmoSessionPlugin: CAPPlugin, CAPBridgedPlugin {
 private enum AimmoStartupProbe {
     private static var active = Set<ObjectIdentifier>()
     private static let phases = Set(["url", "load", "ready", "collect", "fetch", "decode", "write"])
-    private static let causes = Set(["pending", "ok", "timeout", "refused", "outside", "encoding"])
+    private static let causes = Set(["pending", "ok", "timeout", "refused", "outside", "encoding", "javascript-exception", "result-type-unsupported"])
+    // NAT06_NATIVE_CAUSE_BEGIN
+    private static func nativeFailureCause(_ error: Error, phase: String) -> String {
+        guard phase == "collect" else { return "refused" }
+        let failure = error as NSError
+        guard failure.domain == WKErrorDomain else { return "refused" }
+        switch failure.code {
+        case WKError.Code.javaScriptExceptionOccurred.rawValue: return "javascript-exception"
+        case WKError.Code.javaScriptResultTypeIsUnsupported.rawValue: return "result-type-unsupported"
+        default: return "refused"
+        }
+    }
+    // NAT06_NATIVE_CAUSE_END
     private static func diagnostic(_ phase: String, _ cause: String) {
-        guard phases.contains(phase), causes.contains(cause) else { return }
+        guard phases.contains(phase), causes.contains(cause), phase == "collect" || (cause != "javascript-exception" && cause != "result-type-unsupported") else { return }
         do {
             let cache = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             let data = try JSONSerialization.data(withJSONObject: ["format": 1, "phase": phase, "cause": cause])
@@ -231,7 +243,7 @@ private enum AimmoStartupProbe {
                 webView.accessibilityIdentifier = "aimmo-startup-recorded"
             } catch {
                 // Texte fixe de diagnostic, jamais la valeur de l’exception ou un corps de réponse.
-                diagnostic(phase, "refused")
+                diagnostic(phase, nativeFailureCause(error, phase: phase))
                 webView.accessibilityIdentifier = "aimmo-startup-failed"
             }
         }
