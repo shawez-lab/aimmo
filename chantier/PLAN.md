@@ -4,6 +4,26 @@ Statuts possibles : `à faire`, `en cours`, `chez Codex depuis le <date>`, `fait
 Relecture : `normale` = tests + relecture de Codex. `forte` = tests + relecture de Codex + relecture par un agent séparé.
 Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le découpage des modules suivants se fait au fil de l'eau (protocole, section 5).
 
+## Décisions et priorité de Shawez · 02/12/2026
+
+- Priorité : rendre accessible la PWA https://aimmo-api.shawez.workers.dev/app/ dans l'heure suivant la demande, en mode essai et sans client réel. L'accès reste à créer et vérifier ; cette consigne ne constitue pas une preuve de livraison.
+- Ensuite : préparer TestFlight avec NAT08 et H80. Les signatures, associations de domaine et vérifications SDK exactes restent nécessaires ; aucune distribution n'est déclarée prête sans preuve.
+- H08 : « validé par Shawez le 02/12/2026, validation de l'avocat différée, aucun usage réel avec un client tant que l'avocat n'a pas validé ».
+- H09 : le mode essai peut fonctionner comme si la société existait. Son existence réelle, sa carte, son assurance et son médiateur ne sont pas attestés ; aucune affirmation publique ou documentaire d'existence réelle n'est autorisée par cet essai.
+- H13 : Claude est retenu ; l'organisation Claude Console Shawez Immo est déclarée créée le 18/10. Les secrets Worker, la clé et l'empreinte H14 et les accès H22 sont à créer et vérifier par Codex coordinateur. Aucun de ces réglages n'est marqué fait sans preuve.
+- Apple Developer et Meta : ouverture des comptes autorisée ; préparation de TestFlight autorisée. Shawez seul saisit les mots de passe et codes et effectue les paiements ; Codex coordinateur regroupe les étapes qui le nécessitent dans une seule demande. Aucun compte, abonnement ou accord de plateforme n'est déclaré obtenu par cette seule autorisation.
+
+## Protection des accès du chantier
+
+### SEC01 · Fermer la remise d’un lien dans un dépôt public
+- Statut : fait (2026-12-02)
+- Preuve : #893 fusionnée par cd6c5eb3 ; Vérifier et Codex propres sur 24c3d1f6. Remise resume refusée sur dépôt public ou visibilité REST non vérifiée, avant migrations et jeton/SQL ; visibilité relue avant résumé. Fenêtre non atomique documentée, aucune invitation ni clé réelle créée. Dernier arbre local694fichiers et8 238tests verts,4sauts,66ciblés/check/garde/build et relecture forte propres ; Vérifier et Codex verts sur24c3d1f6. Neuf lots web déjà déployés et contrôle public téléphone/APIessai réussi. QA14 full individuel0 et ACC01 full individuel0 consignés, ACC02 locale en cours ; aucun accès personnel ni TestFlight déclaré livré.
+- Preuve locale : #893 publiée sur24c3d1f6, arbrecccd9fef strictement identique au gel6e80380e ; 694 fichiers et8 238 tests verts,4sauts, source/modes/refs inchangés. Codex terminé sans constat sur la dernière tête distante. Vérifier absent pendant la panne Actions publique121bhnw0ptrb : aucune fusion, aucun check fabriqué.
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : refuser la remise resume du workflow et de l’outil d’accès lorsque le dépôt exact est public ou sa visibilité ne peut pas être vérifiée, avant création du jeton et toute écriture.
+- Critères : métadonnée REST récente du dépôt exact, public ou visibilité inconnue fermés avant jeton/SQL et nouvelle vérification avant Summary ; aucune clé dans un résumé public ; envoi mail existant et contrôles d’authentification inchangés ; tests inventés, check et garde-fous verts, suite complète avant proposition.
+- Suivi : correctif local préparé après le refus préventif du 2 décembre. Aucun nouveau lien ni accès réel créé. Le contrôle manuel de Shawez reste en attente ; aucun navigateur repris.
+
 ## Fiabilité des preuves de design
 
 ### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
@@ -47,8 +67,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
-- Avancement : #865 sur81c1f30d : SDK Android et iPhone existants verts ; P2 écran anglais corrigé localement e3fced73 après quatre rouges puis38ciblés/check/garde-fous et relecture forte verts. Nouvelle suite commune et nouveaux jobs exacts requis avant publication.
-- Proposition : #865 sur 81c1f30d, 47 fichiers propres ; nouveau P2 anglais corrigé localement e3fced73, suite commune avant publication. Aucun résultat de poids total conforme déduit.
+- Avancement : #865 reste ouverte sur e451153b. Correctif du geste iPhone3228 relu et notice native séparée du HTML web afba3e82 : 8 rouges avant produit, 33 ciblés dont BR103, check et garde-fous verts ; 100 fichiers natifs byte-identiques. La notice ne sert pas au navigateur : 77 octets gagnés sans changer JS/CSS. Préparation sur le main courant et suite complète individuelle requises avant nouvelle tête ; aucune entrée personnelle ni distribution prouvée.
+- Proposition : #865 sur e451153b ; Vérifier échoue sur BR10341219 strictement inférieur à41152 exigé. Nouveau correctif local : 41132 avant DS070c, plafond inchangé ; vrai geste iPhone et jobs exacts restent à rejouer.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -64,8 +84,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT06 · Mesurer et alléger le vrai démarrage natif
 - Statut : en cours
-- Avancement : #870 sur83183923 : collecte Android réelle réussie, total55 512 octets compressés contre49 152 ; aucune conformité prétendue. iPhone phase url en timeout : Foundation renvoie/app, corrigé e1010239 avec9cas réels et29ciblés/check/garde-fous verts, relecture séparée propre. Nouvelle suite et SDK restent requis.
-- Proposition : #870 sur 83183923 ; mesure réelle Android55 512 octets compressés, iPhone refusé sur le chemin Foundation /app. Correction locale e1010239 relue et testée ; suite commune puis nouveaux SDK requis.
+- Avancement : #870 reste ouverte sur9e332798. Les anciens jobs865/870/877 ont chacun le seul échec Vérifier BR10341219 pour limite stricte41152 ; NAT02 reprend sa notice réservée au natif. Diagnostic iPhone réel collect/refused, cause encore inconnue ; classification bornée02650fbe éprouvée par5Node, check/garde-fous et7cas WKmacOS réels, sans prétendre une preuve iPhone.
+- Proposition : #870 sur9e332798 ; mesures et injections réelles restent obligatoires sur la nouvelle tête. Aucune conformité iPhone ni distribution déduite des preuves locales.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
 - Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
 - Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
@@ -81,8 +101,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT08 · Préparer l’archive iPhone de distribution
 - Statut : en cours
-- Avancement : Réconcilié5c634cb9 sur le coffre actuel, dix propres,58ciblés/check/garde-fous/plutil et deux analyses syntaxiques Swift verts ; couture workflow relue. Aucune vraie archive appareil ni suite complète de ce nouveau lot encore exécutées.
-- Suivi : Gel34ec0b84 au-dessus du coffreNAT02e : dix propres, dont plist Debug dérivé en français/arm64 et toujours sans storyboard automatique. Rouge de comparaison des plists reproduit puis47 ciblés verts, check et garde-fous verts. Suite complète, archive SDK appareil réelle et relecture finale attendues.
+- Avancement : #892 reste ouverte sur97d3103b. Le vrai SDK appareil a terminé ARCHIVE SUCCEEDED en arm64, puis le contrôle global du plist a échoué sur CreationDate ; le job reste rouge. Correctif local a1a73a14 : lecture du seul dictionnaire ApplicationProperties,17Node avec vrai plutil et2rouges avant code, check/garde-fous et relecture propres. Nouvelle tête, suite individuelle et archive SDK complète verte requises.
+- Suivi : La compilation appareil observée ne vaut ni archive validée pour distribution, ni signature, ni disponibilité TestFlight. H79/H80 restent nécessaires ; aucun compte ni paiement déclaré fait.
 - Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
 - Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
 - Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
@@ -162,13 +182,15 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
 
 ### DS073c1 · Source des conversions de devises
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #881 fusionnée par 480ca3ad ; Vérifier et Codex propres sur 82cd6026. Cours publics datés et bornés, calendrier TARGET et cache contrôlés, aucune donnée de dossier transmise. Tests inventés, contrôles et suites communes verts.
 - Avancement : Réconcilié493cb653 sur B2, huit propres,34ciblés/check/garde-fous et revue de couture verts. Source BCE fermée, fixtures inventées ; prochaine suite commune avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS073b2
 - Portée : cours publics BCE bornés et datés, calendrier de publication contrôlé, aucune donnée de client. Gel et ciblés verts ; suite complète avant proposition.
 
 ### DS073c2 · Présentation des devises sur le site
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #882 fusionnée par 41108380 ; Vérifier et Codex propres sur f25d22aa. GBP et USD indicatifs avec source et date ; EUR reste la référence de publication. Panne fermée, formulaires et CSP conservés. Cent soixante captures et audits Axe inventés sans violation ; suites communes vertes.
 - Avancement : Réconcilié2afa7a38,17propres,183ciblés/check/garde-fous verts. Cas réels navigateur2+1CSP,160captures/Axe et24navigations inventées : aprèsC2 zéro débordement/violation sur128vues ; six débordements C1 conservés. Relecture root propre ; suite avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS073c1
 - Portée : EUR reste la référence publiée, GBP et USD indicatifs avec source et date. Formulaires seulement sur les quatre pages interactives, aucune permission élargie aux pages juridiques ou imprimées. Gel, navigation Chromium et ciblés verts ; suite complète avant proposition.
@@ -211,6 +233,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT07a · Charger l’écran Mettre en vente au geste
 - Statut : en cours
+- Validation du 2026-12-02 : Tête21c10fc0/tree4c16389 inchangée, reprise unique ordinaire réellement0 :711fichiers,8 384réussis et4sauts, sources/modes/refs/pools intacts. Le rouge historique R13 et global1 restent conservés séparément. NAT07b/c passent aussi leurs propres suites ; NAT07d et NAT08 en cours. Aucun nouveau head distant ni résultat SDK conforme annoncé.
 - Avancement : Gel77784b29, six fichiers propres, 90 tests ciblés/check/garde-fous/build verts. Huit parcours Chromium avant/après et captures inventées verts. Catalogue 44 712 à 41 530, SDK exclu ; prochaine suite commune et total réel requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT06
 - Objectif : Charger Mettre en vente au geste sans modifier journée, SDK, droits ni plafond. Gelcae84eaf sur9538 : six propres, 90 ciblés et trio partiel check/garde-fous verts. Contrats des enfants armoire et identifiants avec underscore corrigés et relus. Captures, suite complète et total SDK restent attendus.
@@ -256,7 +279,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Stockages persistants et sorties réseau fermés, empreintes des ressources relues. Aucun écran de démonstration, compte actif ou dossier soumissible prétendu ; suite complète avant proposition.
 
 ### DS003a · Recherche privée de clients bornée sur le serveur
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #883 fusionnée par 29150d47 ; Vérifier et Codex propres sur 7ad57a0e. Recherche privée bornée sous les droits, en POST sans terme dans les adresses ; sélection incohérente refusée. API livrée, filtres visuels de bien/projet/étape restent séparés.
 - Avancement : Serveur6f6e2eb5, huit propres,165ciblés/check/garde-fous et revue forte verts. Composé dans la prochaine suite commune ; aucune publication ni déclaration DS003 complète.
 - Qui : Codex · Relecture : forte · Dépend de : DS003
 - Objectif : POST de2048 octets maximum, au moins un filtre téléphone complet, bien, projet ou étape ; cinquante synthèses autorisées et indicateur de suite, aucune liste de téléphones téléchargée.
@@ -303,21 +327,24 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Violation réelle refusée, bundle ignoré distingué et bundle forcé suivi contrôlé pour chaque garde. Rouges réels conservés avant correction ; 103 ciblés, check, garde-fous et relecture forte verts. Suite complète commune : 8 083 tests verts et quatre sauts existants ; proposition à ouvrir.
 
 ### DS003b1 · Chercher un client par son téléphone complet
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #886 fusionnée par 80eebfb3 ; Vérifier et Codex propres sur 55832769. Recherche par téléphone au geste, terme non persisté et anciennes réponses ignorées. Recherche par nom conservée ; filtres de bien/projet/étape restent à livrer.
 - Avancement : Quatre propres52e97142 conservés ;37Node, scénario historique inchangé et téléphone réel verts. Raccord A+B86a508f0 : huit variantes de géométrie/clic/Retour/Axe et douze captures téléphone verts. Nouvelle suite commune avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : DS003a
 - Objectif : Champ dédié et geste Rechercher dans Clients, sans requête pendant la saisie, sans terme en URL, journal ou stockage local. Recherche par nom conservée et mode actif explicite.
 - Critères : Anciennes réponses et anciens boutons fermés après sortie ou nouvelle séance ; 50 résultats avec invitation à affiner, 409 sans reprise automatique. Ciblés Node en cours ; captures inventées, navigateur, trio et Codex exact requis avant fusion.
 
 ### DS070a · Informer sur le hors ligne sans recouvrir les gestes
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #885 fusionnée par 98e6dac6 ; Vérifier et Codex propres sur af55adab. Message hors ligne dans le flux sans recouvrir les gestes. Animation attendue avant mesure sans modifier assertions, délais ou captures de référence. Texte et rôle de statut conservés.
 - Avancement : Trois propresd1a4e375, seul mot CSS fixed vers static. Rouge réel avant correction ; huit variantes inchangées réussies après raccord avec DS070b, contrôles et relecture root verts. Message conservé dans le flux ; suite avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Garder le message utile et son rôle d’état, dans le flux de la page. Un bandeau fixe peut recouvrir une ligne Clients à 320 × 640 et occupe davantage d’écran à200 pour cent.
 - Critères : Rouge réel conservé, nouveau reproducer indépendant de DS003b1 avant code, aucune intersection et centre du geste atteignable ; scénario historique inchangé. Captures clair/sombre,320 et bureau, 100/200 pour cent, trio et Codex exacts avant fusion.
 
 ### DS070b · Garder la colonne à côté des onglets latéraux
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #884 fusionnée par cae8aa2f ; Vérifier et Codex propres sur a389d4d1. La colonne réserve la largeur réelle des onglets ; centrage sans onglets conservé. Captures inventées et contrôles de reflow verts, aucun seuil abaissé.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : À1280 et texte200pourcent, réserver la largeur réelle des onglets et conserver le centrage des autres variantes ; onglets masqués sans espace réservé.
 - Critères : Rouge réel, trois propres4a36f6e4, huit variantes clic/Retour/Axe vertes et six captures pixel-identiques. Raccord A+B+b1 vert, revue root propre ; suite complète avant proposition.
@@ -335,22 +362,54 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Rouge réel à 320 pixels en clair/sombre avant le CSS, puis quatre cas verts, document353à 320 pixels et captures à 100 pour cent identiques. Quatre anciens parcours B repris verts ; 32 audits Axe sans violation, clics et retours réels, check/garde-fous et relectures propres. Suite commune puis Vérifier et Codex du dernier commit avant fusion.
 
 ### QA10 · Vérifier le geste de capture dans son propriétaire servi
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #878 fusionnée par 5ba88194 ; Vérifier et Codex propres sur 35f1ae7f. Contrôle du geste dans le module réellement servi et dans le monolithe ; module manquant et déclaration erronée refusés. Produit inchangé, dix régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Contrôle compatible avec la forme monolithique actuelle et la vente différée. Le routeur servi détermine un propriétaire fermé ; aucun repli si le module annoncé manque.
 - Critères : Ancien rouge conservé, propriétaires absent ou erroné et texte retiré refusés. Ciblés sur les deux formes, check, garde-fous et suite complète verts avant proposition. À fusionner avant NAT07a.
 
 ### QA11 · Vérifier le focus au vrai geste de visite
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #879 fusionnée par f2fe6893 ; Vérifier et Codex propres sur 386753b3. Focus observé au vrai geste de visite avant la réponse tenue puis après un refus. Produit inchangé, neuf régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : QA10
 - Objectif : Remplacer la forme exacte du source par le vrai bouton de visite dans la VM. Titre observé au moment du focus, réponse tenue en attente puis refus, sans modifier le produit.
 - Critères : Rouge historique, neuf cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07b.
 
 ### QA12 · Vérifier le vrai geste de reprise du bandeau
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #880 fusionnée par 296477cc ; Vérifier et Codex propres sur 6a026c3b. Le vrai bouton Réessayer est observé pendant la réponse tenue puis après une panne. Produit inchangé, cinq régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : QA11
 - Objectif : Contrôler le vrai span et le bouton discret, effacement à la nouvelle lecture en attente puis retour sur panne. Contrôles de HTML dynamique et CSS conservés.
 - Critères : Rouge historique, cinq cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07d.
+
+### QA14 · Installer les outils de preuve hors du graphe produit
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Installer Playwright et son cœur dans un projet temporaire isolé, sans nouvelle résolution du graphe produit ni modification de son verrou.
+- Critères : Sept régressions et véritables installations isolées Node22/npm vertes ; graphe produit volontairement impossible sans incidence ; versions exactes, deux liens de modules seulement, aucun npx ni dépendance produit ajoutée.
+- Suivi : Huit stages sélectionnés ont chacun une vraie suite complète0 sur leur tête exacte : QA14/NAT02/NAT06/NAT02e/DS070c du contrôleur historique et NAT07a/b/c de la reprise distincte. L’ancien global1 et le rouge UUID restent intacts ; la reprise NAT07a a réellement fini0 sans changer son test. NAT07d et NAT08 sont encore en suite, puis postvalidation et sortie réelle7542 requises avant toute publication du lot de10. Aucun nouveau head natif poussé, aucune preuve SDK ancienne réutilisée.
+
+### ACC01 · Préparer une invitation chiffrée hors du résumé public
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : SEC01
+- Objectif : Ajouter un émetteur RSA-OAEP SHA256 natif Node22, validé avant jeton et D1, vers un seul artefact chiffré supposé public ; mail et SEC01 conservés.
+- Critères : Clé publique canonique et bornée, origine/TTL/destinataire liés, refus avant effets, aucune clé privée ni lien en clair dans fichiers, sortie, résumé ou dépôt ; tests inventés, check, garde-fous, suite et Codex exacts avant proposition.
+- Suivi : Proposition #894 publiée surb0ee63a6, arbre4759734c identique à la suite locale complète e784964a :695fichiers,8 270réussis et4sauts, source/modes/refs intacts. Vérifier143746057774 et Codex exact terminés verts. Fusion retenue jusqu’à publication des10têtes natives, dont887, pour préserver l’historique des bases. Aucun accès, clé, invitation ou workflow réel créé.
+
+### ACC02 · Vérifier la réception privée de l’invitation sur le téléphone
+- Statut : en cours
+- Suivi : Proposition #895 publiée surb9c71fa2 après vraie suite697fichiers/8 365réussis/4sauts,193ciblés/check/garde verts et deux relectures locales. Codex relève P1: prouver durée et événements réellement utilisés par le contrôleur du QR. Job macOS rouge :25/26cas verts, preuve binaire0 mais canal stdout contient du texte après JSON ; nature de ce texte non démontrée. Copie corrective indépendante0fda48e1 à trois chemins du périmètre initialhuit, logique commune avec horloge/événements/afficheur doubles et preuve FD ; neuf mutations compilées donnent29rouges attendus. Ciblés finaux/check/garde en cours, aucune nouvelle suite complète ni repousse avant preuve et revue. Aucun vrai coffre, accès, secret, affichage ou appareil connecté.
+- Qui : Codex · Relecture : forte · Dépend de : ACC01
+- Objectif : Vérifier la provenance REST du run, de sa tête et de l’artefact, son digest et son contenu borné, puis le déchiffrer depuis le coffre local et le remettre par un canal privé vérifié.
+- Critères : Dépôt/workflow/main/run/tentative/digest exacts, archive unique sans chemin ni lien, origine/TTL/empreinte contrôlés, refus du canal absent ; aucun lien en stdout, fichier en clair, journal, capture ou conversation. Aucune ouverture automatique qui consomme le lien.
+- Attend : Retour explicite du contrôle manuel de Shawez pour vérifier le vrai chemin privé jusqu’à son iPhone ; aucun nouvel accès réel pour découvrir ensuite comment le remettre.
+
+### QA15 · Stabiliser les identifiants inventés des alertes
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Éviter la collision du fragment de téléphone06-00 avec un UUID inventé dans le test R13 des alertes, par les options newId existantes et sans changer de code produit.
+- Critères : Deux chemins propres, quinze anciens scénarios, téléphone et deux assertions R13 byte-identiques ; UUID locaux déterministes et uniques, collision explicitement éprouvée sans retirer de champ. Trois mutations de courriel, téléphone et référence restent rouges. Check, ciblés et garde-fous verts puis suite complète et Codex exact avant proposition.
+- Suivi : Source311f5254 inchangée et revue sans P0/P1. Suite réelle91619 sortie1 conservée :8 239tests verts et4sauts,693fichiers verts et seule suite annuaire en échec de hook Chromium.close à10secondes, ses12cas et les16cas QA15 verts. Ciblé diagnostic identique ensuite12/12vert,13processus Chromium observés tous terminés ; défaut non reproduit et cause inconnue, aucun correctif de nettoyage justifié. Une seule nouvelle suite ordinaire du même gel est à préparer, sans graine, filtre, changement de délai ni garde abaissée. Chaque sortie historique reste visible ; aucun ciblé ne remplace la suite complète.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 

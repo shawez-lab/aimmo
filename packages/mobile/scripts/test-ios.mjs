@@ -16,7 +16,7 @@ export function collectIOSStartupDiagnostic(root, simulatorId, run) {
   try {
     if (statSync(raw).size > 4096) throw new Error('Diagnostic iPhone refusé.');
     const value = JSON.parse(readFileSync(raw, 'utf8'));
-    if (!value || Object.keys(value).sort().join(',') !== 'cause,format,phase' || value.format !== 1 || !['url', 'load', 'ready', 'collect', 'fetch', 'decode', 'write'].includes(value.phase) || !['pending', 'ok', 'timeout', 'refused', 'outside', 'encoding'].includes(value.cause)) throw new Error('Diagnostic iPhone refusé.');
+    if (!value || Object.keys(value).sort().join(',') !== 'cause,format,phase' || value.format !== 1 || !['url', 'load', 'ready', 'collect', 'fetch', 'decode', 'write'].includes(value.phase) || !['pending', 'ok', 'timeout', 'refused', 'outside', 'encoding', 'javascript-exception', 'result-type-unsupported'].includes(value.cause) || (value.phase !== 'collect' && ['javascript-exception', 'result-type-unsupported'].includes(value.cause))) throw new Error('Diagnostic iPhone refusé.');
     const target = resolve(root, 'build/startup-ios-diagnostic.json');
     mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, JSON.stringify(value, null, 2) + '\n');
     return target;

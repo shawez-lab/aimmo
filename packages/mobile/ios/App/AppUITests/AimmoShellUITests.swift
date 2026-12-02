@@ -35,7 +35,9 @@ final class AimmoShellUITests: XCTestCase {
         app.launch()
         let web = connection(in: app)
         keepScreenshot(app, "Connexion embarquée")
-        let disclosure = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "J’ai une clé personnelle")).firstMatch
+        // WebKit expose aussi le texte comme un bouton enfant : toucher le volet entier,
+        // dont le signe change à l'ouverture, puis le même volet pour le refermer.
+        let disclosure = web.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "+ J’ai une clé personnelle", "– J’ai une clé personnelle")).firstMatch
         XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
         disclosure.tap()
         let key = web.secureTextFields.firstMatch
@@ -89,6 +91,7 @@ final class AimmoShellUITests: XCTestCase {
     @MainActor
     func testRealKeychainPairSurvivesTerminationAndIsErased() throws {
         let app = XCUIApplication()
+        cleanKeychainAfterTest(app)
         let primary = UUID().uuidString + UUID().uuidString
         let management = UUID().uuidString + UUID().uuidString
         func probe(_ stage: String, _ expected: String, withPair: Bool = true) -> Bool {
@@ -102,8 +105,6 @@ final class AimmoShellUITests: XCTestCase {
             XCTAssertFalse(app.webViews.firstMatch.exists, "Aucun accès d'essai ne doit ouvrir le parcours réseau.")
             return shown && state.label == expected
         }
-        // Même si une assertion interrompt le test, le marqueur bloque le parcours normal tant que l'effacement échoue.
-        defer { XCTAssertTrue(probe("erase", "erase:ok", withPair: false), "Le nettoyage du vrai coffre doit être confirmé.") }
         XCTAssertTrue(probe("write", "write:ok"))
         XCTAssertTrue(probe("read", "read:ok"))
         XCTAssertTrue(probe("corrupt", "corrupt:ok", withPair: false))

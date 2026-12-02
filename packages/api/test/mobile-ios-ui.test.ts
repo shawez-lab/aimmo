@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { runIOSUITests } from '../../mobile/scripts/test-ios.mjs';
 
 // Simulateur, identifiants et réponses d'outils inventés. Aucun appel de SDK dans ce test du lanceur.
@@ -87,4 +88,40 @@ describe('NAT02 · le vrai lanceur XCUITest emploie un iPhone neuf', () => {
     // Une négation sur un ancien libellé peut toujours réussir sans contrôler le vrai bouton.
     expect(ui).toContain('web.buttons["' + logoutLabel + '"]');
   });
+});
+
+it.skipIf(process.platform !== 'darwin')('[R201] Foundation choisit le volet entier de connexion dans la hiérarchie WebKit, fermé puis ouvert', () => {
+  const ui = read('packages/mobile/ios/App/AppUITests/AimmoShellUITests.swift');
+  const predicate = ui.match(/let disclosure = .*\.matching\((NSPredicate\(format: "[^"]+"(?:, "[^"]+")*\))\)\.firstMatch/)?.[1];
+  expect(predicate, 'le vrai prédicat de sélection du geste doit être exécuté').toBeTruthy();
+  const shell = read('packages/api/app/fichiers.ts');
+  const title = shell.match(/<details><summary>([^<]+)<\/summary>\s*<form id="form-connexion"/)?.[1];
+  const closed = shell.match(/summary::before \{ content: "([^"]+)";/)?.[1];
+  const opened = shell.match(/details\[open\] > summary::before \{ content: "([^"]+)";/)?.[1];
+  expect(title).toBeTruthy(); expect(closed).toBeTruthy(); expect(opened).toBeTruthy();
+  // Réduction sans identifiants privés de la hiérarchie iPhone du refus réel : WebKit
+  // expose un bouton pour le summary et deux boutons enfants pour son signe et son texte.
+  // Seul le prédicat est exécuté par Foundation ; ceci ne simule ni un tap ni le SDK.
+  const source = `import Foundation
+let title = ${JSON.stringify(title)}
+let predicate = ${predicate}
+for marker in [${JSON.stringify(closed)}, ${JSON.stringify(opened)}] {
+    let buttons = [
+        ["kind": "summary", "label": "\\(marker) \\(title)"],
+        ["kind": "marker", "label": marker],
+        ["kind": "text", "label": title]
+    ]
+    guard let selected = buttons.first(where: { predicate.evaluate(with: $0) }), selected["kind"] == "summary" else {
+        print("Le prédicat ne sélectionne pas le volet entier.")
+        exit(1)
+    }
+}
+for label in [title, ${JSON.stringify(closed)}, ${JSON.stringify(opened)}, "Autre volet inventé"] {
+    guard !predicate.evaluate(with: ["label": label]) else { exit(2) }
+}
+print("Foundation: disclosure parent selected twice")
+`;
+  const result = spawnSync('swift', ['-e', source], { encoding: 'utf8', timeout: 45_000, maxBuffer: 1024 * 1024 });
+  expect(result.status, result.stderr + result.stdout).toBe(0);
+  expect(result.stdout.trim()).toBe('Foundation: disclosure parent selected twice');
 });

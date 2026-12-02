@@ -38,7 +38,11 @@ it('[R13] le vrai bundle référence la sonde et l’essai conserve sa paire seu
   expect(ui).toContain('func testRealKeychainPairSurvivesTerminationAndIsErased()');
   expect(ui).toContain('UUID().uuidString');
   for (const stage of ['write', 'read', 'corrupt', 'erase', 'empty']) expect(ui).toContain('probe("' + stage + '"');
-  expect(ui).toMatch(/defer\s*\{[\s\S]*?probe\("erase"/);
+  const pairTest = ui.slice(ui.indexOf('func testRealKeychainPairSurvivesTerminationAndIsErased()'), ui.indexOf('private func launchNativeKeychainProbe'));
+  const cleanup = pairTest.indexOf('cleanKeychainAfterTest(app)');
+  expect(cleanup).toBeGreaterThan(pairTest.indexOf('let app = XCUIApplication()'));
+  expect(cleanup).toBeLessThan(pairTest.indexOf('probe("write"'));
+  expect(pairTest).not.toMatch(/defer\s*\{\s*XCTAssertTrue\(probe\("erase"/);
   expect(ui).toContain('XCTAssertFalse(app.webViews.firstMatch.exists');
 });
 
