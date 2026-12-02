@@ -294,7 +294,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Interférence SQLite et ordre inverse reproduits sans délai arbitraire, chaîne réelle valide ; 26 ciblés, check, garde-fous et relecture verts. Suites complètes communes vertes : 8 133 et 8 083 tests, chacune avec quatre sauts existants ; proposition à ouvrir.
 
 ### QA09 · Contrôler les lecteurs du coffre et le service de notification
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #874 fusionnée par f10ce89c ; Vérifier et Codex propres sur c1066333. Gardes coffre et notification raccordés au même inventaire strict, motifs et auteurs inchangés. Six nouvelles frontières testées, 103 ciblés et suite commune de 8 083 tests verts ; aucun code produit ni envoi modifié.
 - Qui : Codex · Relecture : forte · Dépend de : QA07
 - Objectif : Réutiliser le même inventaire Git strict pour les deux gardes qui relisent actuellement le bundle de démonstration ignoré. Aucun motif ni auteur autorisé changé.
 - Critères : Violation réelle refusée, bundle ignoré distingué et bundle forcé suivi contrôlé pour chaque garde. Rouges réels conservés avant correction ; 103 ciblés, check, garde-fous et relecture forte verts. Suite complète commune : 8 083 tests verts et quatre sauts existants ; proposition à ouvrir.
