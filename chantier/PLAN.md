@@ -155,7 +155,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Portée : rédaction et relecture explicites sur la version courante, aucune traduction ni publication implicite. Gel réconcilié et ciblés verts ; suite complète avant proposition.
 
 ### DS073b2 · Fiches de biens et pages d’agent en anglais
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #875 fusionnée par 672ced2b ; Vérifier et Codex propres sur b279bf34. Fiches publiques de biens et pages d’agents en anglais, mêmes contrôles de publication et médias. Quarante captures inventées, 76 mesures de reflow et 36 audits Axe sans violation ; suite commune de 8 083 tests verte. Devises, vraies photos et MEDIA restent distincts.
 - Suivi : Gel 847cb175 : 64 propres, 40 captures inventées, 76 mesures, 36 audits Axe sans violation WCAG et 24 avertissements hérités conservés. Suite complète : un seul écart DS039, dû à l’animation d’entrée, corrigé séparément par QA06 sans changer les assertions. Nouvelle suite commune interrompue avant bilan ; QA07 traite la copie compilée du contrôle central détectée comme une nouvelle source.
 - Qui : Codex · Relecture : forte · Dépend de : DS073b1
 - Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
