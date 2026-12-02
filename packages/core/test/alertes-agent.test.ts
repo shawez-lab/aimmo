@@ -6,14 +6,22 @@ import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
 // Tout est inventé.
 const TUESDAY_10H = new Date('2026-12-08T09:00:00.000Z').getTime();
 
-async function setup() {
+async function setup(options: { actorId?: string } = {}) {
   const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   let clock = TUESDAY_10H;
   const now = (): Date => new Date(clock);
   const journal = new SqlJournalStore(db);
-  const store = new FicheClient(db, { now });
-  const fiche = new FicheUnique(db, store, { now });
+  let nextId = 0;
+  const newId = (): string => {
+    nextId += 1;
+    // Dans cette fixture, les deux réseaux précèdent l'agent qui lit les alertes.
+    return nextId === 3 && options.actorId !== undefined
+      ? options.actorId
+      : `00000000-0000-4000-8000-${nextId.toString(16).padStart(12, '0')}`;
+  };
+  const store = new FicheClient(db, { now, newId });
+  const fiche = new FicheUnique(db, store, { now, newId });
   const network = await store.createNetwork('Réseau test');
   const other = await store.createNetwork('Autre réseau');
   const alex = await store.createAgent({ networkId: network.id, firstName: 'Alex', lastName: 'Agent' });
@@ -143,6 +151,42 @@ describeWithSqlite('C09c · alertes de l’agent', () => {
     // Chaque prénom rendu est écrit au journal avant d'être rendu [R16].
     expect(lines.filter((l) => l.type === 'fiche.lue').map((l) => l.subject)).toEqual([`person:${t.lea.id}`, `person:${t.lea.id}`]);
     expect(JSON.stringify(lines)).not.toMatch(/Léa|Exemple|example\.test|06-00/);
+  });
+
+  it('[R13] un UUID interne contenant 06-00 reste entier sans exposer les coordonnées ou conversations', async () => {
+    const actorId = '00000006-0000-4000-8000-000000000001';
+    const t = await setup({ actorId });
+    expect(t.alex.id).toBe(actorId);
+    const emailConversation = 'email:lea.exemple@example.test';
+    const phoneConversation = 'portail:06-00-00-00-00';
+    const first = await t.alert(t.lea.id, t.alex.id, { conversation: emailConversation });
+    const second = await t.alert(t.lea.id, t.alex.id, { conversation: phoneConversation });
+    const read = await t.service.list(t.asAgent(t.alex.id));
+    if (!read.ok) throw new Error(read.code);
+    expect(read.value).toEqual({
+      alerts: [
+        { id: first, personId: t.lea.id, firstName: 'Léa', reason: 'needs_reply', channel: 'email', createdAt: '2026-12-08T09:00:01.000Z', contactClosed: false },
+        { id: second, personId: t.lea.id, firstName: 'Léa', reason: 'needs_reply', channel: null, createdAt: '2026-12-08T09:00:02.000Z', contactClosed: false },
+      ],
+      more: false,
+    });
+    expect(await t.seen(t.alex.id, first)).toEqual({ ok: true, value: { already: false, changed: false } });
+    expect(await t.seen(t.alex.id, second)).toEqual({ ok: true, value: { already: false, changed: false } });
+    const lines = await t.lines();
+    const actor = `agent:${actorId}`;
+    const person = `person:${t.lea.id}`;
+    expect(lines.map((line) => ({ ...line, data: JSON.parse(line.data) as unknown }))).toEqual([
+      { type: 'fiche.lue', actor, subject: person, data: { rule: 'R16', role: 'agent', via: 'alertes_agent', alert: `agent_alert:${first}`, members: [person] } },
+      { type: 'fiche.lue', actor, subject: person, data: { rule: 'R16', role: 'agent', via: 'alertes_agent', alert: `agent_alert:${second}`, members: [person] } },
+      { type: 'alertes_agent.lues', actor, subject: actor, data: { rule: 'R16', count: 2 } },
+      { type: 'alerte_agent.vue', actor, subject: person, data: { rule: 'R17', alert: `agent_alert:${first}`, reason: 'needs_reply', raisedAt: '2026-12-08T09:00:01.000Z' } },
+      { type: 'alerte_agent.vue', actor, subject: person, data: { rule: 'R17', alert: `agent_alert:${second}`, reason: 'needs_reply', raisedAt: '2026-12-08T09:00:02.000Z' } },
+    ]);
+    // Aucun champ ni UUID n'est retiré de ces valeurs complètes avant contrôle.
+    const serialized = JSON.stringify({ response: read.value, journal: lines });
+    for (const forbidden of [emailConversation, phoneConversation, 'lea.exemple@example.test', '06-00-00-00-00']) {
+      expect(serialized).not.toContain(forbidden);
+    }
   });
 
   it('[R02] [R04] une exclusion active se dit sur l’alerte, levée elle ne se dit plus', async () => {
