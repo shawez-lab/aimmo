@@ -360,7 +360,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Ancien rouge conservé, propriétaires absent ou erroné et texte retiré refusés. Ciblés sur les deux formes, check, garde-fous et suite complète verts avant proposition. À fusionner avant NAT07a.
 
 ### QA11 · Vérifier le focus au vrai geste de visite
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #879 fusionnée par f2fe6893 ; Vérifier et Codex propres sur 386753b3. Focus observé au vrai geste de visite avant la réponse tenue puis après un refus. Produit inchangé, neuf régressions Node et suites communes vertes.
 - Qui : Codex · Relecture : forte · Dépend de : QA10
 - Objectif : Remplacer la forme exacte du source par le vrai bouton de visite dans la VM. Titre observé au moment du focus, réponse tenue en attente puis refus, sans modifier le produit.
 - Critères : Rouge historique, neuf cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07b.
