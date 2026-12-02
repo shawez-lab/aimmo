@@ -1,4 +1,14 @@
 import { missingEuroRates, type EuroReferenceRates } from '../../core/src/attirer/devises.ts';
+import type { CurrencyView, DisplayCurrency } from '../../core/src/attirer/devises-affichage.ts';
+
+export async function publicCurrencyView(code: DisplayCurrency, source: EuroReferenceRates | undefined, at: Date): Promise<CurrencyView> {
+  if (code === 'EUR') return { code, state: null };
+  let state = missingEuroRates();
+  if (source) {
+    try { state = await source.read(at); } catch { state = { ...state, refresh: 'failed' }; }
+  }
+  return { code, state };
+}
 
 /** Source publique seulement : aucun paramètre, aucun dossier, aucun en-tête du demandeur transmis. */
 export async function handleCurrencyRates(request: Request, source: EuroReferenceRates | undefined, at: Date): Promise<Response> {

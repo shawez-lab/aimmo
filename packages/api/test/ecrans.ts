@@ -18,6 +18,7 @@ import { handleApresVentePublic } from '../src/apres-vente.ts';
 import { handleCandidature } from '../src/candidature.ts';
 import { renderCertificatePage } from '../src/certificat-photo.ts';
 import { handlePartenairesPublic, PARTNER_SPACE_FILES } from '../src/partenaires.ts';
+import { currencyPageFixtures, CURRENCY_GBP } from '../../core/test/devises-pages-jeu.ts';
 
 /**
  * Les écrans d'AIMMO, rendus avec des jeux inventés : la liste que lisent les contrôles du système de design
@@ -66,6 +67,9 @@ const text = async (r: Response | null): Promise<string> => {
 export async function screens(): Promise<Ecran[]> {
   const get = (path: string) => new Request(`https://aimmo.example.test${path}`);
   return [
+    ...(['fr', 'en'] as const).flatMap((language) => Object.entries(currencyPageFixtures(language, CURRENCY_GBP)).map(([name, html]) => ({ name: `${name}, devise GBP, ${language}`, html, budget: BUDGETS.page }))),
+    { name: 'devise, source trop ancienne', html: currencyPageFixtures('en', { ...CURRENCY_GBP, state: { ...CURRENCY_GBP.state!, status: 'stale', rates: null } }).bien!, budget: BUDGETS.page },
+    { name: 'devise, source indisponible', html: currencyPageFixtures('en', { ...CURRENCY_GBP, state: { ...CURRENCY_GBP.state!, status: 'unavailable', date: null, rates: null } }).bien!, budget: BUDGETS.page },
     { name: 'application de l’agent', html: AGENT_APP_FILES['/app/']!, css: AGENT_APP_FILES['/app/app.css']!, js: AGENT_APP_FILES['/app/app.js']!, budget: BUDGETS.application },
     // DS069 · la page de la direction, avec l'écran du réseau : elle passe les mêmes contrôles.
     { name: 'application, page de la direction', html: AGENT_APP_FILES['/app/reseau']!, css: AGENT_APP_FILES['/app/app.css']!, js: AGENT_APP_FILES['/app/app.js']!, budget: Object.freeze({ gzipBytes: BUDGETS.application.gzipBytes + BUDGETS.page.gzipBytes }) },
