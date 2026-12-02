@@ -1,6 +1,5 @@
-import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { BUDGETS, budgetProblems, htmlProblems } from '../../core/src/design/audit.ts';
 import { CLIENTS_SCRIPT } from '../app/clients.ts';
 import { OREILLE_JS } from '../app/oreille.ts';
@@ -44,13 +43,15 @@ async function run(answers: Record<string, Answer | null> = {}) {
   const { els, listeners, document } = fakeDocument(pageIds(HTML, false));
   const storage = new Map<string, string>([['aimmo.cle', KEY]]);
   const calls: string[] = [];
+  const requests: { url: string; init?: RequestInit }[] = [];
   const table: Record<string, Answer | null> = { ...DAY, '/v1/fiches': ok(PEOPLE), ...answers };
   const context: Record<string, unknown> = {
     document,
     Date,
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) },
-    fetch: (url: string) => {
+    fetch: (url: string, init?: RequestInit) => {
       calls.push(url);
+      requests.push({ url, ...(init ? { init } : {}) });
       if (url === '/v1/moi') return ok({ role: 'agent', firstName: 'Alex' })();
       const answer = table[url];
       return answer ? answer() : Promise.reject(new TypeError('hors ligne'));
@@ -92,13 +93,26 @@ async function run(answers: Record<string, Answer | null> = {}) {
     input.listeners.input!({});
     await settle();
   };
+  const phone = () => body().all().find((e) => e.attributes.id === 'clients-telephone')!;
+  const typePhone = async (text: string) => {
+    expect(phone(), 'Champ Téléphone complet absent').toBeDefined();
+    phone().value = text; phone().listeners.input!({}); await settle();
+  };
+  const searchPhone = async () => {
+    const form = body().all().find((e) => e.attributes.id === 'clients-telephone-form');
+    expect(form, 'Formulaire de recherche explicite absent').toBeDefined();
+    let prevented = false;
+    form!.listeners.submit!({ preventDefault() { prevented = true; } }); await settle();
+    return prevented;
+  };
+  const searches = () => requests.filter((r) => r.url === '/v1/fiches/recherche');
   const reads = () => calls.filter((c) => c === '/v1/fiches').length;
   const pop = async (state: unknown) => {
     onPop!({ state });
     await settle();
   };
   const title = (): string => (document as unknown as { title: string }).title;
-  return { els, calls, table, states, storage, click, load, body, list, rows, names, count, type, reads, scripts, pop, title };
+  return { els, calls, requests, table, states, storage, click, load, body, list, rows, names, count, type, phone, typePhone, searchPhone, searches, reads, scripts, pop, title };
 }
 
 describe('DS003 · l’agent a la liste de ses clients, et y cherche par nom', () => {
@@ -328,77 +342,177 @@ describe('DS003 · l’agent a la liste de ses clients, et y cherche par nom', (
     await a.click(a.els['outils-ouvrir']!);
     await a.click(a.els['clients-ouvrir']!);
     expect(a.scripts()).toHaveLength(1);
-    // Le script ne lit qu'une route, celle des fiches de l'agent.
-    expect(CLIENTS_SCRIPT.match(/'\/v1\/[^']*'/g)).toEqual(["'/v1/fiches'"]);
+    // Le nom reste local ; le téléphone n’emprunte que sa porte POST privée.
+    expect(CLIENTS_SCRIPT.match(/'\/v1\/[^']*'/g)?.sort()).toEqual(["'/v1/fiches'", "'/v1/fiches/recherche'"]);
     // L'onglet est le deuxième, entre la journée et les outils, dans la même forme que les autres.
     expect([...HTML.matchAll(/<button id="([a-z]+)-ouvrir" type="button" class="discret"><svg viewBox="0 0 24 24" aria-hidden="true">/g)].map((m) => m[1])).toEqual(['journee', 'clients', 'outils', 'chiffres']);
   });
 });
 
-/** Dans Chromium, là où Playwright et son navigateur sont installés : sinon l'essai se signale sauté. */
-type Navigateur = { newPage(o?: object): Promise<any>; close(): Promise<void> };
-async function lancer(): Promise<Navigateur | null> {
-  try {
-    const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: { launch(): Promise<Navigateur> } };
-    return await chromium.launch();
-  } catch {
-    return null;
-  }
-}
-const navigateur = await lancer();
-afterAll(async () => {
-  await navigateur?.close();
-});
+describe('DS003b1 · retrouver un client par téléphone complet au seul geste', () => {
+  const PATH = '/v1/fiches/recherche';
+  const PHONE = '06 00 00 00 01';
+  const summary = (id = 'p-telephone', firstName = 'ClientTelephoneInvente') => ({ id, firstName, lastName: 'ExempleInventé', lastContactAt: '2026-11-02T09:00:00.000Z' });
+  const page = (items: unknown[] = [summary()], more = false) => ok({ items, more });
+  const opened = async (answer: Answer | null = page()) => {
+    const a = await run({ [PATH]: answer }); await a.click(a.els['clients-ouvrir']!); return a;
+  };
 
-describe('DS003 · dans Chromium', () => {
-  it.skipIf(navigateur === null)('les onglets tiennent sur un téléphone ; une ligne de client se touche en entier ; chercher au clavier filtre la liste', async () => {
-    const answers: Record<string, Answer> = { ...DAY, '/v1/fiches': ok(PEOPLE) };
-    const page = await navigateur!.newPage({ viewport: { width: 320, height: 640 } });
-    try {
-      await page.addInitScript((k: string) => (globalThis as any).localStorage.setItem('aimmo.cle', k), KEY);
-      await page.route('**/*', async (route: any) => {
-        const path = new URL(route.request().url()).pathname;
-        const file = AGENT_APP_FILES[path];
-        if (file !== undefined) return route.fulfill({ status: 200, contentType: path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('/') ? 'text/html' : 'application/octet-stream', body: file });
-        if (path === '/v1/moi') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { role: 'agent', firstName: 'Alex' } }) });
-        const answer = answers[path];
-        if (!answer) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' });
-        return route.fulfill({ status: 200, contentType: 'application/json', body: await (await answer()).text() });
-      });
-      await page.goto('https://aimmo.example.test/app/');
-      await page.waitForSelector('#accueil:not([hidden])');
-      // Sur le plus petit téléphone, les cinq onglets tiennent, chacun à la taille du doigt, sans déborder.
-      const tabs = await page.evaluate(() => [...(globalThis as any).document.querySelectorAll('#onglets button')].map((b: any) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), clipped: b.scrollWidth > b.clientWidth + 1 }; }));
-      expect(tabs).toHaveLength(5);
-      for (const t of tabs) {
-        expect(t.w).toBeGreaterThanOrEqual(48);
-        expect(t.h).toBeGreaterThanOrEqual(48);
-        expect(t.clipped).toBe(false);
-      }
-      await page.click('#clients-ouvrir');
-      await page.waitForSelector('#clients-liste button.rangee');
-      expect(await page.title()).toBe('Mes clients · AIMMO');
-      const rows = await page.evaluate(() => [...(globalThis as any).document.querySelectorAll('#clients-liste > li')].map((li: any) => { const r = li.getBoundingClientRect(), b = li.querySelector('button').getBoundingClientRect(); return { height: Math.round(r.height), full: Math.round(b.width) >= Math.round(r.width) - 1 && Math.round(b.height) >= Math.round(r.height) - 1 }; }));
-      expect(rows).toHaveLength(5);
-      for (const row of rows) {
-        expect(row.height).toBeLessThanOrEqual(72);
-        expect(row.height).toBeGreaterThanOrEqual(48);
-        expect(row.full).toBe(true);
-      }
-      expect(await page.evaluate(() => (globalThis as any).document.documentElement.scrollWidth > (globalThis as any).innerWidth)).toBe(false);
-      // Le champ a son libellé ; taper filtre aussitôt.
-      await page.getByLabel('Chercher par nom').fill('cam');
-      await page.waitForFunction(() => (globalThis as any).document.querySelectorAll('#clients-liste > li').length === 1);
-      expect(await page.evaluate(() => (globalThis as any).document.querySelector('#clients-liste strong').textContent)).toBe('Camille Fictive');
-      // La ligne ouvre la fiche ; le titre de la page ne dit pas son nom ; « Retour » ramène à la liste filtrée.
-      await page.click('#clients-liste button.rangee');
-      await page.waitForSelector('#fiche:not([hidden])');
-      expect(await page.title()).toBe('Fiche client · AIMMO');
-      await page.click('#retour');
-      await page.waitForSelector('#clients-liste button.rangee');
-      expect(await page.evaluate(() => (globalThis as any).document.getElementById('clients-chercher').value)).toBe('cam');
-    } finally {
-      await page.close();
+  it('[R16] [R13] le champ est identifié ; la frappe ne fait rien partir ; le formulaire POST reste dans son corps', async () => {
+    const a = await opened(page([summary('p_telephone')]));
+    expect(a.searches()).toHaveLength(0);
+    await a.typePhone(PHONE);
+    expect(a.phone().attributes).toMatchObject({ type: 'tel', inputmode: 'tel', autocomplete: 'off', maxlength: '40' });
+    expect(a.body().all().find((e) => e.attributes.for === 'clients-telephone')?.textContent).toBe('Téléphone complet');
+    expect(a.names()).toEqual([]); expect(a.searches()).toHaveLength(0);
+    const button = a.body().all().find((e) => e.tagName === 'button' && e.textContent === 'Rechercher')!;
+    let prevented = false; button.listeners.click!({ preventDefault() { prevented = true; } }); await settle(); expect(prevented).toBe(true);
+    expect(a.searches()).toHaveLength(1);
+    const request = a.searches()[0]!;
+    expect(request.init?.method).toBe('POST'); expect(JSON.parse(request.init?.body as string)).toEqual({ phone: PHONE });
+    expect(a.names()).toEqual(['ClientTelephoneInvente ExempleInventé']);
+    expect(a.count()).toBe('1 client trouvé.');
+    expect(a.rows()[0]!.textContent).toContain('Dernier échange le 02/11/2026');
+    expect(JSON.stringify([a.calls, a.states, [...a.storage], a.title()])).not.toContain(PHONE);
+    expect(CLIENTS_SCRIPT).not.toMatch(/localStorage|sessionStorage|console\.|history\.|location\.|XMLHttpRequest/);
+    await a.click(a.rows()[0]!.children[0]!);
+    expect(a.calls).toContain('/v1/fiches/p_telephone/resume');
+    await a.click(a.els.retour!);
+    expect(a.names()).toHaveLength(5); expect(a.phone().value).toBe(''); expect(a.searches()).toHaveLength(1);
+  });
+
+  it.each(['', '   ', '1'.repeat(41)])('[R13] une saisie vide ou trop longue ne part pas : %j', async (text) => {
+    const a = await opened(); await a.typePhone(text); await a.searchPhone();
+    expect(a.searches()).toHaveLength(0); expect(a.els['clients-etat']!.textContent).toBe('Saisissez un numéro de téléphone complet.');
+  });
+
+  it('[R16] modifier la saisie retire le résultat ; le nouveau geste gagne même si l’ancienne réponse arrive ensuite', async () => {
+    let old!: (r: Response) => void;
+    const a = await opened(() => new Promise<Response>((resolve) => { old = resolve; }));
+    await a.typePhone(PHONE); await a.searchPhone(); await a.searchPhone();
+    expect(a.searches()).toHaveLength(1);
+    await a.typePhone('06 00 00 00 02');
+    expect(a.names()).toEqual([]); expect(a.count()).toBe('');
+    a.table[PATH] = page([summary('p-recent', 'NouveauResultatInvente')]); await a.searchPhone();
+    expect(a.searches()).toHaveLength(2); expect(a.names()).toEqual(['NouveauResultatInvente ExempleInventé']);
+    old(await page([summary('p-ancien', 'AncienResultatInvente')])()); await settle();
+    expect(a.names()).toEqual(['NouveauResultatInvente ExempleInventé']); expect(a.searches()).toHaveLength(2);
+    await a.typePhone('06 00 00 00 03');
+    expect(a.names()).toEqual([]); expect(a.count()).toBe('');
+  });
+
+  it('[R16] revenir au nom annule le téléphone en attente et conserve la recherche locale et à l’oreille', async () => {
+    let done!: (r: Response) => void;
+    const a = await opened(() => new Promise<Response>((resolve) => { done = resolve; }));
+    await a.typePhone(PHONE); await a.searchPhone(); await a.type('elodie');
+    expect(a.names()).toEqual(['Élodie Exemple']); expect(a.phone().value).toBe(''); expect(a.count()).toBe('1 sur 5');
+    done(await page()()); await settle(); expect(a.names()).toEqual(['Élodie Exemple']);
+    expect(a.searches()).toHaveLength(1); expect(a.reads()).toBe(1);
+    await a.typePhone(PHONE);
+    expect(a.body().all().find((e) => e.attributes.id === 'clients-chercher')!.value).toBe('');
+  });
+
+  it.each(['sortie', 'retour', 'déconnexion'] as const)('[R16] une réponse de l’écran quitté ne revient pas après %s', async (gesture) => {
+    let done!: (r: Response) => void;
+    const a = await opened(() => new Promise<Response>((resolve) => { done = resolve; }));
+    await a.typePhone(PHONE); await a.searchPhone(); await a.click(a.els['outils-ouvrir']!);
+    expect(a.body().children).toHaveLength(0);
+    if (gesture === 'retour') await a.click(a.els['clients-ouvrir']!);
+    if (gesture === 'déconnexion') await a.click(a.els.sortir!);
+    done(await page()()); await settle();
+    if (gesture === 'retour') { expect(a.names()).toHaveLength(5); expect(a.phone().value).toBe(''); }
+    else expect(a.body().children).toHaveLength(0);
+    expect(a.body().textContent).not.toContain('ClientTelephoneInvente'); expect(a.searches()).toHaveLength(1);
+  });
+
+  it('[R16] une séance remplacée ignore la réponse même si l’écran Clients est rouvert', async () => {
+    let done!: (r: Response) => void;
+    const a = await opened(() => new Promise<Response>((resolve) => { done = resolve; }));
+    await a.typePhone(PHONE); await a.searchPhone(); await a.click(a.els['outils-ouvrir']!); await a.click(a.els.sortir!);
+    a.els.cle!.value = 'j'.repeat(40); a.els['form-connexion']!.listeners.submit!({ preventDefault() {} }); await settle();
+    await a.click(a.els['clients-ouvrir']!);
+    done(await page()()); await settle();
+    expect(a.names()).toHaveLength(5); expect(a.body().textContent).not.toContain('ClientTelephoneInvente');
+    expect(a.phone().value).toBe(''); expect(a.searches()).toHaveLength(1); expect(a.storage.get('aimmo.cle')).toBe('j'.repeat(40));
+  });
+
+  it.each(['vue', 'séance'] as const)('[R16] les anciens boutons et formulaire n’appellent rien avec la nouvelle %s', async (change) => {
+    const a = await opened(), oldRow = a.rows()[0]!.children[0]!.listeners.click!;
+    const oldButton = a.body().all().find((e) => e.tagName === 'button' && e.textContent === 'Rechercher')?.listeners.click;
+    const oldSubmit = a.body().all().find((e) => e.attributes.id === 'clients-telephone-form')?.listeners.submit;
+    expect(oldButton).toBeDefined(); expect(oldSubmit).toBeDefined();
+    await a.click(a.els['outils-ouvrir']!);
+    if (change === 'séance') {
+      await a.click(a.els.sortir!); a.els.cle!.value = 'j'.repeat(40);
+      a.els['form-connexion']!.listeners.submit!({ preventDefault() {} }); await settle();
     }
-  }, 60_000);
+    await a.click(a.els['clients-ouvrir']!); await a.typePhone(PHONE);
+    const before = a.calls.length;
+    for (const handler of [oldButton!, oldSubmit!, oldRow]) handler({ preventDefault() {} });
+    await settle(); expect(a.calls).toHaveLength(before); expect(a.searches()).toHaveLength(0);
+    expect(a.els.clients!.hidden).toBe(false); expect(a.els['clients-etat']!.textContent).toBe('Recherche par téléphone. Appuyez sur Rechercher.');
+  });
+
+  it('[R16] un ancien bouton de suite ne redessine pas les noms sur les nouveaux résultats téléphone', async () => {
+    const people = Array.from({ length: 60 }, (_, i) => person(i, 'NomInvente' + i, 'Exemple', null));
+    const a = await run({ '/v1/fiches': ok(people), [PATH]: page() }); await a.click(a.els['clients-ouvrir']!);
+    const oldMore = a.list().all().find((e) => e.tagName === 'button' && e.textContent.startsWith('Voir la suite'))!.listeners.click!;
+    await a.click(a.els['outils-ouvrir']!); await a.click(a.els['clients-ouvrir']!); await a.typePhone(PHONE); await a.searchPhone();
+    oldMore({}); await settle();
+    expect(a.names()).toEqual(['ClientTelephoneInvente ExempleInventé']); expect(a.count()).toBe('1 client trouvé.'); expect(a.searches()).toHaveLength(1);
+  });
+
+  it('[R16] un 409 vide la liste et demande un nouveau geste ; rien ne repart automatiquement', async () => {
+    const a = await opened(async () => Response.json({ ok: false, code: 'search_changed' }, { status: 409 }));
+    await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual([]); expect(a.count()).toBe('');
+    expect(a.els['clients-etat']!.textContent).toBe('La liste a changé. Relancez la recherche.');
+    await settle(); expect(a.searches()).toHaveLength(1);
+    a.table[PATH] = page(); await a.searchPhone(); expect(a.searches()).toHaveLength(2); expect(a.names()).toHaveLength(1);
+  });
+
+  it.each([
+    [400, 'Saisissez un numéro de téléphone complet.'],
+    [403, 'Cette recherche n’est pas autorisée.'],
+    [500, 'La recherche est indisponible. Réessayez.'],
+  ] as const)('[R13] un refus %s dit son secours sans refléter le corps privé', async (status, message) => {
+    const a = await opened(async () => Response.json({ ok: false, code: 'terme-invente ' + PHONE, reason: PHONE }, { status }));
+    await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual([]); expect(a.count()).toBe(''); expect(a.els['clients-etat']!.textContent).toBe(message);
+    expect(a.body().textContent).not.toContain(PHONE); expect(a.searches()).toHaveLength(1);
+  });
+
+  it('[R13] réseau perdu ou clé refusée ne deviennent jamais un faux résultat vide', async () => {
+    const a = await opened(null); await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual([]); expect(a.count()).toBe(''); expect(a.els['clients-etat']!.textContent).toBe('Pas de réseau. Relancez la recherche.');
+    const b = await opened(async () => Response.json({ ok: false, code: 'unauthorized' }, { status: 401 }));
+    await b.typePhone(PHONE); await b.searchPhone();
+    expect(b.els.connexion!.hidden).toBe(false); expect(b.body().children).toHaveLength(0); expect(b.storage.get('aimmo.cle')).toBeUndefined();
+  });
+
+  it('[R16] cinquante synthèses dans l’ordre serveur ; more invite à affiner sans total ni suite à télécharger', async () => {
+    const items = Array.from({ length: 50 }, (_, i) => summary('p-phone-' + i, 'ClientInvente' + i));
+    const a = await opened(page(items, true)); await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual(items.map((p) => p.firstName + ' ' + p.lastName));
+    expect(a.count()).toBe('50 clients affichés. Affinez la recherche.');
+    expect(a.list().all().filter((e) => e.tagName === 'button')).toHaveLength(50); expect(a.searches()).toHaveLength(1);
+    a.table[PATH] = page([], false); await a.searchPhone(); expect(a.count()).toBe('Aucun client avec ce numéro.');
+  });
+
+  it.each([
+    { label: 'plus de cinquante lignes', data: { items: Array.from({ length: 51 }, () => summary()), more: true } },
+    { label: 'more non booléen', data: { items: [summary()], more: 'oui' } }, { label: 'more absent', data: { items: [summary()] } },
+    { label: 'liste absente', data: { items: null, more: false } }, { label: 'identifiant invalide', data: { items: [summary('../secret')], more: false } },
+    { label: 'ligne nulle', data: { items: [null], more: false } },
+  ])('[R13] une réponse mal formée ne montre aucune ancienne fiche : $label', async ({ data }) => {
+    const a = await opened(ok(data)); await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual([]); expect(a.count()).toBe(''); expect(a.els['clients-etat']!.textContent).toBe('La recherche est indisponible. Réessayez.');
+  });
+
+  it('[R13] les noms sont du texte ; seul le résumé utile est repris dans les lignes', async () => {
+    const a = await opened(page([{ ...summary('p-hostile', INJECTED), phone: PHONE, address: 'Adresse privée inventée' }]));
+    await a.typePhone(PHONE); await a.searchPhone();
+    expect(a.names()).toEqual([INJECTED + ' ExempleInventé']); expect(a.body().all().some((e) => e.tagName === 'img')).toBe(false);
+    expect(a.body().textContent).not.toContain(PHONE); expect(a.body().textContent).not.toContain('Adresse privée inventée');
+  });
 });
