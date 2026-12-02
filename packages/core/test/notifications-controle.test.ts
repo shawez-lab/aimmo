@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../src/index.ts';
 import { Notifications } from '../src/automatismes/notifications.ts';
 import { loadMigrations } from './migrations.ts';
+import { listPackageSourceFiles } from './package-source-files.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
 
 // Un mardi d'octobre, 10 h à Paris. Réseau, agents et personnes inventés.
@@ -26,16 +27,7 @@ const TUE_10H = Date.parse('2027-10-12T08:00:00.000Z');
 describe('SV15 · une seule porte vers le service de notification', () => {
   it('[R225] aucun autre code que le contrôle central n’appelle le service de notification', () => {
     const src = fileURLToPath(new URL('../../', import.meta.url));
-    const files: string[] = [];
-    const walk = (dir: string): void => {
-      for (const name of readdirSync(dir)) {
-        const path = `${dir}/${name}`;
-        if (name === 'node_modules' || name === 'test') continue;
-        if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(?:ts|js|mjs)$/.test(name)) files.push(path);
-      }
-    };
-    walk(src);
+    const files = listPackageSourceFiles(fileURLToPath(new URL('../../../', import.meta.url)));
     expect(files.some((f) => f.endsWith('/automatismes/notifications.ts'))).toBe(true);
     const callers = files.filter((f) => /\.pushToDevices\s*\(|\[\s*['"`]pushToDevices['"`]\s*\]/.test(readFileSync(f, 'utf8')));
     expect(callers.map((f) => f.slice(src.length).replace(/^\/+/, ''))).toEqual(['core/src/envoi/controle.ts']);
