@@ -108,9 +108,9 @@ describe('F07 · après la vente dans l’application', () => {
     expect(text).toContain('Bien REF-T-1, Dijon');
     expect(text).toContain('Vendeur · Léa');
     expect(text).toContain(`Bonjour Léa, merci ${INJECTED}`);
-    expect(text).toContain('Demande d’avis : partie (mode essai)');
+    expect(text).toContain('Demande d’avis : partie en mode essai');
     expect(text).toContain('Demande d’avis : bloquée par le contrôle des envois');
-    expect(text).toContain('Nouvelles à 1 an : partie (mode essai)');
+    expect(text).toContain('Nouvelles à 1 an : partie en mode essai');
     expect(text).toContain('message validé, attend le prochain créneau permis');
     expect(text).toContain('5 sur 5');
     expect(text).toContain(`Parfait ${INJECTED}`);
