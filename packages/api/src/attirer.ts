@@ -28,7 +28,7 @@
  * chantier est en mode essai, les pages ne sont pas indexées (`x-robots-tag`, `robots.txt`).
  */
 import { FicheClient, FicheUnique, Rapprochement, appendEvent, pilotage, renderPublicPage, type JournalStore, type Role, type SqlDatabase, type Viewer } from '@aimmo/core';
-import { MentionsSite, siteReady, renderLegalNotice, renderPrivacyPage, withLegalLinks, OrigineContacts, PageAgent, QualiteAgent, PagesQuartier, PrixRegroupes, Referencement, HOME_LISTINGS, latestListings, parseListingsQuery, parseDirectoryPage, renderAgentsList, renderListingsPage, renderPricesList, renderSiteHome, publicLanguageLinks, renderNeighbourhoodPage, renderPricePage, selectListings, type IndexNowClient, type NeighbourhoodWriter, type PriceSalesSource } from '../../core/src/attirer/index.ts';
+import { MentionsSite, siteReady, renderLegalNotice, renderPrivacyPage, withLegalLinks, OrigineContacts, PageAgent, QualiteAgent, PagesQuartier, PrixRegroupes, Referencement, HOME_LISTINGS, latestListings, parseListingsQuery, parseDirectoryPage, renderAgentsList, renderListingsPage, renderPricesList, renderSiteHome, publicLanguageLinks, renderNeighbourhoodPage, renderPricePage, selectListings, type IndexNowClient, type NeighbourhoodWriter, type PriceSalesSource, type BilingualPath } from '../../core/src/attirer/index.ts';
 import { FicheGoogle, type GbpClient, type ReviewReplyWriter } from '../../core/src/attirer/fiche-google.ts';
 import { loanSimulatorHeaders, renderLoanSimulatorPage } from '../../core/src/attirer/simulateur-pret.ts';
 import type { DiffusionGate } from '../../core/src/acquereurs/rapprochement.ts';
@@ -303,7 +303,7 @@ export const PUBLIC_PATHS = {
   agents: /^\/agents$/,
   listePrix: /^\/prix$/,
   prix: new RegExp(`^/prix/${SLUG}(?:/${SLUG})?$`),
-  agent: new RegExp(`^/agents/${ID}$`),
+  agent: new RegExp(`^/(?:en/)?agents/${ID}$`),
   quartier: new RegExp(`^/quartiers/${SLUG}/${SLUG}(?:/(prix|equipements))?$`),
   estimation: /^\/estimation$/,
   mentions: /^\/mentions-legales$/,
@@ -398,7 +398,7 @@ export async function listingReference(s: AttirerServices, requestUrl: string, p
  */
 export async function handleAttirerPublic(s: AttirerServices, request: Request): Promise<Response | null> {
   const url = new URL(request.url);
-  const language = url.pathname === '/en/' || url.pathname === '/en/biens' ? 'en' : 'fr';
+  const language = url.pathname === '/en/' || url.pathname === '/en/biens' || /^\/en\/agents\/[A-Za-z0-9_-]{1,64}$/.test(url.pathname) ? 'en' : 'fr';
   const path = language === 'en' ? url.pathname.slice(3) : url.pathname;
   const kind = (Object.keys(PUBLIC_PATHS) as (keyof typeof PUBLIC_PATHS)[]).find((k) => PUBLIC_PATHS[k].test(path));
   if (!kind) return null;
@@ -420,8 +420,8 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
   };
   // Une page qui montre des biens ne survit qu'une minute en cache au retrait de l'un d'eux [R220].
   const liveHtml = (body: string): Response => {
-    const bilingual = kind === 'accueil' || kind === 'liste';
-    const metadata = bilingual ? publicLanguageLinks({ origin: site.baseUrl, path: kind === 'accueil' ? '/' : '/biens', query: url.search, language }) : '';
+    const bilingual = kind === 'accueil' || kind === 'liste' || kind === 'agent';
+    const metadata = bilingual ? publicLanguageLinks({ origin: site.baseUrl, path: (kind === 'accueil' ? '/' : kind === 'agent' ? `/agents/${m[1]!}` : '/biens') as BilingualPath, query: url.search, language }) : '';
     const framed = metadata ? body.replace('</head>', `${metadata}</head>`) : body;
     return new Response(request.method === 'HEAD' ? null : withLegalLinks(framed, language), { status: 200, headers: { ...pageHeaders('text/html; charset=utf-8', mode), 'content-language': language, 'cache-control': 'public, max-age=60' } });
   };
@@ -474,7 +474,7 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
       if (site.kind === 'agent' && site.agentId !== m[1]) return notFound();
       // Sans la porte, rien n'est montré : ses biens la passent comme sur la liste [R220].
       if (!s.diffusion) return notFound();
-      const page = await svc.pageAgent.page(networkId, m[1]!, s.diffusion);
+      const page = await svc.pageAgent.page(networkId, m[1]!, s.diffusion, language);
       return page.ok ? counted(liveHtml(page.html), 'agent', m[1]!) : notFound();
     }
     case 'quartier': {

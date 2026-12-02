@@ -53,7 +53,7 @@ describe('DS073a · accueil et liste en anglais', () => {
     }
     expect(en).toContain('rel="canonical" href="https://reseau.example.test/en/biens?commune=dijon&amp;page=2"');
     expect(publicLanguagePath('en', '/')).toBe('/en/');
-    for (const path of ['//tiers.example.test', '/app/', '/en/en/', '/biens/bien-invente']) expect(() => publicLanguagePath('en', path)).toThrow();
+    for (const path of ['//tiers.example.test', '/app/', '/en/en/', '/biens/bien-invente/fiche']) expect(() => publicLanguagePath('en', path)).toThrow();
     expect(() => publicLanguageLinks({ ...common, origin: 'https://identifiant@reseau.example.test', language: 'en' })).toThrow();
   });
 });

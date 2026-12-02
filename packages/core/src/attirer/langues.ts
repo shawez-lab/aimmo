@@ -2,12 +2,12 @@
 import { escapeHtml } from '../documents/modeles.ts';
 
 export type PublicLanguage = 'fr' | 'en';
-export type BilingualPath = '/' | '/biens';
+export type BilingualPath = '/' | '/biens' | `/biens/${string}` | `/agents/${string}`;
 export const publicText = (language: PublicLanguage, french: string, english: string): string => language === 'en' ? english : french;
 
 /** Seulement les pages effectivement traduites. Aucun préfixe ne promet une page absente. */
 export function publicLanguagePath(language: PublicLanguage, path: string): string {
-  if (path !== '/' && path !== '/biens') throw new Error('Page bilingue inconnue.');
+  if (path !== '/' && path !== '/biens' && !/^\/(?:biens|agents)\/[A-Za-z0-9_-]{1,64}$/.test(path)) throw new Error('Page bilingue inconnue.');
   return language === 'en' ? `/en${path}` : path;
 }
 
@@ -26,13 +26,13 @@ function safeQuery(query: string): string {
 export function publicLanguageLinks(input: { origin: string; path: BilingualPath; query?: string; language: PublicLanguage }): string {
   const origin = new URL(input.origin);
   if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('Origine de site invalide.');
-  const query = input.path === '/' ? '' : safeQuery(input.query ?? '');
+  const query = input.path === '/biens' ? safeQuery(input.query ?? '') : '';
   const href = (language: PublicLanguage): string => escapeHtml(`${origin.origin}${publicLanguagePath(language, input.path)}${query}`);
   return `<link rel="canonical" href="${href(input.language)}"><link rel="alternate" hreflang="fr" href="${href('fr')}"><link rel="alternate" hreflang="en" href="${href('en')}"><link rel="alternate" hreflang="x-default" href="${href('fr')}">`;
 }
 
 export function publicLanguageSwitch(language: PublicLanguage, path: BilingualPath, query = ''): string {
-  const search = path === '/' ? '' : safeQuery(query);
+  const search = path === '/biens' ? safeQuery(query) : '';
   const link = (value: PublicLanguage, label: string): string => `<a class="lien" href="${escapeHtml(publicLanguagePath(value, path) + search)}" lang="${value}" hreflang="${value}"${language === value ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav aria-label="${publicText(language, 'Langue du site', 'Website language')}">${link('fr', 'Français')} · ${link('en', 'English')}</nav>`;
 }

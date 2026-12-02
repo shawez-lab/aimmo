@@ -1,0 +1,769 @@
+{
+  "browser": "159.0.8154.6",
+  "rendererCapture": true,
+  "apiCapture": false,
+  "shots": [
+    {
+      "file": "avant-bien-fr-light-390.jpg",
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "fbb59e2006b98c6ffb2ceb5b4d24939800df2a8e60b7421521d0dcac742546e3",
+      "captureWidth": 390,
+      "captureHeight": 1676,
+      "viewportWidth": 390
+    },
+    {
+      "file": "avant-bien-fr-light-320-200.jpg",
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "daac6879b60acc6dce1a712d040efbe720178f45f85538b0830f84a7d94ea19f",
+      "captureWidth": 496,
+      "captureHeight": 3065,
+      "viewportWidth": 320
+    },
+    {
+      "file": "avant-bien-fr-dark-390.jpg",
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "7ebb7df422a9ed29be81fa6aef52167b39c10ba64e46df67fd905ab4b83884b9",
+      "captureWidth": 390,
+      "captureHeight": 1676,
+      "viewportWidth": 390
+    },
+    {
+      "file": "avant-bien-fr-dark-320-200.jpg",
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "09f97cd8b5be09516e15ac65481120fc18add2ca23375daa3a22bbfd24ef6a1d",
+      "captureWidth": 496,
+      "captureHeight": 3065,
+      "viewportWidth": 320
+    },
+    {
+      "file": "avant-agent-fr-light-390.jpg",
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "7524da701041ef8353811d4041f09a1ad0c90323e26c523835ff756d8df28155",
+      "captureWidth": 390,
+      "captureHeight": 890,
+      "viewportWidth": 390
+    },
+    {
+      "file": "avant-agent-fr-light-320-200.jpg",
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "4f59fa58d26c4c068bf3e86fb87c078fd7b4e420fb5628af5d9cf3332ffabf20",
+      "captureWidth": 335,
+      "captureHeight": 2113,
+      "viewportWidth": 320
+    },
+    {
+      "file": "avant-agent-fr-dark-390.jpg",
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "489c35d3507e3a0c3f2aff149ed2295ecb75c0cdeea276e4852afc4e62787895",
+      "captureWidth": 390,
+      "captureHeight": 890,
+      "viewportWidth": 390
+    },
+    {
+      "file": "avant-agent-fr-dark-320-200.jpg",
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "3dfc2de03406c19355ecb54a2c7b0091336cfa2695dae1fc08627f1d95eb67c3",
+      "captureWidth": 335,
+      "captureHeight": 2113,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-fr-light-390.jpg",
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "ed1945c61993d818b441f96591633317d4c1b98f85f80219dfef4bc0d1a3f39d",
+      "captureWidth": 390,
+      "captureHeight": 1740,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-fr-light-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "7b215957dbb2fecd75f41e719a64426665d058943387883fc5afb69548adba35",
+      "captureWidth": 320,
+      "captureHeight": 3575,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-fr-dark-390.jpg",
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "e262de3f4c2db4cdb1b399ff25981776d8feb41fa691e4eba96c09455e3d8221",
+      "captureWidth": 390,
+      "captureHeight": 1740,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-fr-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "50b98896c4f9a1f38f1cb7215c015b4e1ba017bdb9a2d34c96a14d727f3c48eb",
+      "captureWidth": 320,
+      "captureHeight": 3575,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-agent-fr-light-390.jpg",
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "b04568c79017111101fef07f88a06e0a03a779b22d671a2a50d16362b6c7969b",
+      "captureWidth": 390,
+      "captureHeight": 890,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-agent-fr-light-320-200.jpg",
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "da6f83c20f2ed0c3b9dc992c63efc1e3e8e234c068137fa6d0b61c94e847b6f1",
+      "captureWidth": 320,
+      "captureHeight": 2245,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-agent-fr-dark-390.jpg",
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "d6b63368a3af439a4a841a77262cd7104a9573178346e2b7c6b2210de490a43f",
+      "captureWidth": 390,
+      "captureHeight": 890,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-agent-fr-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "4a0cd9b93e3997dc3d4b48f735b130a6f249bd7d62d469cc9656501ef66c7ced",
+      "captureWidth": 320,
+      "captureHeight": 2245,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-light-390.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "dc6e0242d620202e0371222f8182301a22b014e1eb304a6d457116c684e79f6e",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-light-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "372bf0d99ed6fd41ae4c86b72219e95cc6d358964f19512509826ccaf49d99da",
+      "captureWidth": 320,
+      "captureHeight": 3702,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-light-details.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "label": "details",
+      "fullPage": false,
+      "scrollY": 741,
+      "textBox": {
+        "x": 16,
+        "y": 32.296875,
+        "width": 358,
+        "height": 32
+      },
+      "sha256": "28dfe15d76553e6bfb66070ab3680f0a5982f683a043d6d66a8cc9feb55d4f87",
+      "captureWidth": 390,
+      "captureHeight": 844,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-dark-390.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "d5df8d55a6dc8925c4f252a35ed7dd5f73960e29785cfeb0f3d800e43b6e03e9",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "55731a3fff7f98a74212e76afac66e7a850c1f1e638f2f85056c12ec6bbb3936",
+      "captureWidth": 320,
+      "captureHeight": 3702,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-dark-details.jpg",
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "label": "details",
+      "fullPage": false,
+      "scrollY": 741,
+      "textBox": {
+        "x": 16,
+        "y": 32.296875,
+        "width": 358,
+        "height": 32
+      },
+      "sha256": "e0d0bba5a809cf175dae19766663fa33e91a0003f6f0237be77d336dabc3eb20",
+      "captureWidth": 390,
+      "captureHeight": 844,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-grand-light-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "750cac5f7a8baaab2efdda1efdb9cf302c850b0e22801c50f10a781d85f1152e",
+      "captureWidth": 390,
+      "captureHeight": 1916,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-grand-light-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "56bcfe26b3d4493e9c9d1eebc76c1b920bb96c9e1070189d7f556b7c6691b788",
+      "captureWidth": 320,
+      "captureHeight": 3848,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-grand-light-details.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "label": "details",
+      "fullPage": false,
+      "scrollY": 840,
+      "textBox": {
+        "x": 16,
+        "y": 31.671875,
+        "width": 358,
+        "height": 32
+      },
+      "sha256": "13fe8cfedd10f520ba0ccb6cf735ea532c2b31084e0bf136db18a49120a207d5",
+      "captureWidth": 390,
+      "captureHeight": 844,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-grand-dark-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "b55b9f3232b04e6572d6b45e16d08e520a5a27ccee47045276aad5d87a4a2f95",
+      "captureWidth": 390,
+      "captureHeight": 1916,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-grand-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "9ca437ff26eb27efde790fb864149014da947d210738587aab0f0428b8a1cf7e",
+      "captureWidth": 320,
+      "captureHeight": 3848,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-grand-dark-details.jpg",
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "label": "details",
+      "fullPage": false,
+      "scrollY": 840,
+      "textBox": {
+        "x": 16,
+        "y": 31.671875,
+        "width": 358,
+        "height": 32
+      },
+      "sha256": "046ccaaa07646c89cfbd9666425908764aed9b05f679c9b785640573e755b321",
+      "captureWidth": 390,
+      "captureHeight": 844,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-sous-offre-light-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "1b4d5438d90348eed8eb5a9cc8021758d376c59157764bf1d7794c2984b66401",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-sous-offre-light-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "ed8e3d3e59751afd206d34d5cfd0aa6dfa92cdf4046a1cca0b3086c4ca2eced9",
+      "captureWidth": 320,
+      "captureHeight": 3734,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-sous-offre-dark-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "5c4dbdd2586a26afcfd899f8c1ae894a00bfd877b0d8693c0931456fe3216546",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-sous-offre-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "d2e5095fdfb17297b7fbdb46cc10469371d58883a931718c34fc8872313e60e8",
+      "captureWidth": 320,
+      "captureHeight": 3734,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-francais-light-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "992d6cf2c902160ae5084e7fe57587873fbe3f552c5419d31de67a1408da7e0d",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-francais-light-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "172bd722dd6a84c6c5b9ddec49fa40d252d5ac0c90f67f349b36159f9e26021f",
+      "captureWidth": 320,
+      "captureHeight": 3745,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-bien-en-francais-dark-390.jpg",
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "4d86c406905522efc770e14d56ab0dbffd8187459bc858073ad04a5e8eca6b44",
+      "captureWidth": 390,
+      "captureHeight": 1818,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-bien-en-francais-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "efd8e83beaef20ab1e4209ef58f75943bc5eedff989e9b44c0410dc3bf2660a7",
+      "captureWidth": 320,
+      "captureHeight": 3745,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-agent-en-light-390.jpg",
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "light",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "f2384f44b1290267e747f87e637c7a3c13f4527ab6451247de10e1f2eedd9dae",
+      "captureWidth": 390,
+      "captureHeight": 1044,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-agent-en-light-320-200.jpg",
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "light",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "47e5b55bcb92a93312d318efd2dabcb2da585cf627472970430b03713b4b36c2",
+      "captureWidth": 320,
+      "captureHeight": 2704,
+      "viewportWidth": 320
+    },
+    {
+      "file": "apres-agent-en-dark-390.jpg",
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "dark",
+      "label": "390",
+      "fullPage": true,
+      "sha256": "4f847eb592ae9aa55a0c3522ac8cd0845d25556cac1f11354fbe498525ee58e8",
+      "captureWidth": 390,
+      "captureHeight": 1044,
+      "viewportWidth": 390
+    },
+    {
+      "file": "apres-agent-en-dark-320-200.jpg",
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "dark",
+      "label": "320-200",
+      "fullPage": true,
+      "sha256": "649d9c5fd2c0e4ddac46047a452b04171fd6230128d010329f398f973018c5dc",
+      "captureWidth": 320,
+      "captureHeight": 2704,
+      "viewportWidth": 320
+    }
+  ],
+  "externalOrigins": [],
+  "pageErrors": [],
+  "requests": [
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/biens/bien-invente"
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/biens/bien-invente"
+    },
+    {
+      "stage": "avant",
+      "name": "bien-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/agents/agent-invente"
+    },
+    {
+      "stage": "avant",
+      "name": "agent-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/agents/agent-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "light",
+      "method": "GET",
+      "path": "/agents/agent-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "agent-fr",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/agents/agent-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-grand",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-sous-offre",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "light",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/en/biens/bien-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "bien-en-francais",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/medias/biens/bien-invente/00000001-0000-4000-8000-000000000000.jpg"
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "light",
+      "method": "GET",
+      "path": "/en/agents/agent-invente"
+    },
+    {
+      "stage": "apres",
+      "name": "agent-en",
+      "theme": "dark",
+      "method": "GET",
+      "path": "/en/agents/agent-invente"
+    }
+  ],
+  "scriptSha256": {
+    "exporter.mjs": "562f2490dc0b7d4c63c7cef35b095f047b2a9771662533a72632d75324c552b5",
+    "capturer.cjs": "e9e72ce5bda644c5c35276356609a1e76e0cf6f4cff5726c9af948e81a3af72d"
+  },
+  "measurementsScriptSha256": "9061bbc7fabb4baec19ccd47e6b54ece6bf6777ac0b1eba7174b07b689dbdbc7",
+  "fontSizeConfirmedBeforeEveryFinalMeasurement": true,
+  "htmlGzipBytes": {
+    "avant": {
+      "bien-fr": 4892,
+      "agent-fr": 3788
+    },
+    "apres": {
+      "bien-fr": 5033,
+      "agent-fr": 3873,
+      "bien-en": 5083,
+      "bien-en-grand": 5092,
+      "bien-en-sous-offre": 5082,
+      "bien-en-francais": 5099,
+      "agent-en": 3953
+    }
+  },
+  "inspectedImages": [
+    "avant-bien-fr-light-390.jpg",
+    "apres-bien-en-light-390.jpg",
+    "apres-bien-en-dark-390.jpg",
+    "avant-agent-fr-light-390.jpg",
+    "apres-agent-en-light-390.jpg",
+    "avant-bien-fr-dark-320-200.jpg",
+    "apres-bien-fr-dark-320-200.jpg",
+    "apres-bien-en-dark-320-200.jpg",
+    "avant-agent-fr-dark-320-200.jpg",
+    "apres-agent-en-dark-320-200.jpg",
+    "apres-bien-en-francais-light-390.jpg",
+    "apres-bien-en-light-details.jpg",
+    "apres-bien-en-grand-dark-320-200.jpg",
+    "apres-bien-en-sous-offre-light-390.jpg",
+    "apres-bien-en-grand-light-details.jpg",
+    "apres-bien-en-francais-dark-320-200.jpg",
+    "apres-agent-en-dark-390.jpg"
+  ]
+}
