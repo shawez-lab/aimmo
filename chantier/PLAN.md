@@ -276,7 +276,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Stockages persistants et sorties réseau fermés, empreintes des ressources relues. Aucun écran de démonstration, compte actif ou dossier soumissible prétendu ; suite complète avant proposition.
 
 ### DS003a · Recherche privée de clients bornée sur le serveur
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #883 fusionnée par 29150d47 ; Vérifier et Codex propres sur 7ad57a0e. Recherche privée bornée sous les droits, en POST sans terme dans les adresses ; sélection incohérente refusée. API livrée, filtres visuels de bien/projet/étape restent séparés.
 - Avancement : Serveur6f6e2eb5, huit propres,165ciblés/check/garde-fous et revue forte verts. Composé dans la prochaine suite commune ; aucune publication ni déclaration DS003 complète.
 - Qui : Codex · Relecture : forte · Dépend de : DS003
 - Objectif : POST de2048 octets maximum, au moins un filtre téléphone complet, bien, projet ou étape ; cinquante synthèses autorisées et indicateur de suite, aucune liste de téléphones téléchargée.
