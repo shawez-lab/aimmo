@@ -1,3 +1,4 @@
+import { mobileAssociations, type MobileAssociationSettings } from './mobile-associations.ts';
 import { clientsSearchRoutes } from './clients-recherche.ts';
 import { UNSUBSCRIBE_PATH, handleUnsubscribe } from './alertes.ts';
 import { handleLetterUnsubscribe } from './lettre-desinscription.ts';
@@ -185,6 +186,8 @@ export const API_PREFIX = '/v1';
 export const TRIAL_MODE = 'essai';
 
 export interface ApiConfig {
+  /** NAT02 · identifiants publics H80 ; absents, les preuves d’association restent fermées. */
+  mobileAssociations?: MobileAssociationSettings;
   db: SqlDatabase;
   /** AU067 · les canaux et les connecteurs réels des portails (H10) ; absents, chacun est en essai. */
   listing?: AnnonceOptions;
@@ -2376,6 +2379,8 @@ export async function journalError(journal: JournalStore, actor: string, route: 
 export async function handleRequest(request: Request, config: ApiConfig): Promise<Response> {
   const now = config.now ?? (() => new Date());
   const url = new URL(request.url);
+  const association = mobileAssociations(request, config.mobileAssociations);
+  if (association) return association;
   // AU075b · un début de liens qui ne mènerait pas aux pages du bon n'est pas pris : ni page, ni signature à distance.
   const bonVisiteBase = bonVisiteLinkBase(config.bonVisiteBase);
   // L'application de l'agent (A01) : une coquille sans aucune donnée, servie seulement en mode essai.

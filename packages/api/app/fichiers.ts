@@ -420,9 +420,12 @@ details.chiffre > summary::before { content: none; }
  * Le script de la page. Tout texte venu de l'API est posé avec `textContent`, jamais comme du code. La clé ne passe
  * que dans l'en-tête `Authorization`.
  */
-export const APP_JS = `'use strict';
+/** Un même corps ; seuls les chemins de connexion diffèrent entre le navigateur et le rangement natif. */
+export function appScript(native: boolean): string {
+  return `'use strict';
 (function () {
-  var KEY = 'aimmo.cle';
+${native ? `  globalThis.AIMMO_NATIVE_SHELL = true;
+` : ``}  var KEY = 'aimmo.cle';
   // La seconde clé d'une personne qui est à la fois agent et direction (Z02) : celle de la direction.
   var KEY_DIRECTION = 'aimmo.cle.direction';
   // Le lien d'invitation (Z02) : le jeton suit « # », que le navigateur n'envoie jamais au serveur.
@@ -434,20 +437,38 @@ export const APP_JS = `'use strict';
   var ghosts = {};
   function reseauHere() { return !!document.getElementById('reseau-corps'); }
   var $ = function (id) { return document.getElementById(id) || (reseauHere() ? null : ghosts[id] || (ghosts[id] = document.createElement('div'))); };
-  function readKey() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+${native ? `  function nativeAuth() { return globalThis.AIMMO_NATIVE_AUTH || null; }
+  function readKey() { try { return nativeAuth() ? nativeAuth().get('primary') : null; } catch (e) { return null; } }
+  function readDirectionKey() { try { return nativeAuth() ? nativeAuth().get('management') : null; } catch (e) { return null; } }
+  function writeKey(v) {
+    if (!nativeAuth()) return Promise.resolve(false);
+    return nativeAuth().set('primary', v).then(function () { return true; }, function () { return false; });
+  }
+  function replaceKeys(primary, management) {
+    if (!nativeAuth()) return Promise.resolve(false);
+    var mine = session;
+    var clean = readKey() || readDirectionKey() ? forgetKey() : Promise.resolve(true);
+    return clean.then(function (ok) { return ok && mine === session ? nativeAuth().replace({ primary: primary, management: management }).then(function () { return true; }, function () { return false; }) : false; });
+  }
+` : `  function readKey() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function writeKey(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } }
   function readDirectionKey() { try { return localStorage.getItem(KEY_DIRECTION); } catch (e) { return null; } }
   function writeDirectionKey(v) { try { localStorage.setItem(KEY_DIRECTION, v); return true; } catch (e) { return false; } }
-  // Sans argument : la sortie efface les deux clés. Avec une clé refusée : seule celle-ci est effacée, l'autre reste.
+`}  // Sans argument : la sortie efface les deux clés. Avec une clé refusée : seule celle-ci est effacée, l'autre reste.
   function forgetKey(refused) {
     // AU104 : le mode privé de la clé oubliée s'efface [R676].
-    var k = refused || readKey();
+${native ? `    var keys = refused ? [refused] : [readKey(), readDirectionKey()];
+    var wipePrivate = keys.filter(function (k, i) { return k && keys.indexOf(k) === i; }).map(function (k) { return offline(function (H) { return H.oublier(k); }); });
+` : `    var k = refused || readKey();
     if (k) offline(function (H) { H.oublier(k); });
-    if (!refused) try { localStorage.removeItem(KEY_RESEAU); } catch (e) { /* sans mémoire */ }
-    [KEY, KEY_DIRECTION].forEach(function (slot) {
-      try { if (refused === undefined || localStorage.getItem(slot) === refused) localStorage.removeItem(slot); } catch (e) { /* rien à effacer */ }
+`}    if (!refused) try { localStorage.removeItem(KEY_RESEAU); } catch (e) { /* sans mémoire */ }
+${native ? `    if (!nativeAuth()) return Promise.resolve(false);
+    return Promise.all([nativeAuth().forget(refused)].concat(wipePrivate)).then(function (done) { return done.every(function (value) { return value !== false; }); }, function () { return false; });
+` : `    [KEY, KEY_DIRECTION].forEach(function (slot) {
+      /* rien à effacer */
+      try { if (refused === undefined || localStorage.getItem(slot) === refused) localStorage.removeItem(slot); } catch (e) { }
     });
-  }
+`}  }
   function el(tag, text, cls) {
     var n = document.createElement(tag);
     if (text !== undefined && text !== null) n.textContent = String(text);
@@ -1725,8 +1746,12 @@ ${LOUER_JS}
   function show(id, args) {
     SCREENS.forEach(function (s) { $(s).hidden = s !== id; });
     var out = id === 'connexion' || id === 'attente' || id === 'invitation';
-    if (id === 'connexion') try { $('entrer-appareil').hidden = !localStorage.getItem('aimmo.appareil'); } catch (e) { /* sans mémoire */ }
-    // DS006 · « Se déconnecter » se tient au pied de l'écran de départ de chaque rôle, plus dans l'en-tête.
+${native ? `    if (id === 'connexion') {
+      $('connexion-cle-appareil').hidden = !globalThis.AIMMO_NATIVE_SHELL;
+      try { $('entrer-appareil').hidden = !!globalThis.AIMMO_NATIVE_SHELL || !localStorage.getItem('aimmo.appareil'); } catch (e) { /* sans mémoire */ }
+    }
+` : `    if (id === 'connexion') try { $('entrer-appareil').hidden = !localStorage.getItem('aimmo.appareil'); } catch (e) { /* sans mémoire */ }
+`}    // DS006 · « Se déconnecter » se tient au pied de l'écran de départ de chaque rôle, plus dans l'en-tête.
     $('sortir').hidden = !(id === 'outils' || id === 'reseau' || id === 'conformite' || id === 'hors-ligne');
     // Les onglets : pour l'agent entré seulement ; ni à l'entrée, ni sans réseau, ni pour la direction ou la conformité.
     if (ROOTS[id]) tab = id;
@@ -1803,27 +1828,37 @@ ${LOUER_JS}
       });
       var main = agent || direction;
       if (!main) return refuse('Ce lien d’invitation n’ouvre aucun accès à cette application.');
-      forgetKey();
+${native ? `      return replaceKeys(main, agent && direction ? direction : null).then(function (saved) {
+        if (mine !== session) return false;
+        if (!saved) return refuse('Cet appareil ne peut pas garder la clé. Demandez un nouveau lien après avoir rétabli le rangement sécurisé.');
+        return enter(main);
+      });
+` : `      forgetKey();
       if (!writeKey(main)) return refuse('Cet appareil ne peut pas garder la clé.');
       if (agent && direction) writeDirectionKey(direction);
       return enter(main);
-    }, function () {
+`}    }, function () {
       if (mine !== session) return false;
       return refuse('Pas de réseau. Rouvrez votre lien d’accès quand le réseau revient ; s’il a déjà servi, demandez-en un nouveau.');
     });
   }
   /* AU018 : la visite sans réseau, chargée seulement quand elle sert (après la journée, ou sans réseau au démarrage) ; gardée par l'appareil avec la coquille [R201]. */
-  var OFF = null;
-  function offline(f) {
+${native ? `  var OFF = null, OFF_LOADING = null;
+` : `  var OFF = null;
+`}  function offline(f) {
     if (OFF) return Promise.resolve(f(OFF));
-    return new Promise(function (ok) {
-      var s = document.createElement('script');
+${native ? `    if (!OFF_LOADING) OFF_LOADING = new Promise(function (ok) {
+` : `    return new Promise(function (ok) {
+`}      var s = document.createElement('script');
       s.setAttribute('src', '/app/hors-ligne.js');
-      s.addEventListener('load', function () { OFF = globalThis.AimmoHorsLigne || null; ok(OFF && f(OFF)); });
+${native ? `      s.addEventListener('load', function () { OFF = globalThis.AimmoHorsLigne || null; OFF_LOADING = null; ok(OFF); });
+      s.addEventListener('error', function () { OFF_LOADING = null; ok(null); });
+` : `      s.addEventListener('load', function () { OFF = globalThis.AimmoHorsLigne || null; ok(OFF && f(OFF)); });
       s.addEventListener('error', function () { ok(false); });
-      $('hors-ligne').appendChild(s);
+`}      $('hors-ligne').appendChild(s);
     });
-  }
+${native ? `    return OFF_LOADING.then(function (H) { return H ? f(H) : false; });
+` : ``}  }
   function enter(key) {
     session += 1;
     var mine = session;
@@ -1842,14 +1877,24 @@ ${LOUER_JS}
       // L'agent a sa journée ; la direction a l'écran du réseau (K09) ; le responsable de la conformité a le sien (L10) ;
       // tout autre rôle est refusé ici.
       if (res.refused || (res.body && (!me || (me.role !== 'agent' && me.role !== 'direction' && me.role !== 'compliance')))) {
-        forgetKey(key);
+${native ? `        return forgetKey(key).then(function (forgotten) {
+          if (mine !== session) return false;
+          if (!forgotten) return refuse('Clé refusée. Son effacement n’a pas abouti. Réessayez de vous déconnecter.');
+          var other = readKey() || readDirectionKey();
+          if (other && other !== key) {
+            if (!readKey()) return replaceKeys(other, null).then(function (saved) { if (mine !== session) return false; return saved ? enter(other) : refuse('Cet appareil ne peut pas garder la clé.'); });
+            return enter(other);
+          }
+          return refuse('Clé refusée. Vérifiez-la ou demandez-en une nouvelle.');
+        });
+` : `        forgetKey(key);
         // L'autre clé de l'appareil, si elle reste, garde son accès.
         // Celle de la direction, seule restante, devient la clé de l'appareil.
         if (!readKey() && readDirectionKey()) { var kept = readDirectionKey(); forgetKey(); writeKey(kept); }
         var other = readKey();
         if (other && other !== key) return enter(other);
         return refuse('Clé refusée. Vérifiez-la ou demandez-en une nouvelle.');
-      }
+`}      }
       if (!res.body) return refuse('Le service ne répond pas. Réessayez dans un moment.');
       if (me.role === 'compliance') {
         $('erreur').hidden = true;
@@ -1940,13 +1985,18 @@ ${LOUER_JS}
       reopen(s, e.state.a);
     });
   } catch (e) { /* sans historique */ }
-  function boot() {
-    SCREENS.forEach(function (i) { var h = document.getElementById(i + '-titre'); if (h) fixed[i] = h.textContent; });
+${native ? `  function boot(unavailable) {
+` : `  function boot() {
+`}    SCREENS.forEach(function (i) { var h = document.getElementById(i + '-titre'); if (h) fixed[i] = h.textContent; });
     // AU023 · la clé de l'appareil connecte, sans clé à taper ; le script des clés la porte.
     $('entrer-appareil').addEventListener('click', function () {
-      withCles(0, function (c) { return c.login(); }).then(function (r) {
-        if (r && r.token && writeKey(r.token)) enter(r.token); else { $('erreur').textContent = (r && r.text) || 'Pas de réseau. Réessayez dans un moment.'; $('erreur').hidden = false; }
-      });
+${native ? `      var mine = ++session;
+` : ``}      withCles(0, function (c) { return c.login(); }).then(function (r) {
+${native ? `        if (mine !== session) return false;
+        if (r && r.token) return writeKey(r.token).then(function (saved) { if (mine !== session) return false; if (saved) return enter(r.token); $('erreur').textContent = 'Cet appareil ne peut pas garder la clé.'; $('erreur').hidden = false; });
+        $('erreur').textContent = (r && r.text) || 'Pas de réseau. Réessayez dans un moment.'; $('erreur').hidden = false;
+` : `        if (r && r.token && writeKey(r.token)) enter(r.token); else { $('erreur').textContent = (r && r.text) || 'Pas de réseau. Réessayez dans un moment.'; $('erreur').hidden = false; }
+`}      });
     });
     $('form-connexion').addEventListener('submit', function (event) {
       event.preventDefault();
@@ -1954,8 +2004,10 @@ ${LOUER_JS}
       $('cle').value = '';
       if (key.length < 32) { $('erreur').textContent = 'Une clé compte au moins 32 caractères.'; $('erreur').hidden = false; return; }
       $('erreur').hidden = true;
-      if (writeKey(key)) enter(key); else { $('erreur').textContent = 'Cet appareil ne peut pas garder la clé.'; $('erreur').hidden = false; }
-    });
+${native ? `      var mine = ++session;
+      writeKey(key).then(function (saved) { if (mine !== session) return false; if (saved) return enter(key); $('erreur').textContent = 'Cet appareil ne peut pas garder la clé.'; $('erreur').hidden = false; });
+` : `      if (writeKey(key)) enter(key); else { $('erreur').textContent = 'Cet appareil ne peut pas garder la clé.'; $('erreur').hidden = false; }
+`}    });
     // La fiche revient d'où elle a été ouverte : la journée, ou la liste des clients (DS003).
     $('retour').addEventListener('click', function () { home(); });
     function leave() {
@@ -2084,23 +2136,28 @@ ${LOUER_JS}
     $('sortir').addEventListener('click', function () {
       session += 1;
       currentKey = null;
-      forgetKey();
-      try { localStorage.removeItem('aimmo.brouillons'); } catch (e) { /* rien */ }
+${native ? `      var closing = session, forgotten = forgetKey();
+` : `      forgetKey();
+`}      try { localStorage.removeItem('aimmo.brouillons'); } catch (e) { /* rien */ }
       $('bonjour').textContent = $('jour').textContent = '';
       agentIn = false;
       tab = 'accueil';
       wipe();
-      show('connexion');
-    });
+${native ? `      if (nativeAuth()) { show('attente'); forgotten.then(function (ok) { if (closing === session) refuse(ok ? '' : 'L’effacement de la connexion n’a pas abouti. Réessayez de vous déconnecter.'); }); } else show('connexion');
+` : `      show('connexion');
+`}    });
     $('vers-reseau').addEventListener('click', function () { var k = readDirectionKey(); if (k) enter(k); });
-    $('vers-journee').addEventListener('click', function () { var k = readKey(); if (k) enter(k); });
-    $('conformite-actualiser').addEventListener('click', function () { if (currentKey) { session += 1; wipeModeles(); wipeMandatModeles(); openConformite(); } });
-    var hash = typeof location !== 'undefined' ? String(location.hash || '') : '';
+${native ? `    $('vers-journee').addEventListener('click', function () { var k = readKey(); if (k && globalThis.AIMMO_NATIVE_SHELL && reseauHere()) { try { localStorage.removeItem(KEY_RESEAU); } catch (e) { /* sans mémoire */ } location.replace('/app/'); } else if (k) enter(k); });
+` : `    $('vers-journee').addEventListener('click', function () { var k = readKey(); if (k) enter(k); });
+`}    $('conformite-actualiser').addEventListener('click', function () { if (currentKey) { session += 1; wipeModeles(); wipeMandatModeles(); openConformite(); } });
+${native ? `    if (unavailable) { refuse('La connexion sécurisée est indisponible. Fermez AIMMO puis rouvrez l’application.'); return; }
+` : ``}    var hash = typeof location !== 'undefined' ? String(location.hash || '') : '';
     wanted = wantedAt(hash);
     var invited = INVITATION.exec(hash);
     if (hash.indexOf('#invitation=') === 0) {
       // Le jeton quitte aussitôt la barre d'adresse et l'historique, qu'il ait servi ou non.
-      try { if (typeof history !== 'undefined') history.replaceState(null, '', '/app/'); } catch (e) { /* rien à remplacer */ }
+      /* rien à remplacer */
+      try { if (typeof history !== 'undefined') history.replaceState(null, '', '/app/'); } catch (e) { }
     }
     if (invited) {
       // Z05 : ouvrir le lien ne consomme rien. Un aperçu de lien, un navigateur intégré ou une double ouverture
@@ -2115,26 +2172,76 @@ ${LOUER_JS}
     } else if (hash.indexOf('#invitation=') === 0) {
       refuse('Lien d’invitation incomplet. Ouvrez votre lien d’accès en entier.');
     } else {
-      var key = readKey();
-      // DS069 · la direction avait demandé son écran depuis la page de l'agent : elle y arrive, sans second geste.
+${native ? `      var key = globalThis.AIMMO_NATIVE_SHELL && reseauHere() ? (readDirectionKey() || readKey()) : readKey();
+` : `      var key = readKey();
+`}      // DS069 · la direction avait demandé son écran depuis la page de l'agent : elle y arrive, sans second geste.
       try { if (localStorage.getItem(KEY_RESEAU) === 'ouvrir') { localStorage.setItem(KEY_RESEAU, '1'); key = readDirectionKey() || key; } } catch (e) { /* sans mémoire */ }
-      if (key) enter(key); else show('connexion');
-    }
+${native ? `      if (unavailable) refuse('La connexion sécurisée est indisponible. Fermez AIMMO puis rouvrez l’application.'); else if (key) enter(key); else show('connexion');
+` : `      if (key) enter(key); else show('connexion');
+`}    }
     var offline = 'Cet appareil ne garde pas l’application : elle ne s’ouvrira qu’avec du réseau.';
     function warn() { $('note').textContent = offline; $('note').hidden = false; }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app/' }).catch(warn); else warn();
   }
-  document.addEventListener('DOMContentLoaded', function () {
-    var want = false;
-    try { want = !!(localStorage.getItem(KEY_RESEAU) || localStorage.getItem(KEY_DIRECTION)); } catch (e) { /* sans mémoire */ }
+${native ? `  function start() {
+    if (globalThis.AIMMO_NATIVE_NAVIGATING) return;
+` : `  document.addEventListener('DOMContentLoaded', function () {
+`}    var want = false;
+${native ? `    try { want = !!(localStorage.getItem(KEY_RESEAU) || (!globalThis.AIMMO_NATIVE_SHELL && readDirectionKey())); } catch (e) { /* sans mémoire */ }
+    if (!want || reseauHere() || (typeof location !== 'undefined' && wantedAt(location.hash))) return boot();
+` : `    try { want = !!(localStorage.getItem(KEY_RESEAU) || localStorage.getItem(KEY_DIRECTION)); } catch (e) { /* sans mémoire */ }
     if (!want || reseauHere()) return boot();
-    // L'appareil de la direction ouvre sa page. Sans réseau, il garde celle-ci : la journée et le mode sans réseau tiennent.
+`}    // L'appareil de la direction ouvre sa page. Sans réseau, il garde celle-ci : la journée et le mode sans réseau tiennent.
     return fetch('/app/reseau', { method: 'HEAD', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) {
       if (r.ok) location.replace(RESEAU_PATH + (location.hash || '')); else boot();
     }, function () { boot(); });
-  });
+${native ? `  }
+  if (globalThis.AIMMO_NATIVE_SHELL) {
+    function closeNative(key, message) {
+      var mine = ++session;
+      currentKey = null;
+      agentIn = false;
+      wipe();
+      show('attente');
+      return forgetKey(key).then(function (ok) { if (mine === session) refuse(ok ? message : 'La connexion est refusée. Son effacement n’a pas abouti. Réessayez de vous déconnecter.'); return false; });
+    }
+    globalThis.AIMMO_NATIVE_OPEN = function (hash) {
+      var w = wantedAt(hash), notification = /^#envoi=[A-Za-z0-9_-]{1,64}$/.test(hash);
+      if (!w && !notification && hash !== '') return false;
+      if (currentKey && !agentIn) return false;
+      history.replaceState(null, '', here() + hash);
+      wanted = w;
+      if (currentKey) { if (notification) notifLink(); else if (w) { openWanted(); history.replaceState(history.state, '', here() + hash); } else { tab = 'accueil'; if (goHome) goHome(); } }
+      return true;
+    };
+    globalThis.AIMMO_NATIVE_RESUME = function () {
+      var key = currentKey || (reseauHere() ? readDirectionKey() || readKey() : readKey()), mine = session;
+      if (!key) return Promise.resolve(false);
+      return api('/v1/moi', key).then(function (r) {
+        if (mine !== session || (currentKey && key !== currentKey)) return false;
+        if (r.status === 401 || r.status === 403) return closeNative(key, 'Votre connexion a été fermée. Demandez un nouveau lien d’accès.');
+        if (!r.ok) return false;
+        return r.json().then(function (body) {
+          if (mine !== session) return false;
+          var role = body && body.data && body.data.role;
+          if (!role || ['agent', 'direction', 'compliance'].indexOf(role) < 0) return closeNative(key, 'Cet accès ne permet plus d’ouvrir AIMMO.');
+          if (currentKey && role !== (agentIn ? 'agent' : reseauHere() ? 'direction' : 'compliance')) return enter(key).then(function () { return false; });
+          return role === 'agent';
+        }, function () { return false; });
+      }, function () { return false; });
+    };
+    globalThis.AIMMO_NATIVE_PAUSE = function () { if (OFF && OFF.prive) { OFF.prive.verrouiller(); dispatchEvent(new Event('focus')); } };
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    show('attente');
+    if (!nativeAuth() || !globalThis.AIMMO_NATIVE_READY) return boot(true);
+    return Promise.resolve(globalThis.AIMMO_NATIVE_READY).then(start, function () { boot(true); });
+` : ``}  });
 })();
 `;
+}
+export const APP_JS = appScript(false);
+export const NATIVE_APP_JS = appScript(true);
 
 /**
  * Le service worker : il garde la coquille pour un démarrage rapide, et laisse tout le reste au réseau, sans jamais

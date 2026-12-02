@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - 'packages/mobile/**'
-      - 'packages/api/test/mobile-shell.test.ts'
+      - 'packages/api/test/mobile-*.test.ts'
+      - 'packages/api/app/fichiers.ts'
+      - 'packages/api/src/mobile-associations.ts'
       - '.github/workflows/mobile.yml'
       - 'package-lock.json'
   workflow_dispatch:
@@ -83,7 +85,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iPhone simulateur non signé
+    name: iPhone simulateur
     runs-on: macos-15
     timeout-minutes: 25
     steps:
@@ -97,10 +99,20 @@ jobs:
       - run: npm ci
       - name: Construction iPhone sans signature
         run: npm run build:ios --workspace @aimmo/mobile
+      - name: Le prédicat Foundation du volet de connexion
+        run: npm test -- packages/api/test/mobile-ios-ui.test.ts --maxWorkers=1
+      - name: La vraie WebView iPhone par XCUITest
+        run: npm run test:ios --workspace @aimmo/mobile
       - uses: actions/upload-artifact@v4
         with:
           name: aimmo-iphone-simulateur
           path: packages/mobile/build/ios/Build/Products/Release-iphonesimulator/App.app
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aimmo-iphone-resultats-xcuitest
+          path: packages/mobile/build/ios-ui-results.xcresult
           retention-days: 7
 
   shell:

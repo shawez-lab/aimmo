@@ -1,9 +1,12 @@
 import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
+import { transformSync } from 'esbuild';
+import { packNativeFiles } from '../../mobile/src/pack.ts';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { htmlProblems } from '../../core/src/design/audit.ts';
 import { BUDGETS, budgetProblems } from '../../core/src/design/audit.ts';
 import { checkOperations } from '../../core/src/studio/certificats.ts';
+import { createNativeSession } from '../../mobile/src/session.ts';
 import { STUDIO_SCRIPT } from '../app/studio.ts';
 import { AGENT_APP_FILES, AGENT_APP_SHELL, handleAgentApp } from '../src/agent-app.ts';
 import { FakeElement, fakeDocument, pageIds, placeTool } from './fake-dom.ts';
@@ -95,7 +98,12 @@ const settle = async () => {
 type PhotoFailures = { decoder?: boolean; encoder?: 'throw' | 'null' | 'png' };
 async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string, failures: PhotoFailures = {}) {
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
-  const storage = new Map<string, string>([['aimmo.cle', KEY]]);
+  // Dans le natif, seule la vraie session asynchrone ci-dessous fournit la clé.
+  const storage = new Map<string, string>(!nativeOrigin ? [['aimmo.cle', KEY]] : []);
+  const auth = nativeOrigin ? createNativeSession({
+    read: async () => ({ initialized: true, primary: KEY, management: null, launchId: 'studio-natif-invente' }),
+    write: async () => undefined,
+  }) : null;
   const calls: { method: string; url: string; body?: string; auth: string | undefined; type?: string | undefined; sha?: string | undefined; raw?: unknown }[] = [];
   const table: Record<string, Answer> = { ...BASE, ...answers };
   // La toile du téléphone, inventée : elle compte ce qu'on y dessine et rend une image corrigée.
@@ -126,7 +134,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string, 
     return e;
   };
   const context: Record<string, unknown> = {
-    ...(nativeOrigin ? { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin } : {}),
+    ...(nativeOrigin ? { AIMMO_NATIVE_SHELL: true, AIMMO_MEDIA_ORIGIN: nativeOrigin, AIMMO_NATIVE_AUTH: auth, AIMMO_NATIVE_READY: auth!.ready } : {}),
     document: { ...document, createElement },
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) },
     fetch: (url: string, init: { method?: string; body?: string; headers?: Record<string, string> } = {}) => {
@@ -142,7 +150,7 @@ async function run(answers: Record<string, Answer> = {}, nativeOrigin?: string, 
     createImageBitmap: async (file: { name?: string }) => { if (failures.decoder && !file.name) throw new Error('Décodeur de la copie inventé indisponible'); return { width: 40, height: 30 }; },
     URL: Object.assign(class extends URL {}, { createObjectURL: (x: { arrayBuffer: unknown; name?: string }) => (x.name ? 'blob:aimmo/file' : 'blob:aimmo/blob'), revokeObjectURL: (url: string) => revoked.push(url) }),
   };
-  runInNewContext(JS, context);
+  runInNewContext(!nativeOrigin ? JS : packNativeFiles(AGENT_APP_FILES, transformSync)['app/app.js']!, context);
   listeners.DOMContentLoaded!();
   await settle();
   const body = () => els['studio-corps']!;

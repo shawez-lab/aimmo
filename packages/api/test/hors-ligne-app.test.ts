@@ -2,6 +2,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { Acces, FicheClient, FicheUnique, RendezVous, SqlJournalStore, Visites, applyMigrations, fromSyncSqlite, horsLigne, type SqlDatabase, type Viewer } from '@aimmo/core';
 import { BUDGETS, budgetProblems } from '../../core/src/design/audit.ts';
+import { NATIVE_APP_JS } from '../app/fichiers.ts';
 import { HORS_LIGNE_DB, HORS_LIGNE_SCRIPT, PRIVE } from '../app/hors-ligne.ts';
 import { AGENT_APP_FILES, AGENT_APP_SHELL } from '../src/agent-app.ts';
 import { BATCH_LIMIT, MAX_SAISIES_BODY_BYTES, horsLigneRoutes } from '../src/hors-ligne.ts';
@@ -62,7 +63,7 @@ const bright = scene((v) => v * 2.2);
  * transaction ne finit qu'une fois ses requêtes servies, celles faites dans une réponse comprises.
  */
 const locks = new WeakMap<Map<string, unknown>, Promise<void>>();
-function fakeIndexedDb(data: Map<string, unknown>) {
+function fakeIndexedDb(data: Map<string, unknown>, beforeRead?: (key: string) => void) {
   const db = {
     createObjectStore: () => ({}),
     transaction: () => {
@@ -90,7 +91,7 @@ function fakeIndexedDb(data: Map<string, unknown>) {
         return r;
       };
       t.objectStore = () => ({
-        get: (k: string) => request(() => (data.has(k) ? structuredClone(data.get(k)) : undefined)),
+        get: (k: string) => request(() => { beforeRead?.(k); return data.has(k) ? structuredClone(data.get(k)) : undefined; }),
         put: (v: unknown, k: string) => request(() => void data.set(k, structuredClone(v))),
         delete: (k: string) => request(() => void data.delete(k)),
       });
@@ -290,7 +291,7 @@ type World = Awaited<ReturnType<typeof setup>>;
  * Le téléphone : l'application et la visite sans réseau, chargées comme la page les charge. `network` décide si le
  * réseau répond ; `loseAnswer` fait perdre la réponse d'un envoi après que le serveur l'a reçu.
  */
-async function phone(w: World, idb: Map<string, unknown>, net: { network: boolean; firstUuid?: string; camera?: FakeCam; loseAnswer?: boolean; hold?: Promise<void>; decode?: Promise<void>; dropPack?: boolean; refuseMe?: boolean; holdDay?: Promise<void> }, who: { key: string; viewer?: Viewer } = { key: KEY }) {
+async function phone(w: World, idb: Map<string, unknown>, net: { network: boolean; firstUuid?: string; camera?: FakeCam; loseAnswer?: boolean; hold?: Promise<void>; decode?: Promise<void>; dropPack?: boolean; refuseMe?: boolean; holdDay?: Promise<void>; native?: boolean; pauseInitialRender?: number; paused?: () => void; holdEncrypt?: Promise<void>; encryptStarted?: () => void; holdDecrypt?: Promise<void>; decryptStarted?: () => void; privateDraw?: (value: string) => void }, who: { key: string; viewer?: Viewer } = { key: KEY }) {
   const viewer = who.viewer ?? w.agent;
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
   const winListeners: Record<string, () => void> = {};
@@ -319,10 +320,16 @@ async function phone(w: World, idb: Map<string, unknown>, net: { network: boolea
   const subtle = new Proxy(crypto.subtle, {
     get: (t, k) => {
       const f = (t as unknown as Record<string | symbol, unknown>)[k];
-      return typeof f === 'function' ? (...a: unknown[]) => (inflight++, (f.apply(t, a) as Promise<unknown>).finally(() => inflight--)) : f;
+      return typeof f === 'function' ? (...a: unknown[]) => {
+        const run = () => (inflight++, (f.apply(t, a) as Promise<unknown>).finally(() => inflight--));
+        if (k === 'encrypt' && net.holdEncrypt) { net.encryptStarted?.(); return net.holdEncrypt.then(run); }
+        if (k === 'decrypt' && net.holdDecrypt) { net.decryptStarted?.(); return net.holdDecrypt.then(run); }
+        return run();
+      } : f;
     },
   });
   const stub = (data: unknown) => Response.json({ ok: true, mode: 'essai', data });
+  let renderReads = 0;
   const ctx: Record<string, unknown> = {
     document,
     Intl,
@@ -330,7 +337,14 @@ async function phone(w: World, idb: Map<string, unknown>, net: { network: boolea
     JSON,
     Uint8Array,
     btoa,
-    indexedDB: fakeIndexedDb(idb),
+    indexedDB: fakeIndexedDb(idb, (key) => {
+      if (key.startsWith(HORS_LIGNE_DB.paquet + ':')) {
+        renderReads++;
+        if (net.pauseInitialRender && renderReads >= 2 && renderReads <= net.pauseInitialRender + 1) {
+          net.paused?.(); (ctx.AIMMO_NATIVE_PAUSE as () => void)();
+        }
+      }
+    }),
     ...camera,
     createImageBitmap: async (file: Shot) => (net.decode && (await net.decode), camera.createImageBitmap(file)),
     TextEncoder,
@@ -370,7 +384,22 @@ async function phone(w: World, idb: Map<string, unknown>, net: { network: boolea
       return stub(null);
     },
   };
-  runInNewContext(APP, ctx);
+  if (net.native) {
+    ctx.AIMMO_NATIVE_AUTH = { get: (slot: string) => slot === 'primary' ? who.key : null, forget: async () => {}, set: async () => {}, replace: async () => {} };
+    ctx.AIMMO_NATIVE_READY = Promise.resolve();
+    ctx.Event = Event;
+    ctx.dispatchEvent = (event: Event) => { winListeners[event.type]?.(); return true; };
+    ctx.localStorage = { getItem: (name: string) => name === 'aimmo.cle' ? who.key : null, setItem: () => {}, removeItem: () => {} };
+  }
+  if (net.privateDraw) {
+    const create = document.createElement;
+    document.createElement = (tag: string) => {
+      const element = create(tag), append = element.appendChild.bind(element);
+      element.appendChild = (child: FakeElement) => { if (element.className === 'prive-detail') net.privateDraw!(child.textContent); return append(child); };
+      return element;
+    };
+  }
+  runInNewContext(net.native ? NATIVE_APP_JS : APP, ctx);
   // La page ne charge pas la visite sans réseau : l'application la demande quand elle sert, et l'appareil la sert.
   const loads: string[] = [];
   const settle = async () => {
@@ -801,6 +830,91 @@ describeWithSqlite('AU104 · le mode privé de la visite, sur le téléphone', (
   const callLink = (p: Phone) => p.root().all().find((e) => e.tagName === 'a' && /^Appeler /.test(e.textContent));
   const KEEP = /^Choisissez un code/;
   const OPEN = /^Code des adresses/;
+
+  it.each([1, 2])('[R676] [R278] %s pauses pendant le premier dessin hors ligne reprennent un écran fermé, sans rester sur attente', async (pauses) => {
+    const w = await setup(); await designate(w); w.setClock(w.visitStart - 2 * HOUR);
+    const idb = new Map<string, unknown>(), home = await phone(w, idb, { network: true, native: true });
+    await openDay(home); typeCode(home, KEEP, '482913'); await home.click(home.find('button', 'Garder pour aujourd’hui')); await until(() => address(home), 'archive initiale');
+    (home.ctx.AIMMO_NATIVE_PAUSE as () => void)(); await home.tick();
+    const archive = structuredClone(idb.get(privOf(idb)!)); let locked = 0;
+    const field = await phone(w, idb, { network: false, native: true, pauseInitialRender: pauses, paused: () => { locked++; } });
+    expect(locked).toBe(pauses);
+    expect(field.els.attente!.hidden).toBe(true); expect(field.root().hidden).toBe(false);
+    expect(field.find('h3', /^Visite/)).toBeDefined(); expect(field.find('button', 'Ouvrir')).toBeDefined();
+    expect(address(field)).toBeUndefined(); expect(callLink(field)).toBeUndefined(); expect(idb.get(privOf(idb)!)).toEqual(archive);
+    await field.focus(); expect(field.root().hidden).toBe(false); expect(address(field)).toBeUndefined();
+  });
+
+  it('[R676] pause native pendant une préparation privée : aucune ouverture ou nouvelle archive après la réponse', async () => {
+    const w = await setup(); await designate(w); w.setClock(w.visitStart - 2 * HOUR);
+    const idb = new Map<string, unknown>(); let release!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const net = { network: true, native: true, hold: wait };
+    const p = await phone(w, idb, net); await openDay(p);
+    typeCode(p, KEEP, '482913'); await p.click(p.find('button', 'Garder pour aujourd’hui'));
+    expect(p.calls).toContain('POST /v1/hors-ligne/prive');
+    (p.ctx.AIMMO_NATIVE_PAUSE as () => void)();
+    release(); await p.tick();
+    expect(address(p)).toBeUndefined(); expect(callLink(p)).toBeUndefined(); expect(privOf(idb)).toBeUndefined();
+  });
+
+  it('[R676] pause native pendant le chiffrement : aucune écriture tardive ne remplace l’archive déjà gardée', async () => {
+    const w = await setup(); await designate(w); w.setClock(w.visitStart - 2 * HOUR);
+    const idb = new Map<string, unknown>(); let release!: () => void, started = 0;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const net: { network: boolean; native: boolean; holdEncrypt?: Promise<void>; encryptStarted?: () => void } = { network: true, native: true };
+    const p = await phone(w, idb, net); await openDay(p);
+    typeCode(p, KEEP, '482913'); await p.click(p.find('button', 'Garder pour aujourd’hui')); await until(() => address(p), 'archive initiale');
+    const key = privOf(idb)!, original = structuredClone(idb.get(key));
+    (p.ctx.AIMMO_NATIVE_PAUSE as () => void)(); await p.tick();
+    net.holdEncrypt = wait; net.encryptStarted = () => { started++; };
+    // Le vrai helper peut préparer à nouveau le paquet même si l'interface propose déjà Ouvrir.
+    const owner = idb.get('cle:' + await sha256Hex(KEY)) as string;
+    const helper = p.ctx.AimmoHorsLigne as { prive: { garder(key: string, owner: string, code: string): Promise<unknown> } };
+    const saving = helper.prive.garder(KEY, owner, '391826').then(() => 'ouverte', () => 'annulée');
+    await expect.poll(() => started).toBeGreaterThan(0);
+    (p.ctx.AIMMO_NATIVE_PAUSE as () => void)(); release();
+    expect(await saving).toBe('annulée'); await p.tick();
+    expect(idb.get(key)).toEqual(original); expect(address(p)).toBeUndefined(); expect(callLink(p)).toBeUndefined();
+    typeCode(p, OPEN, '482913'); await p.click(p.find('button', 'Ouvrir')); await until(() => address(p), 'ancien code encore valable');
+  });
+
+  it.each(['482913', '000000'])('[R676] pause native pendant le déchiffrement avec %s : archive conservée, nouveau geste obligatoire', async (code) => {
+    const w = await setup(); await designate(w); w.setClock(w.visitStart - 2 * HOUR);
+    const idb = new Map<string, unknown>(), home = await phone(w, idb, { network: true, native: true });
+    await openDay(home); typeCode(home, KEEP, '482913'); await home.click(home.find('button', 'Garder pour aujourd’hui'));
+    await until(() => address(home), 'archive prête'); (home.ctx.AIMMO_NATIVE_PAUSE as () => void)(); await home.tick();
+    const storedKey = privOf(idb)!, record = idb.get(storedKey) as { tries: number }; record.tries = 2;
+    const original = structuredClone(record); let release!: () => void, started = 0;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const net = { network: false, native: true, holdDecrypt: wait, decryptStarted: () => { started++; } };
+    const field = await phone(w, idb, net); typeCode(field, OPEN, code); await field.click(field.find('button', 'Ouvrir'));
+    await expect.poll(() => started).toBeGreaterThan(0);
+    field.find('textarea')!.value = 'Note inventée encore en cours';
+    (field.ctx.AIMMO_NATIVE_PAUSE as () => void)(); release(); await field.tick();
+    expect(address(field)).toBeUndefined(); expect(callLink(field)).toBeUndefined();
+    expect(field.find('textarea')!.value).toBe('Note inventée encore en cours'); expect(idb.get(storedKey)).toEqual(original);
+    typeCode(field, OPEN, '482913'); await field.click(field.find('button', 'Ouvrir'));
+    await until(() => address(field), 'nouveau geste de déverrouillage');
+  });
+
+  it.each(['partiel', 'complet'])('[R676] une lecture et un dessin privés %s engagés avant pause ne rendent ni ne redessinent le contact ensuite', async (drawing) => {
+    const w = await setup(); await designate(w); w.setClock(w.visitStart - 2 * HOUR);
+    const idb = new Map<string, unknown>(), draws: string[] = [];
+    const p = await phone(w, idb, { network: true, native: true, privateDraw: (text) => { draws.push(text); } });
+    await openDay(p); typeCode(p, KEEP, '482913'); await p.click(p.find('button', 'Garder pour aujourd’hui')); await until(() => address(p), 'adresse ouverte');
+    const owner = idb.get('cle:' + await sha256Hex(KEY)) as string;
+    const helper = p.ctx.AimmoHorsLigne as { prive: { visites(owner: string): Promise<unknown> } };
+    const reading = helper.prive.visites(owner);
+    p.find('textarea')!.value = 'Note inventée conservée pendant la pause';
+    if (drawing === 'complet') p.els.accueil!.all().find((e) => e.textContent === 'Mes visites sans réseau')!.listeners.click!({});
+    else (p.ctx.dispatchEvent as (event: Event) => void)(new Event('focus'));
+    draws.length = 0; (p.ctx.AIMMO_NATIVE_PAUSE as () => void)();
+    expect(address(p)).toBeUndefined(); expect(callLink(p)).toBeUndefined();
+    expect(await reading).toBeNull(); await p.tick();
+    expect(draws).toEqual([]); expect(address(p)).toBeUndefined(); expect(callLink(p)).toBeUndefined(); expect(privOf(idb)).toBeDefined();
+    expect(p.find('textarea')!.value).toBe('Note inventée conservée pendant la pause');
+  });
 
   it('[R676] gardés sous un code, l’adresse et le numéro s’ouvrent en zone blanche ; chiffrés sur le téléphone, refermés seuls, effacés après la visite', async () => {
     const w = await setup();

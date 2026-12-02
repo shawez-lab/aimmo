@@ -46,6 +46,9 @@ const socialSettings = (s: ReturnType<typeof socialOf>) => ({ social: s.publish,
  * `MAIL_NETWORK_ID`, `MAIL_FORWARD_TO` et `MAIL_OWN_ADDRESSES` servent à la réception des mails (C06).
  */
 export interface Env {
+  /** NAT02 · métadonnées publiques H80, jamais une clé de signature. Absentes : association fermée. */
+  MOBILE_APPLE_TEAM_ID?: string;
+  MOBILE_ANDROID_CERT_SHA256?: string;
   /** AU073b · le modèle d'adresse des tuiles de la carte des secteurs (`https://…/{z}/{x}/{y}.png`) ; absent, pas de carte. */
   CARTE_TUILES_URL?: string;
   /** AU068 · « oui » : la relecture des annonces en ligne lit les pages publiques des portails (H10). Absent : aucune relecture. */
@@ -316,6 +319,7 @@ export default {
       db: fromD1(env.DB),
       listing: listingOptions(env),
       apiKeys: env.API_KEYS,
+      mobileAssociations: { appleTeamId: env.MOBILE_APPLE_TEAM_ID, androidFingerprints: env.MOBILE_ANDROID_CERT_SHA256?.split(',').map((value) => value.trim()) },
       intakeKeys: env.INTAKE_KEYS,
       mode: env.MODE,
       currencyRates,
