@@ -39,6 +39,7 @@ import { REPRISE_SCRIPT } from '../app/reprise.ts';
 import { COFFRE_SCRIPT, CONFORMITE_SCRIPT } from '../app/conformite.ts';
 import { INVESTIR_SCRIPT } from '../app/investir.ts';
 import { STUDIO_SCRIPT } from '../app/studio.ts';
+import { TEXTE_ANGLAIS_SCRIPT } from '../app/texte-anglais.ts';
 import { GAGNER_SCRIPT } from '../app/gagner.ts';
 import { PIGE_SCRIPT } from '../app/pige.ts';
 import { SITE_SCRIPT } from '../app/site.ts';
@@ -216,6 +217,7 @@ const FILES: Readonly<Record<string, { body: string; type: string }>> = Object.f
   '/app/dossier.js': { body: DOSSIER_SCRIPT, type: 'text/javascript; charset=utf-8' },
   // L'écran « Mandat » (D12), de même.
   '/app/mandat.js': { body: MANDAT_SCRIPT, type: 'text/javascript; charset=utf-8' },
+  '/app/texte-anglais.js': { body: TEXTE_ANGLAIS_SCRIPT, type: 'text/javascript; charset=utf-8' },
   '/app/studio.js': { body: STUDIO_SCRIPT, type: 'text/javascript; charset=utf-8' },
   // L'écran « Gagner des mandats » (G13), chargé à sa première ouverture, jamais gardé sur l'appareil [R201].
   '/app/gagner.js': { body: GAGNER_SCRIPT, type: 'text/javascript; charset=utf-8' },

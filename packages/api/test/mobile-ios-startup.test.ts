@@ -63,13 +63,13 @@ it('exécute le même corps WK : union des ressources observées sans lire API n
 it('ferme le relevé sur une ressource extérieure ou un chemin ambigu, sans lire son corps', async () => {
   for (const name of ['https://ailleurs.invalid/app/extra.js', 'capacitor://localhost/app/extra.js?x=1']) {
     const f = page([name]);
-    await expect(execute(f.environment)).rejects.toThrow(/mesure/);
+    expect(await execute(f.environment)).toEqual({ diagnostic: { format: 1, phase: 'collect', cause: 'outside' } });
     expect(f.fetched).toEqual([]);
   }
 });
 it('ferme le relevé quand le pont est absent', async () => {
   const f = page([]); f.environment.globalThis.AIMMO_NATIVE_AUTH = undefined as never;
-  await expect(execute(f.environment)).rejects.toThrow('Pont absent');
+  expect(await execute(f.environment)).toEqual({ diagnostic: { format: 1, phase: 'ready', cause: 'refused' } });
   expect(f.fetched).toEqual([]);
 });
 
@@ -77,16 +77,16 @@ it('préserve les octets du BOM et ferme le relevé sur un UTF-8 invalide', asyn
   const f = page([], new Uint8Array([0xef, 0xbb, 0xbf, 0x61]));
   const result = await execute(f.environment);
   expect(result.served.find((file: { path: string }) => file.path === '/app/app.css').source).toBe('\uFEFFa');
-  await expect(execute(page([], new Uint8Array([0xff, 0x61])).environment)).rejects.toThrow();
+  expect(await execute(page([], new Uint8Array([0xff, 0x61])).environment)).toEqual({ diagnostic: { format: 1, phase: 'decode', cause: 'encoding' } });
 });
 it('refuse aussi un script extérieur dont le chemin ressemble à une route de données', async () => {
   const f = page([{ name: 'https://ailleurs.invalid/v1/code.js', initiatorType: 'script' }]);
-  await expect(execute(f.environment)).rejects.toThrow(/mesure/);
+  expect(await execute(f.environment)).toEqual({ diagnostic: { format: 1, phase: 'collect', cause: 'outside' } });
   expect(f.fetched).toEqual([]);
 });
 
 it('refuse un import CSS sous une route de données sans lire son corps', async () => {
   const f = page([{ name: 'https://api.example.test/v1/import.css', initiatorType: 'css' }]);
-  await expect(execute(f.environment)).rejects.toThrow(/mesure/);
+  expect(await execute(f.environment)).toEqual({ diagnostic: { format: 1, phase: 'collect', cause: 'outside' } });
   expect(f.fetched).toEqual([]);
 });

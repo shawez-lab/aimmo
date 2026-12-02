@@ -4,14 +4,15 @@ import { FicheBien } from '../src/annonces/index.ts';
 import { DEPOSIT_MAX_BYTES, DepotsStudio, matchesSignature, type DepositInput } from '../src/studio/index.ts';
 import { loadMigrations } from './migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
+import { publicPhotoFixture, jpegWithPrivateBlock, pngWithPrivateBlock, webpWithPrivateBlock } from './photos-publiques-jeu.ts';
 
-// Réseau, agents, biens et fichiers inventés : les octets ne sont que des en-têtes de type suivis de remplissage.
+// Réseau, agents, biens et fichiers inventés. Photos au canvas ; types bruts et vidéo : en-têtes de signature seuls.
 const TODAY = new Date('2027-10-14T08:00:00.000Z');
-const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 7, 7, 7, 7]);
-const JPEG_2 = Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0, 16, 0x45, 0x78, 0x69, 0x66, 0, 0, 9, 9, 9, 9]);
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3, 4]);
+const JPEG = publicPhotoFixture();
+const JPEG_2 = publicPhotoFixture('corrected');
+const PNG = publicPhotoFixture('image/png');
 const ascii = (s: string) => Uint8Array.from([...s].map((c) => c.charCodeAt(0)));
-const WEBP = ascii('RIFF\x10\0\0\0WEBPVP8 ');
+const WEBP = publicPhotoFixture('image/webp');
 const MP4 = ascii('\0\0\0\x18ftypisom\0\0\x02\0');
 const HEIC = ascii('\0\0\0\x18ftypheic\0\0\0\0');
 const DNG = ascii('II*\0\x08\0\0\0abcdefgh');
@@ -94,6 +95,20 @@ it('X12 · les premiers octets disent le type, sans rien décoder', () => {
 });
 
 describeWithSqlite('X12 · dépôt des fichiers finis du Studio', () => {
+  it('[R46, R130] DS019b1 · une photo porteuse de métadonnées est refusée, son original privé reste gardé intact', async () => {
+    const t = await setup(), pid = await t.property();
+    for (const [type, bytes] of [['image/jpeg', jpegWithPrivateBlock()], ['image/png', pngWithPrivateBlock()], ['image/webp', webpWithPrivateBlock()]] as const) {
+      const rejected = await t.depots.deposit(t.agent, pid, await t.input('photo', bytes, { contentType: type, edit: 'aucune' }));
+      expect(rejected, type).toMatchObject({ ok: false, rule: 'R46', code: 'photo_non_assainie' });
+      expect((await t.sheet(pid))?.version).toBe(1);
+      const original = await t.depots.deposit(t.agent, pid, await t.input('original', bytes, { contentType: type }));
+      expect(original.ok).toBe(true);
+      if (original.ok) { expect(original.value.ref).toContain('/originaux/'); expect(t.kept.get(original.value.ref)!.bytes).toEqual(bytes); expect(original.value.sha256).toBe(await sha(bytes)); }
+    }
+    expect((await t.sheet(pid))?.sheet.media).toEqual([]);
+    const events = await t.events('studio.depot.refuse'); expect(events).toHaveLength(3); expect(JSON.stringify(events)).not.toMatch(/Client Invente|GPS|adresse imaginaire/);
+  });
+
   it('[R130] la photo corrigée est rangée à l’octet près, puis ajoutée à la fiche par une nouvelle version', async () => {
     const t = await setup();
     const pid = await t.property();
@@ -112,7 +127,7 @@ describeWithSqlite('X12 · dépôt des fichiers finis du Studio', () => {
     expect(s?.sheet.media).toEqual([{ ref: r.value.ref, kind: 'photo', edit: 'lumiere_cadrage' }]);
     // Au journal : la sorte, la taille, la référence ; jamais le contenu [R13].
     const [e] = await t.events('studio.depot');
-    expect(e?.data).toEqual({ rule: 'R130', kind: 'photo', ref: r.value.ref, size: JPEG.length, sha256: await sha(JPEG) });
+    expect(e?.data).toEqual({ rule: 'R130', kind: 'photo', ref: r.value.ref, size: JPEG.length, sha256: await sha(JPEG), publicImage: { contentType: 'image/jpeg', width: 16, height: 12 } });
     expect(JSON.stringify(await t.events('studio.depot'))).not.toContain('Alexandrine');
   });
 

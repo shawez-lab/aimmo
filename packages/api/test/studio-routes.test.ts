@@ -4,6 +4,7 @@ import { studioCertificate, studioRoutes, type StudioServices } from '../src/stu
 import { liveSocialChannels, mediaBase, socialFromEnv, withdrawalChannels } from '../src/reseaux-reels.ts';
 import { loadMigrations } from '../../core/test/migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from '../../core/test/sqlite.ts';
+import { inventedStudioDeposit } from '../../core/test/depots-studio-jeu.ts';
 
 // Réseau, agents, biens, photos et empreintes inventés.
 const uuid = (n: number, tail = '000000000000') => `${String(n).padStart(8, '0')}-0000-4000-8000-${tail}`;
@@ -46,6 +47,10 @@ async function setup(opts: { realDiffusion?: boolean } = {}) {
     const p = await store.createProperty({ networkId: network.id, agentId: alex.id, reference: `STU-${i}`, kind: 'home', city: 'Villebrune', priceEur: 150_000 + i * 1000, surfaceM2: 45 + i, rooms: 2, status: 'available' });
     const photos = VIEWS.map((_, k) => `biens/${p.id}/${uuid(i * 10 + k)}.jpg`);
     for (const [k, ref] of photos.entries()) stored.add(ref).add(`biens/${p.id}/originaux/${uuid(i * 10 + k, '00000000000a')}.jpg`);
+    for (const [k, ref] of photos.entries()) {
+      await inventedStudioDeposit(journal, p.id, `biens/${p.id}/originaux/${uuid(i * 10 + k, '00000000000a')}.jpg`, 'a'.repeat(64), 'original', now);
+      await inventedStudioDeposit(journal, p.id, ref, 'b'.repeat(63) + String(k), 'photo', now);
+    }
     const sheet = { characteristics: { bedrooms: 1, floor: null, floorsTotal: null, buildYear: null, heating: null, outdoor: [], landM2: null, parkingSpaces: 0, elevator: null }, energy: null, coownership: null, risks: null, media: photos.map((ref) => ({ ref, kind: 'photo', edit: 'lumiere_cadrage' })) };
     await db.run("INSERT INTO property_sheets (id, property_id, network_id, version, data, created_by, created_at) VALUES (?, ?, ?, 1, ?, 'agent:a', '2027-10-01')", [`s-${i}`, p.id, network.id, JSON.stringify(sheet)]);
     return { id: p.id, photos, original: (k: number) => `biens/${p.id}/originaux/${uuid(i * 10 + k, '00000000000a')}.jpg` };
@@ -240,7 +245,7 @@ describeWithSqlite('X09 · routes de M19', () => {
   it('[R42] sans mandat en cours, la porte de D05 refuse la publication ; les supports partent en HTML', async () => {
     const t = await setup({ realDiffusion: true });
     const b = await t.property(1);
-    await t.call(t.agent, 'POST', `/studio/biens/${b.id}/photos`, { resultRef: b.photos[0], resultSha256: 'c'.repeat(64), originalRef: b.original(0), originalSha256: 'd'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
+    await t.call(t.agent, 'POST', `/studio/biens/${b.id}/photos`, { resultRef: b.photos[0], resultSha256: 'b'.repeat(63) + '0', originalRef: b.original(0), originalSha256: 'a'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
     const prep = await t.call(t.agent, 'POST', `/studio/biens/${b.id}/publications`, { event: 'nouveau_bien', visuals: [b.photos[0]] });
     expect(prep.status).toBe(409);
     expect(prep.body).toMatchObject({ rule: 'R42', code: 'bien_non_diffusable' });
@@ -259,7 +264,7 @@ describeWithSqlite('X09 · routes de M19', () => {
   it('[R16] X11 · l’atelier du bien : photos de la fiche, certificat de chacune, publications ; un autre agent ne lit rien', async () => {
     const t = await setup();
     const b = await t.property(1);
-    await t.call(t.agent, 'POST', `/studio/biens/${b.id}/photos`, { resultRef: b.photos[0], resultSha256: 'c'.repeat(64), originalRef: b.original(0), originalSha256: 'd'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
+    await t.call(t.agent, 'POST', `/studio/biens/${b.id}/photos`, { resultRef: b.photos[0], resultSha256: 'b'.repeat(63) + '0', originalRef: b.original(0), originalSha256: 'a'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
     const prep = await t.call(t.agent, 'POST', `/studio/biens/${b.id}/publications`, { event: 'nouveau_bien', visuals: [b.photos[0]] });
     expect(prep.status).toBe(200);
     const a = await t.call(t.agent, 'GET', `/studio/biens/${b.id}`);

@@ -28,7 +28,7 @@
  * chantier est en mode essai, les pages ne sont pas indexées (`x-robots-tag`, `robots.txt`).
  */
 import { FicheClient, FicheUnique, Rapprochement, appendEvent, pilotage, renderPublicPage, type JournalStore, type Role, type SqlDatabase, type Viewer } from '@aimmo/core';
-import { MentionsSite, siteReady, renderLegalNotice, renderPrivacyPage, withLegalLinks, OrigineContacts, PageAgent, QualiteAgent, PagesQuartier, PrixRegroupes, Referencement, HOME_LISTINGS, latestListings, parseListingsQuery, parseDirectoryPage, renderAgentsList, renderListingsPage, renderPricesList, renderSiteHome, renderNeighbourhoodPage, renderPricePage, selectListings, type IndexNowClient, type NeighbourhoodWriter, type PriceSalesSource } from '../../core/src/attirer/index.ts';
+import { MentionsSite, siteReady, renderLegalNotice, renderPrivacyPage, withLegalLinks, OrigineContacts, PageAgent, QualiteAgent, PagesQuartier, PrixRegroupes, Referencement, HOME_LISTINGS, latestListings, parseListingsQuery, parseDirectoryPage, renderAgentsList, renderListingsPage, renderPricesList, renderSiteHome, publicLanguageLinks, renderNeighbourhoodPage, renderPricePage, selectListings, type IndexNowClient, type NeighbourhoodWriter, type PriceSalesSource } from '../../core/src/attirer/index.ts';
 import { FicheGoogle, type GbpClient, type ReviewReplyWriter } from '../../core/src/attirer/fiche-google.ts';
 import { loanSimulatorHeaders, renderLoanSimulatorPage } from '../../core/src/attirer/simulateur-pret.ts';
 import type { DiffusionGate } from '../../core/src/acquereurs/rapprochement.ts';
@@ -298,8 +298,8 @@ function pageHeaders(type: string, mode: 'essai' | 'reel'): Record<string, strin
 const notFound = (): Response => new Response('Page inconnue.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
 export const PUBLIC_PATHS = {
-  accueil: /^\/$/,
-  liste: /^\/biens$/,
+  accueil: /^\/(?:en\/)?$/,
+  liste: /^\/(?:en\/)?biens$/,
   agents: /^\/agents$/,
   listePrix: /^\/prix$/,
   prix: new RegExp(`^/prix/${SLUG}(?:/${SLUG})?$`),
@@ -398,7 +398,8 @@ export async function listingReference(s: AttirerServices, requestUrl: string, p
  */
 export async function handleAttirerPublic(s: AttirerServices, request: Request): Promise<Response | null> {
   const url = new URL(request.url);
-  const path = url.pathname;
+  const language = url.pathname === '/en/' || url.pathname === '/en/biens' ? 'en' : 'fr';
+  const path = language === 'en' ? url.pathname.slice(3) : url.pathname;
   const kind = (Object.keys(PUBLIC_PATHS) as (keyof typeof PUBLIC_PATHS)[]).find((k) => PUBLIC_PATHS[k].test(path));
   if (!kind) return null;
   // Seule l'estimation reçoit un formulaire : elle dit elle-même les méthodes qu'elle admet.
@@ -418,7 +419,12 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
     return res;
   };
   // Une page qui montre des biens ne survit qu'une minute en cache au retrait de l'un d'eux [R220].
-  const liveHtml = (body: string): Response => new Response(request.method === 'HEAD' ? null : withLegalLinks(body), { status: 200, headers: { ...pageHeaders('text/html; charset=utf-8', mode), 'cache-control': 'public, max-age=60' } });
+  const liveHtml = (body: string): Response => {
+    const bilingual = kind === 'accueil' || kind === 'liste';
+    const metadata = bilingual ? publicLanguageLinks({ origin: site.baseUrl, path: kind === 'accueil' ? '/' : '/biens', query: url.search, language }) : '';
+    const framed = metadata ? body.replace('</head>', `${metadata}</head>`) : body;
+    return new Response(request.method === 'HEAD' ? null : withLegalLinks(framed, language), { status: 200, headers: { ...pageHeaders('text/html; charset=utf-8', mode), 'content-language': language, 'cache-control': 'public, max-age=60' } });
+  };
   switch (kind) {
     case 'accueil': {
       // Sans la porte, rien n'est montré [R220].
@@ -429,7 +435,7 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
       // Le nom de l'agent ne va jamais sans ses mentions [R152].
       const own = site.kind === 'agent' ? await svc.pageAgent.inputFor(networkId, site.agentId!) : null;
       const agent = own?.ok ? { agentId: own.input.agentId, name: `${own.input.firstName} ${own.input.lastName}`, mentions: own.input.mentions, title: own.input.title } : null;
-      return liveHtml(renderSiteHome({ kind: site.kind, recruiting: s.recruitingNetworkId === networkId, agent, listings, checkedAt }));
+      return liveHtml(renderSiteHome({ kind: site.kind, recruiting: s.recruitingNetworkId === networkId, agent, listings, checkedAt, language }));
     }
     case 'liste': {
       // Sans la porte, rien n'est montré [R220].
@@ -440,7 +446,7 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
       const checkedAt = s.now();
       const selection = await selectListings(published, s.diffusion, networkId, checkedAt, query);
       if (!selection) return notFound();
-      return liveHtml(renderListingsPage({ ...selection, query, checkedAt }));
+      return liveHtml(renderListingsPage({ ...selection, query, checkedAt, language }));
     }
     case 'agents': {
       // Réservée au site du réseau : le site d'un agent ne parle que de lui [R153].

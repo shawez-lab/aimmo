@@ -24,7 +24,10 @@ function fixture(failure = false, available = true, root = temporary()) {
     if (args.join(' ') === 'simctl list devicetypes --json') return JSON.stringify({ devicetypes: [{ identifier: 'iphone-futur', name: 'iPhone futur', productFamily: 'iPhone', minRuntimeVersionString: '28.0.0' }, { identifier: 'iphone-invente', name: 'iPhone de test', productFamily: 'iPhone', minRuntimeVersionString: '26.0.0' }] });
     if (args[1] === 'create') return SIM + '\n';
     if (args[1] === 'get_app_container') return container;
-    if (command === 'xcodebuild' && !failure) writeFileSync(join(container, 'Library/Caches/aimmo-startup-ios.json'), JSON.stringify({ format: 1, platform: 'ios', scenario: 'connexion-sans-acces', served: paths.map((path) => ({ path, source: 'réponse de code inventée' })), injected: [{ kind: 'wkUserScript', source: 'socle inventé' }], requested: paths, pluginNames: ['AimmoSession'] }));
+    if (command === 'xcodebuild' && !failure) {
+      writeFileSync(join(container, 'Library/Caches/aimmo-startup-ios.json'), JSON.stringify({ format: 1, platform: 'ios', scenario: 'connexion-sans-acces', served: paths.map((path) => ({ path, source: 'réponse de code inventée' })), injected: [{ kind: 'wkUserScript', source: 'socle inventé' }], requested: paths, pluginNames: ['AimmoSession'] }));
+      writeFileSync(join(container, 'Library/Caches/aimmo-startup-ios-diagnostic.json'), JSON.stringify({ format: 1, phase: 'write', cause: 'ok' }));
+    }
     if (args[1] === 'delete' && !failure) { expect(existsSync(join(root, 'build/startup-ios-report.json'))).toBe(true); expect(existsSync(join(container, 'Library/Caches/aimmo-startup-ios.json'))).toBe(false); }
     if (command === 'xcodebuild' && failure) throw new Error('compilation refusée inventée');
     return '';

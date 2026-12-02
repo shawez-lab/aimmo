@@ -32,8 +32,10 @@ it('[R13] le collecteur ne lit aucune réponse API ou média et ferme toute ress
     const result = await collect([entry]); expect(result.value).toBe('mesure_indisponible'); expect(result.fetched).toEqual([]);
   }
 });
-it('[R201] une injection SDK absente ne produit jamais une mesure de catalogue présentée comme totale', async () => {
-  expect((await collect([], false)).value).toBe('mesure_indisponible');
+it('[R201] le chemin document-start conserve le relevé de page pour la capture CDP séparée du vrai SDK', async () => {
+  const result = await collect([], false);
+  expect(JSON.parse(result.value).injected).toEqual([]);
+  expect(JSON.parse(result.value).pluginNames).toEqual(['AimmoSession', 'SystemBars']);
 });
 
 it('[R201] mesure les octets UTF-8 sans supprimer un BOM et refuse une réponse mal encodée', async () => {

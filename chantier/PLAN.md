@@ -38,7 +38,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Résultat : #855 fusionnée, 80a3c2cb ; Vérifier vert et Codex terminé sans remarque sur b819cd3. Trio local vert, 7 934 tests réussis et 4 sauts conditionnels. Aucun calcul ni source produit modifié.
 
 ### NAT01 · Enveloppe native et construction
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #859 fusionnée par a54dcb92 après Vérifier, Android, iPhone et coquille verts sur dd8812a4, Codex terminé sans constat. Quatre vrais essais Android sans échec ; iPhone compilé pour simulateur. Les limites de distribution, connexion iPhone et poids total restent dans NAT02, NAT05 et NAT06.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Capacitor, coquille web embarquée issue de l'application existante, projets iOS et Android, transport HTTPS vers l'API autorisée, lancement plein écran, zones sûres, barres système clair et sombre, préparation et script de construction sans signature.
 - Critères : ouverture de la vraie coquille testée ; aucune navigation ni transmission d'identifiant à une origine non autorisée ; aucun secret ; check, tests, garde-fous verts ; compilation native vérifiée quand les SDK sont présents, sinon limite explicitement signalée.
@@ -46,6 +47,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
+- Avancement : Copie pure réconciliée main7d : 0b77f8f0, 47 propres ; lien reçu avant le routeur corrigé et relu. Réserve de chargement passée de 41 166 à 41 148 par déplacement de deux seuls commentaires, programme web et natif identiques. Suite complète finale verte : 687 fichiers et 8 133 tests, quatre sauts existants ; dernier état GitHub reste #865 c28ce218, pas de fusion autorisée.
+- Proposition : #865 sur c28ce218, 46 fichiers propres. Android, iPhone et coquille verts ; Vérifier rouge à diagnostiquer. Nouveau P2 sur le lien reçu avant le routeur corrigé en c6b30526 : trois rouges reproduits puis 26 ciblés, check et garde-fous verts. Suite commune relancée avant toute nouvelle publication ; aucune preuve de poids total déduite.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -59,6 +62,30 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Motif : conserver une connexion dans Keychain ou Keystore ne rend pas WebAuthn fonctionnel depuis une coquille localhost avec l’identifiant du site officiel. NAT02 ferme cette voie locale et explique le chemin navigateur en attendant cette proposition.
 - Attend : H80 pour les associations des signatures réelles. Aucun blocage pour préparer le code et les essais inventés.
 
+### NAT06 · Mesurer et alléger le vrai démarrage natif
+- Statut : en cours
+- Avancement : Copie pure cf5878f8, 22 propres : scripts document-start réels Android collectés par CDP, diagnostic iPhone à causes fermées. Ciblés et relecture verts, suite complète finale verte : 8 133 tests, quatre sauts existants ; les nouveaux SDK exacts restent à lancer avant fusion, aucun total natif conforme déduit.
+- Proposition : #870 sur6bfdba47. P1 document-start Android reproduit sur vrai SDK, correctif CDP d77d4180 relu sans P0/P1 avec34 ciblés verts. iPhone a deux rouges réels ; origine et fichiers binaires écartés par preuves, diagnostic à phases fixes en préparation. Aucun total conforme prétendu ; suite complète et nouveaux jobs exacts requis.
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
+- Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
+- Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
+- Motif : les cinq fichiers du catalogue préparé ne comprennent pas tout le JavaScript injecté par Capacitor. Leurs tailles restent une mesure du catalogue, jamais une preuve du total natif. Aucune préparation native n’est annoncée prête à distribuer sur cette seule mesure.
+- Découpe : première proposition de mesure, puis proposition de réduction ; aucun compte ni secret, pas d’accès de production dans les essais.
+
+### NAT07 · Réduire les modules chargés au démarrage
+- Statut : en cours
+- Suivi : Trois lots distincts préparés au-dessus9538. Mesure commune du catalogue :44 637 puis41 461 puis39 565 puis38 506 octets gzip ; gain6 131. Cela exclut les injections SDK, dont la mesure et les parcours finaux restent requis.
+- Qui : Codex · Relecture : forte · Dépend de : NAT06
+- Objectif : extraire au geste les grands formulaires encore initiaux selon la mesure réelle, en gardant le tableau de bord utilisable, les sessions, les liens DS007 et le hors ligne.
+- Critères : gain mesuré sur les vrais octets injectés et chargés ; plafond 49 152 inchangé ; aucun total annoncé depuis des tailles de fonctions isolées ; petites propositions séparées selon les écrans.
+
+### NAT08 · Préparer l’archive iPhone de distribution
+- Statut : en cours
+- Suivi : Gel34ec0b84 au-dessus du coffreNAT02e : dix propres, dont plist Debug dérivé en français/arm64 et toujours sans storyboard automatique. Rouge de comparaison des plists reproduit puis47 ciblés verts, check et garde-fous verts. Suite complète, archive SDK appareil réelle et relecture finale attendues.
+- Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT04
+- Objectif : script et preuve CI d’une archive iphoneos arm64 sans signature, distincte du paquet simulateur ; vérifier les métadonnées du bundle et sa langue française, préparer la procédure finale de signature H80.
+- Critères : archive construite avec le vrai SDK appareil, aucun certificat ni secret embarqué ; identifiant cohérent, ressources et langue déclarée vérifiés ; aucun compte ni paiement. Le simulateur seul ne prouve pas ce paquet App Store.
+
 ### NAT03 · Notifications natives sous le contrôle des envois
 - Statut : en cours
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
@@ -67,14 +94,15 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Attend : H81 pour les transports de production.
 
 ### NAT04 · Icônes et lancement issus du logo
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #864 fusionnée par ffaaca63 ; Vérifier et Codex propres sur 9d985704. Icônes et écrans de lancement originaux intégrés. Dimensions et opacité de chaque icône iPhone vérifiées, quatre vrais essais Android sans échec. Les comptes, la signature et le poids initial total restent des étapes distinctes avant distribution.
 - Qui : Codex · Relecture : normale · Dépend de : DS016, NAT01
 - Objectif : générer toutes les tailles Apple et Android depuis le monogramme SVG partagé, icône adaptative et monochrome Android, écran de lancement clair et sombre.
 - Critères : dimensions, opacité, zones protégées et manifeste testés ; génération reproductible ; aucun ancien logo ; captures sur jeu inventé.
 
 ### NAT05 · Dossier App Store et Google Play en français et anglais
 - Statut : en cours
-- Qui : Codex · Relecture : forte · Dépend de : rien pour les textes, NAT01, NAT02, NAT03, NAT04 pour soumission
+- Qui : Codex · Relecture : forte · Dépend de : rien pour les textes, NAT01, NAT02, NAT03, NAT04, NAT06 pour soumission
 - Objectif : nom, sous-titre, descriptions courte et longue, mots-clés, catégorie, captures aux tailles officielles sur jeu inventé, confidentialité et collecte provisoires, questionnaire d'âge, notes au relecteur et démonstration isolée inventée. Rien n'est soumis.
 - Critères : limites et vocabulaire testés ; sources officielles datées ; aucune fonction annoncée absente ; aucune vraie personne ni mot de passe dans le dossier ; démonstration fonctionnelle et captures contrôlées avant soumission.
 - Attend : H79, H80, H81 et vérification des déclarations au moment de publier.
@@ -88,10 +116,193 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT05b · Démonstration, captures natives et dossier final
 - Statut : en cours
-- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a
+- Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02, NAT03, NAT04, NAT05a, NAT06
 - Objectif : démonstration isolée fonctionnelle sur dossiers inventés, sans aucun envoi ni accès de production ; captures des vrais binaires aux tailles requises ; déclarations confrontées aux fonctions livrées, aux SDK et aux services.
 - Critères : ouverture et gestes de la démonstration testés, réinitialisation, aucune donnée réelle ni contact d'assistance inventé ; installation, thèmes, liens, session et reprise réseau prouvés sur les deux plateformes ; captures avec leur provenance ; confidentialité et collecte toujours provisoires tant que leur validation manque.
 - Attend : H79 à H81 pour identité des comptes, signature et transports réels. Aucun compte ni paiement par Codex.
+
+## Petites propositions de reprise suivies par Codex
+
+### DS019a · Vignettes et droits de publication
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte · Dépend de : DS016
+- Preuve : #857 fusionnée par 032019d4 ; Vérifier 141410572544 et reçu Codex propres sur c2c9bc3f. Suite locale 660 fichiers, 7956 tests et 4 sauts existants, check et garde-fous verts. Aucune photographie réelle importée.
+
+### DS082a · Présentation privée de la vente
+- Statut : fait (2026-11-29)
+- Preuve : #860 fusionnée par 8647031f ; Vérifier et Codex propres sur e8847096. Présentation privée de la vente intégrée : bien, photo, adresse, agent immobilier, faits et prochaine étape. Le relevé signé garde ses libellés français et son intégrité. Droits et captures inventées vérifiés ; les photos réelles et MEDIA restent H25/H45, aucune donnée réelle dans le dépôt.
+- Qui : Codex · Relecture : forte · Dépend de : DS019a
+- Validation de la livraison : P1 Codex sur les libellés du relevé corrigé avant la fusion de #860 ; 7958 tests locaux et 4 sauts existants, check et garde-fous verts. Quatre captures sur le même jeu inventé, douze mesures de largeur et deux audits Axe sans violation relevée : `docs/design/captures/avant-apres/DS082a/PREUVE.md`.
+
+### DS082b · Réponse personnelle du vendeur à une offre
+- Statut : fait (2026-11-29)
+- Preuve : #862 fusionnée par 0912b6f1 ; Vérifier et Codex propres sur e5b61a3f. Chaque vendeur peut ranger son accord ou son refus personnel à une offre. Réponse datée et conservée, choix de même poids visuel, contrôles de session et de droits côté serveur. Aucun envoi, aucune signature et aucun statut collectif modifié ; textes juridiques de travail provisoires.
+- Qui : Codex · Relecture : forte · Dépend de : DS082a
+- Proposition : #862, réponse datée propre à chaque vendeur, sans signature ni modification du statut global. Texte juridique de travail provisoire. Suite locale 7976 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées.
+
+### DS073a · Accueil et liste en anglais
+- Statut : fait (2026-11-29)
+- Preuve : #863 fusionnée par 9b331597 ; Vérifier et Codex propres sur 0faf4c62. Accueil et liste des biens en anglais intégrés. Les titres français restent signalés, droits et publication identiques. Huit captures inventées, reflow et Axe contrôlés. Fiches de biens, pages agent, traductions relues et devises restent des lots distincts.
+- Qui : Codex · Relecture : forte · Dépend de : DS019a
+- Proposition : #863. Suite locale 7960 tests, 4 sauts existants, check et garde-fous verts ; huit captures avant/après inventées. Les annonces françaises sont identifiées comme telles.
+
+### DS073b1 · Texte anglais relu dans le Studio
+- Statut : fait (2026-11-30)
+- Preuve : #869 fusionnée par e5e27f29 ; Vérifier et Codex propres sur 891bdd68. Éditeur de texte anglais, déclaration de langue et relecture explicites livrés ; 8 037 tests locaux réussis et quatorze captures inventées. Pages publiques de biens et agents restent DS073b2, devises DS073c ; débordement ancien du menu suivi à part.
+- Proposition : #869 sur 891bdd68, 34 fichiers propres vérifiés ; 8 037 tests locaux, check et garde-fous verts. Quatorze captures et douze audits Axe sans violation automatisée. Le menu à 320 pixels et texte agrandi conserve son ancien débordement de 86 pixels. Vérifier et Codex verts ; fusion après son parent photo.
+- Qui : Codex · Relecture : forte · Dépend de : DS073a
+- Portée : rédaction et relecture explicites sur la version courante, aucune traduction ni publication implicite. Gel réconcilié et ciblés verts ; suite complète avant proposition.
+
+### DS073b2 · Fiches de biens et pages d’agent en anglais
+- Statut : en cours
+- Suivi : Gel 847cb175 : 64 propres, 40 captures inventées, 76 mesures, 36 audits Axe sans violation WCAG et 24 avertissements hérités conservés. Suite complète : un seul écart DS039, dû à l’animation d’entrée, corrigé séparément par QA06 sans changer les assertions. Nouvelle suite commune interrompue avant bilan ; QA07 traite la copie compilée du contrôle central détectée comme une nouvelle source.
+- Qui : Codex · Relecture : forte · Dépend de : DS073b1
+- Portée : traduction approuvée du brouillon courant seulement ; repli français annoncé, droits et données structurées conservés. Gel et ciblés verts ; suite complète avant proposition.
+
+### DS073c1 · Source des conversions de devises
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073b2
+- Portée : cours publics BCE bornés et datés, calendrier de publication contrôlé, aucune donnée de client. Gel et ciblés verts ; suite complète avant proposition.
+
+### DS073c2 · Présentation des devises sur le site
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS073c1
+- Portée : EUR reste la référence publiée, GBP et USD indicatifs avec source et date. Formulaires seulement sur les quatre pages interactives, aucune permission élargie aux pages juridiques ou imprimées. Gel, navigation Chromium et ciblés verts ; suite complète avant proposition.
+
+### QA04 · Référence privée et collision de chiffres dans un UUID
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Preuve : #861 fusionnée par 104add97 après Vérifier 141419880385 vert et Codex terminé sans constat sur 3aca85da. Essais uniquement : UUID inventé contenant 222 reproduit le faux refus, références privées complètes toujours interdites. Suite locale 7942 tests, 4 sauts existants, check et garde-fous verts.
+
+### NAT02b1 · Validation des preuves natives
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Portée : fondation fermée sans route, validation stricte des preuves des plateformes et signatures autorisées. Ciblés et relecture indépendants verts ; suite complète avant proposition.
+
+### NAT02b2 · Installations et liaisons d’accès natives
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02b1
+- Portée : une installation par réseau et clé non exportable, droits agent et direction liés séparément ; retrait global du téléphone dans ce réseau. Quatre tables de sécurité exclues de la reprise métier. Aucune route ; ciblés et relecture verts, suite complète avant proposition.
+
+### NAT02b3 · Restauration fermée des accès natifs
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02b2
+- Portée : fermer les autorisations natives dans la restauration SQLite avant validation de la cible, rollback en cas de panne. Dépendance obligatoire avant ouverture des routes natives. Le retour direct D1 reste une procédure distincte qui doit prouver la même fermeture.
+
+### QA05 · Comparer les champs privés sans collision avec un identifiant
+- Statut : fait (2026-11-29)
+- Qui : Codex · Relecture : forte
+- Objectif : vérifier les enveloppes et les données exactes, la forme des identifiants et la chaîne de journal, sans lire un fragment numérique d’UUID ou d’empreinte comme une donnée privée. Aucun masquage des réponses.
+- Preuve : #866 fusionnée par 5c53c854 après Vérifier et Codex propres sur 859cbb3b ; 665 fichiers et 7 980 tests locaux verts, quatre sauts existants, check et garde-fous verts. Quatre collisions ont été reproduites avant correction.
+
+### NAT02c · Reprendre une déconnexion dont l’effacement a échoué
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Objectif : intention locale non secrète, entrée fermée pendant une reprise non confirmée et geste explicite de nouvelle tentative. Gel local 8715434, ciblés verts ; suite complète et proposition restent à faire sur le parent final.
+
+### NAT02d · Conserver un refus connu après relance hors ligne
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02c
+- Objectif : retrait lié à l’empreinte exacte, autre rôle conservé, bouton sélectif, purge privée confirmée avant retrait du marqueur. Fondation fa81d327 relue sans constat restant ; raccord dd0db56c préparé avec 71 ciblés, check et garde-fous verts. Relecture finale, Chromium et suite complète requis avant proposition.
+
+### NAT07a · Charger l’écran Mettre en vente au geste
+- Statut : en cours
+- Avancement : Réconcilié sur le parent natif actuel en 77784b29, six propres, 90 ciblés et check/garde-fous/build verts. Couture anglaise conservée, catalogue produit 44 712 à 41 530 octets compressés ; SDK exclu. Captures, navigateur et suite complète restent requis.
+- Qui : Codex · Relecture : forte · Dépend de : NAT06
+- Objectif : Charger Mettre en vente au geste sans modifier journée, SDK, droits ni plafond. Gelcae84eaf sur9538 : six propres, 90 ciblés et trio partiel check/garde-fous verts. Contrats des enfants armoire et identifiants avec underscore corrigés et relus. Captures, suite complète et total SDK restent attendus.
+
+### NAT09 · Garder la barre d’état lisible pendant le défilement
+- Statut : en cours
+- Suivi : Gelc3a0777 préparé, essais Node verts. Captures XCUIScreen entières requises pour lire horloge, clavier et zone sûre ; aucune nouvelle preuve système après correction disponible.
+- Qui : Codex · Relecture : forte · Dépend de : NAT02
+- Objectif : fond opaque de zone sûre en clair et sombre, sans texte défilant derrière l’heure ou Dynamic Island. Le défaut est visible sur la capture réelle de saisie iPhone. Critères : géométrie et captures natives après défilement, clavier fermé et ouvert ; aucun dessin de barre système dans une capture.
+
+### NAT03b · Préparer les transports de notifications sous contrôle central
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT03
+- Objectif : premier lot fermé d’encodages APNs et FCM, texte fixe sur écran verrouillé et accusés stricts, sans adresse ni contexte client. Aucune sortie branchée avant réservation par appareil et contrôle central ; compatibilité HTTP/2 Apple à prouver sur l’exécution réelle. Aucun compte, secret, transport réel ou nouveau service payant.
+
+### NAT02e · Prouver la paire conservée dans le vrai coffre iPhone
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT02, NAT06
+- Objectif : paire inventée écrite, relue après terminaison, attributs Security contrôlés, corruption refusée puis effacement confirmé. Gel a1cace8 : 675 fichiers et 8 048 tests locaux verts, quatre sauts, check et garde-fous verts. Cela ne prouve pas encore Keychain sur iPhone ; le vrai XCUITest exact reste attendu.
+- Critères : Contrôleur Debug simulateur avant toute WebView, marqueur non secret de reprise fermée, plist isolé explicite ; aucun accès API ni compte. XCUITest réel vert sur dernier commit exigé ; Node ne prouve pas Keychain.
+
+### NAT07b · Charger la visite au geste
+- Statut : en cours
+- Avancement : Réconcilié en 48cd9295, huit propres, 181 ciblés et check/garde-fous/build verts ; catalogue produit 39 635 octets compressés après A, SDK exclu. Accusé perdu prouvé par simulation VM, aucun essai API ou système déduit. Captures, navigateur et suite complète restent requis.
+- Qui : Codex · Relecture : forte · Dépend de : NAT07a
+- Objectif : Gel e400d423, huit propres réconciliés ; 181 ciblés verts. Garder journée, alertes et briefs initiaux, fermer les doubles gestes et les anciennes réponses.
+- Critères : Texte conservé sur refus ; accusé perdu dit son incertitude sans POST automatique. Simulation de transport VM distincte d’un essai API. Captures, navigateur, suite complète et mesure SDK requis.
+
+### NAT07c · Charger les ventes conclues au geste
+- Statut : en cours
+- Avancement : Réconcilié en 5021a797, sept propres, 211 ciblés et check/garde-fous/build verts ; catalogue produit 38 573 octets compressés après A et B, soit 6 139 de moins que le parent, SDK exclu. Captures, navigateur et suite complète restent requis.
+- Qui : Codex · Relecture : forte · Dépend de : NAT07b
+- Objectif : Gel a1464038, sept propres et 211 ciblés verts. Journée après-vente identique, droits et génération conservés dans le module différé.
+- Critères : Ancienne réponse après sortie ou réouverture sans effet, envoi unique, champs gardés sur refus. Captures, navigateur, suite complète et total SDK requis avant proposition.
+
+### NAT05b1 · Moteur de démonstration inventée en mémoire
+- Statut : en cours
+- Avancement : Moteur pur 756a248f préparé sur le parent anglais B2, 21 propres. Vraie API et SQLiteWasm en mémoire, aucune interface native livrée. Suite complète commune avec QA06 à QA09 verte : 684 fichiers et 8 083 tests, quatre sauts existants, artefacts générés conservés ; aucun compte ou dossier soumissible prétendu.
+- Qui : Codex · Relecture : forte · Dépend de : NAT05a
+- Objectif : Vraie API handleRequest et SQLiteWasm dans Worker isolé, jeu inventé créé par les modules, accès éphémère et réinitialisation qui invalide l’ancien accès. Reprise sur le parent anglais final.
+- Critères : Stockages persistants et sorties réseau fermés, empreintes des ressources relues. Aucun écran de démonstration, compte actif ou dossier soumissible prétendu ; suite complète avant proposition.
+
+### DS003a · Recherche privée de clients bornée sur le serveur
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS003
+- Objectif : POST de2048 octets maximum, au moins un filtre téléphone complet, bien, projet ou étape ; cinquante synthèses autorisées et indicateur de suite, aucune liste de téléphones téléchargée.
+- Critères : Filtres combinés sur même projet, fiches réunies et effacées traitées avant limite, droits relus avant réponse. Aucun terme en URL ni journal, aucune réponse cachable, jeux SQLite et handleRequest inventés ; trio et Codex exact avant fusion.
+
+### DS019c · Rattacher les vraies photos haut de gamme hors du dépôt
+- Statut : bloquée : H25 et H45 pour le rattachement réel
+- Qui : Codex · Relecture : forte · Dépend de : DS019b2
+- Objectif : Sélection visuelle privée préparée : trois intérieurs soignés retenus parmi sept candidats, les vues encombrées ou identifiantes écartées. Fichiers et provenance restent hors de tout dépôt et essai.
+- Critères : MEDIA sous H25/H45, copies sRGB sans métadonnées puis rattachement réel sous les droits existants. Aucun client, adresse ou vrai bien dans Git ; aucune association à une annonce inventée, aucune publication faite.
+
+### NAT03b1 · Préparer les encodages APNs et FCM fermés
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : NAT03
+- Objectif : Fondation pure6d5baa11, quatre chemins et quatorze ciblés verts. Texte verrouillé générique, taille bornée, retours strictement corrélés à l’appareil et à l’envoi.
+- Critères : Aucun transport branché, compte, jeton ou service payant. HTTP/2 Apple et contrôle central restent des étapes distinctes ; suite complète et revue exactes avant proposition.
+
+### QA06 · Mesurer la géométrie finale hors de l’animation
+- Statut : fait (2026-12-02)
+- Preuve : #871 fusionnée par 48bb1ade ; Vérifier et Codex propres sur 4b4ca8b7. Géométrie finale mesurée hors animation, assertions inchangées ; 8 065 tests locaux avant proposition, puis 8 133 et 8 083 dans les lots finaux. Sources et preuves inventées conservées, PREUVE actualisée pour les photos et l’éditeur anglais. Le bandeau recouvrant les gestes est repris séparément dans DS070a, sans masquer le message ni forcer les clics.
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : contrôler la géométrie finale de DS039 avec le mouvement réduit, sans modifier le produit ni ses assertions exactes. Gel 383c56ee : cinquante vrais cas verts, check, garde-fous et relecture indépendante verts.
+- Preuve : sur quatre blobs identiques à main 979e669a, la vraie animation de 220 ms figée à 35 pour cent produit exactement 788 contre 787. Deux options de création de page seulement ; aucune tolérance ni attente ajoutée. Suite complète commune anglaise et native requise avant proposition.
+
+### QA07 · Inventorier les sources rédigées du contrôle des envois
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Git local inclut les fichiers suivis et les nouveaux non ignorés, sans relire un bundle généré ignoré. Motifs, auteur central et code d’envoi inchangés ; fichiers forcés suivis toujours contrôlés.
+- Critères : Dix régressions Git et 48 ciblés, check et garde-fous verts. Suite complète commune verte : 8 083 tests et quatre sauts existants ; Codex exact avant fusion ; aucune suppression d’artefact ni exclusion générale de dist.
+
+### QA08 · Journaliser une préparation avec sa propre version
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Deux préparations d’adresse concurrentes gardent leurs versions et leur marqueur de remplacement propre, indépendamment de l’ordre du journal.
+- Critères : Interférence SQLite et ordre inverse reproduits sans délai arbitraire, chaîne réelle valide ; 26 ciblés, check, garde-fous et relecture verts. Suites complètes communes vertes : 8 133 et 8 083 tests, chacune avec quatre sauts existants ; proposition à ouvrir.
+
+### QA09 · Contrôler les lecteurs du coffre et le service de notification
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : QA07
+- Objectif : Réutiliser le même inventaire Git strict pour les deux gardes qui relisent actuellement le bundle de démonstration ignoré. Aucun motif ni auteur autorisé changé.
+- Critères : Violation réelle refusée, bundle ignoré distingué et bundle forcé suivi contrôlé pour chaque garde. Rouges réels conservés avant correction ; 103 ciblés, check, garde-fous et relecture forte verts. Suite complète commune : 8 083 tests verts et quatre sauts existants ; proposition à ouvrir.
+
+### DS003b1 · Chercher un client par son téléphone complet
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : DS003a
+- Objectif : Champ dédié et geste Rechercher dans Clients, sans requête pendant la saisie, sans terme en URL, journal ou stockage local. Recherche par nom conservée et mode actif explicite.
+- Critères : Anciennes réponses et anciens boutons fermés après sortie ou nouvelle séance ; 50 résultats avec invitation à affiner, 409 sans reprise automatique. Ciblés Node en cours ; captures inventées, navigateur, trio et Codex exact requis avant fusion.
+
+### DS070a · Informer sur le hors ligne sans recouvrir les gestes
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Garder le message utile et son rôle d’état, dans le flux de la page. Un bandeau fixe peut recouvrir une ligne Clients à 320 × 640 et occupe davantage d’écran à200 pour cent.
+- Critères : Rouge réel conservé, nouveau reproducer indépendant de DS003b1 avant code, aucune intersection et centre du geste atteignable ; scénario historique inchangé. Captures clair/sombre,320 et bureau, 100/200 pour cent, trio et Codex exacts avant fusion.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
@@ -7963,8 +8174,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS003 · Aucune liste ni recherche de clients
-- Statut : à faire
-- Suivi : fait en partie le 2026-11-28, fusionnée (#824, `999c0ddb`) : l'onglet « Clients », la liste de ses clients (le dernier échange d'abord) et la recherche par nom, même comme on l'entend. Codex : 1 P1 et 1 P2 corrigés, puis rien à signaler. Restent : chercher par téléphone et par bien, filtrer par projet et par étape.
+- Statut : en cours
+- Suivi : #824 conserve la liste et le nom. Serveur privé DS003a corrigé et relu avec 165 ciblés, check et garde-fous verts. DS003b1 téléphone en préparation, essais Node sans fuite ni réponse ancienne ; recherche par bien, projet et étape et captures restent à faire.
 - Qui : Claude, voie 3 · Relecture : forte · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS003 (bloquant, navigation, effort L), endroit : toute l'application — `packages/api/app/fichiers.ts`
 - Constat de l’audit : la coquille n'appelle que `/v1/contacts-chauds`, `/v1/rendez-vous/jour`, `/v1/plan-du-jour` et `/v1/fiches/<id>`. Au stade « rendez-vous pris » du parcours, la vendeuse qui vient d'écrire n'est joignable depuis aucun écran : elle n'est plus « chaude » et son rendez-vous n'est pas aujourd'hui.
@@ -8109,7 +8320,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS019 · Aucune image dans toute l'application
 - Statut : en cours
-- Reprise du 2026-11-29 : DS019a en préparation sur codex/DS019a-photos : vignettes légères, listes et détail, médias publics anonymes ; aucune photo réelle dans le dépôt. Source des photos haut de gamme repérée hors dépôt, liaison MEDIA réelle attend H25/H45.
+- Reprise du 2026-11-29 : DS019a fusionnée par #857 après Vérifier et Codex verts sur c2c9bc3f. Vignettes légères sur listes et détail, médias publics anonymes contrôlés. DS019 reste en cours : fermeture des métadonnées par DS019b1, préparation sûre par DS019b2, puis rattachement privé des photos haut de gamme et MEDIA réelle H25/H45. Aucune photo réelle dans le dépôt.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS019 (majeur, images, effort L), endroit : toute l'application
 - Constat de l’audit : aucun `<img>` dans les 90 scripts. Ni photo de bien, ni visage.
@@ -8117,14 +8328,16 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 - Critères : le constat ne se reproduit plus sur le jeu de capture (test) ; `design.test.ts`, les budgets et axe-core restent verts (tests) ; captures avant et après dans la proposition.
 
 ### DS019b1 · Fermer les photos publiques portant des métadonnées privées
-- Statut : en cours
+- Statut : fait (2026-11-29)
+- Preuve : #867 fusionnée par 8dd50698 ; Vérifier et Codex propres sur 33ddc9ae. Photos publiques sans métadonnées privées, originaux privés conservés ; 8 015 tests locaux réussis. H25 et H45 restent attendus pour les médias réels.
 - Qui : Codex · Relecture : forte · Dépend de : DS019a
 - Objectif : refuser au dépôt et à la lecture publique les blocs EXIF, IPTC, XMP, commentaires et formats non prouvés sûrs ; aucun repli sur un original.
 - Critères : métadonnées inventées seulement ; droits et publication relus ; un ancien fichier non sûr devient indisponible sans réécriture ; les originaux et certificats conservés ne changent pas ; check, tests, garde-fous et relecture du dernier commit.
 - Motif : DS019a assainit les vignettes, mais le circuit sans correction visuelle publie encore le fichier choisi tel quel. Aucune adresse ni nom de client ne doit sortir dans les métadonnées d’une publication.
 
 ### DS019b2 · Préparer une version publiable et son certificat technique
-- Statut : à faire
+- Statut : fait (2026-11-30)
+- Preuve : #868 fusionnée par 31a69b91 ; Vérifier et Codex propres sur b97e1bab. Préparation JPEG sRGB sans métadonnées et preuve technique livrées ; 8 031 tests locaux réussis. Trois intérieurs haut de gamme sélectionnés en privé hors de tout dépôt et essai, sans publication ; H25 et H45 restent attendus.
 - Qui : Codex · Relecture : forte · Dépend de : DS019b1
 - Objectif : préparer sur l’appareil un JPEG sRGB sans métadonnées, même sans correction visuelle, et conserver l’original privé intact.
 - Critères : orientation et rendu vérifiés ; réencodage technique annoncé honnêtement, empreintes contrôlées et certificat en ajout seul ; aucune prétention de conserver les mêmes octets ou pixels ; corrections visuelles et droits inchangés ; aucun import réel pendant les essais.
@@ -8594,7 +8807,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS073 · Aucune page en anglais
 - Statut : en cours
-- Reprise du 2026-11-29 : DS073a prépare accueil et liste en anglais ; DS073b raccordera les traductions relues existantes puis les pages du bien et de l’agent. Aucune traduction de contenu publiée implicitement.
+- Suivi du 2026-11-29 : DS073a livré par #863, accueil `/en/` et liste `/en/biens`, avec les mêmes portes de publication et les annonces françaises signalées. Huit captures inventées, vingt-quatre mesures de largeur et quatre audits Axe sans violation relevée : `docs/design/captures/avant-apres/DS073a/PREUVE.md`. Restent la rédaction et la relecture des traductions DS073b1, les fiches de biens et pages d’agent DS073b2, puis les devises DS073c1/DS073c2. Le site entier n’est pas déclaré anglais.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
@@ -8655,8 +8868,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS080 · Le vendeur voit « REF-V1 · Dijon », pas sa maison
 - Statut : en cours
-- Reprise du 2026-11-29 : DS082a prépare la présentation privée du vendeur avec adresse et photo de son bien ; session, réseau et mandat revérifiés.
-- Suivi : fait en partie avec #815 (2026-11-27) : le titre dit « Votre bien à Dijon », la référence est en petit dessous. Restent la photo et l'adresse du bien : l'espace du vendeur ne les reçoit pas en donnée.
+- Reprise du 2026-11-29 : DS082a livré par #860 ; présentation privée du bien avec adresse et photo, sous contrôle de la séance, du réseau et du mandat. Preuves avant/après sur jeu entièrement inventé : `docs/design/captures/avant-apres/DS082a/PREUVE.md`.
+- Suivi : titre et référence repris par #815, puis adresse et photo privées reçues dans l’espace du vendeur par #860. Restent les photos réelles autorisées de Shawez, hors dépôt et jeux d’essai, et la liaison MEDIA sous H25/H45 ; une image inventée de capture ne vaut pas cette mise en service.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS080 (majeur, espace client, effort M), endroit : `packages/api/src/espaces.ts`
 - Constat de l’audit : Le vendeur voit « REF-V1 · Dijon », pas sa maison.
@@ -8674,8 +8887,8 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS082 · Ni avancement, ni prochaine étape, ni agent
 - Statut : en cours
-- Reprise du 2026-11-29 : DS082a prépare avancement, prochaine étape et agent. DS082b prépare la réponse personnelle à une offre, datée et propre à chaque vendeur, sans fausse signature ni décision collective automatique. R57 conservée, textes de travail provisoires.
-- Suivi : avancé avec #815 (2026-11-27) : les offres disent quand elles ont été reçues et les listes vides tiennent en une phrase. Restent l'avancement de la vente, la prochaine étape et les coordonnées de l'agent : à donner à l'espace.
+- Reprise du 2026-11-29 : #860 livre au vendeur les faits de vente, la prochaine visite ou le prochain rendez-vous rangé et son agent immobilier ; #862 livre le choix personnel d’accepter ou refuser une offre, daté pour chaque vendeur. Aucun envoi, aucune signature ni décision collective automatique ; R57 conservée et textes juridiques de travail provisoires.
+- Suivi : offres datées depuis #815 ; présentation et choix personnel du vendeur livrés sur jeux inventés par #860/#862. Preuves : `docs/design/captures/avant-apres/DS082a/PREUVE.md` et `docs/design/captures/avant-apres/DS082b/PREUVE.md`. Restent les autres espaces DS082, dont l’acquéreur, ainsi que les médias réels H25/H45. Le choix d’un vendeur ne remplace pas celui des co-vendeurs ni le circuit collectif de l’offre.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS082 (majeur, espace client, parcours, effort M), endroit : espace vendeur, espace acquéreur
 - Constat de l’audit : `espace-client.jpg` : des listes (« Visites », « Offres », « Documents », « Rendez-vous », « Points de la semaine »), la plupart vides.

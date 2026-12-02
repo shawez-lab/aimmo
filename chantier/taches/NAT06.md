@@ -5,7 +5,7 @@ Le contrôle des cinq fichiers du catalogue ne compte pas le runtime et les en-t
 Critères écrits avant le code :
 
 - Rapports distincts pour le catalogue web embarqué, les réponses réellement servies dans la WebView et les scripts injectés par le SDK, plugins inclus.
-- Sur Android, le code inline injecté est déjà dans la réponse HTML. Le rapport ne le compte pas deux fois. Sur iOS, tous les WKUserScript installés s’ajoutent aux réponses du catalogue.
+- Sur Android, le secours inline est déjà dans la réponse HTML et ne se compte pas deux fois. Le chemin document-start de Capacitor 8.6.3 doit être observé séparément sur la vraie WebView via CDP, sans reconstruire JSInjector ; le socle absent du HTML s’ajoute au total. Sur iOS, tous les WKUserScript installés s’ajoutent aux réponses du catalogue.
 - Toute ressource observée pendant le scénario doit être mesurée, sans liste cachant un nouveau script. Les données de l’écran ne sont pas capturées. Un fichier ou une injection absent ferme la mesure.
 - Les rapports exportés contiennent seulement chemins de code, tailles, empreintes et noms de plugins publics. Aucun corps de script, donnée de client, accès ou secret n’est publié.
 - Le rapport établit explicitement si le total tient le plafond. Une mesure supérieure reste supérieure, sans changement de plafond ni redéfinition favorable.

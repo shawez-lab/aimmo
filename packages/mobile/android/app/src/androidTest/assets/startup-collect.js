@@ -30,6 +30,7 @@
     if (!/\bsrc\s*=/i.test(match[1]) && match[2].trim()) injected.push({ kind: 'html-inline', source: match[2] });
   }
   const headers = globalThis.Capacitor?.PluginHeaders;
-  if (!Array.isArray(headers) || !injected.some((script) => script.source.includes('nativeBridge'))) throw new Error('sdk_absent');
+  // DOCUMENT_START_SCRIPT ne figure pas dans le HTML. Le relevé reste partiel jusqu’à sa capture CDP séparée.
+  if (!Array.isArray(headers) || headers.length === 0) throw new Error('sdk_absent');
   globalThis.__aimmoStartupSources = JSON.stringify({ format: 1, platform: 'android', sdkVersion: '8.6.3', scenario: 'connexion-sans-acces', served, injected, requested, pluginNames: headers.map((header) => header.name) });
 })().catch(function () { globalThis.__aimmoStartupSources = 'mesure_indisponible'; });

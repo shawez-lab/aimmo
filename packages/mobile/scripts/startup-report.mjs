@@ -21,7 +21,7 @@ function assets(values) {
   return { files: files.sort((a, b) => a.path.localeCompare(b.path, 'en')), gzipBytes: files.reduce((n, f) => n + f.gzipBytes, 0) };
 }
 
-/** Octets de code seulement. Android a déjà ses injections dans le HTML ; WKUserScript reste séparé sur iOS. */
+/** Octets de code seulement. Les injections document-start Android et WKUserScript iOS restent séparées du HTML. */
 export function makeStartupReport(input) {
   if (!input || input.format !== 1 || !['android', 'ios'].includes(input.platform) || input.scenario !== 'connexion-sans-acces') bad('scénario non établi');
   if (typeof input.sdkVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(input.sdkVersion)) bad('version SDK absente');
@@ -31,19 +31,27 @@ export function makeStartupReport(input) {
   for (const path of observed) if (!isCodePath(path) || !nativeServed.files.some((file) => file.path === path)) bad('ressource observée non mesurée');
   if (!Array.isArray(input.injected) || input.injected.length === 0 || input.injected.length > 128) bad('socle injecté absent');
   const html = input.served.find((file) => file.path === '/app/').source;
+  const injectionSources = new Set();
   const injectedFiles = input.injected.map((item, index) => {
-    if (!item || typeof item.source !== 'string' || item.source.trim() === '' || item.source.length > 2_000_000 || item.kind !== (input.platform === 'android' ? 'html-inline' : 'wkUserScript')) bad('script injecté mal formé');
-    if (input.platform === 'android' && !html.includes(item.source)) bad('injection non retrouvée dans le HTML servi');
+    const kinds = input.platform === 'android' ? ['html-inline', 'android-document-start'] : ['wkUserScript'];
+    if (!item || typeof item.source !== 'string' || item.source.trim() === '' || item.source.length > 2_000_000 || !kinds.includes(item.kind)) bad('script injecté mal formé');
+    if (injectionSources.has(item.source)) bad('injection déjà comptée');
+    injectionSources.add(item.source);
+    if (item.kind === 'html-inline' && !html.includes(item.source)) bad('injection non retrouvée dans le HTML servi');
+    if (item.kind === 'android-document-start') {
+      if (item.capture !== 'cdp' || typeof item.scriptId !== 'string' || !/^\d{1,16}$/.test(item.scriptId)) bad('capture document-start absente');
+      if (html.includes(item.source)) bad('injection déjà comptée dans le HTML');
+    }
     return { index, kind: item.kind, ...size(item.source) };
   });
   if (!Array.isArray(input.pluginNames) || input.pluginNames.length === 0 || input.pluginNames.length > 128 || input.pluginNames.some((name) => typeof name !== 'string' || !/^[A-Za-z0-9_]{1,80}$/.test(name))) bad('plugins non établis');
-  const standaloneGzipBytes = input.platform === 'ios' ? injectedFiles.reduce((n, f) => n + f.gzipBytes, 0) : 0;
+  const standaloneGzipBytes = injectedFiles.filter((file) => file.kind !== 'html-inline').reduce((n, f) => n + f.gzipBytes, 0);
   const nativeTotalGzipBytes = nativeServed.gzipBytes + standaloneGzipBytes;
   return {
     format: 1, platform: input.platform, scenario: input.scenario, sdkVersion: input.sdkVersion, gzipLevel: 9,
-    measurement: 'code observé, gzip niveau 9 par réponse ou WKUserScript ; pas un décompte de transfert réseau',
+    measurement: 'code observé, gzip niveau 9 par réponse ou injection séparée ; pas un décompte de transfert réseau',
     webCatalogue, nativeServed,
-    injected: { files: injectedFiles, alreadyInHtml: input.platform === 'android', standaloneGzipBytes },
+    injected: { files: injectedFiles, alreadyInHtml: injectedFiles.every((file) => file.kind === 'html-inline'), standaloneGzipBytes },
     observedRequests: input.requested.length, observedCodePaths: [...observed].sort(), pluginNames: [...new Set(input.pluginNames)].sort(),
     nativeTotalGzipBytes, budgetGzipBytes: STARTUP_GZIP_BUDGET, withinBudget: nativeTotalGzipBytes <= STARTUP_GZIP_BUDGET,
   };

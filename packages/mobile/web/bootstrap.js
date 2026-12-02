@@ -38,7 +38,9 @@ if (Capacitor.isNativePlatform()) {
     fingerprint: async (url) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(url))), (byte) => byte.toString(16).padStart(2, '0')).join(''),
     route: (link, cold) => {
       if (location.pathname !== link.path) { globalThis.AIMMO_NATIVE_NAVIGATING = true; location.replace(link.path + link.hash); }
-      else if (cold) history.replaceState(null, '', link.path + link.hash);
+      // Le script différé relit cette adresse au démarrage, après AIMMO_NATIVE_READY.
+      // Attendre son crochet ici créerait une attente circulaire et perdrait le lien déjà marqué.
+      else if (cold || (!globalThis.AIMMO_NATIVE_OPEN && link.kind !== 'invitation')) history.replaceState(null, '', link.path + link.hash);
       else if (link.kind === 'invitation') { globalThis.AIMMO_NATIVE_NAVIGATING = true; history.replaceState(null, '', link.path + link.hash); location.reload(); }
       else if (!globalThis.AIMMO_NATIVE_OPEN?.(link.hash)) warnLink();
     },

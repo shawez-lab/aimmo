@@ -129,6 +129,7 @@ export function offreRoutes(pieces: OfferUploadStore | null = null): OffreRoute[
       },
     },
     { method: 'GET', pattern: new RegExp(`^/offres/biens/${ID}/comparatif$`), name: 'offres.comparatif', handle: async (s, v, [id]) => reply(await o(s).comparatif.table(v, id!)) },
+    { method: 'GET', pattern: new RegExp(`^/offres/${ID}/reponses-vendeurs$`), name: 'offres.reponses_vendeurs', handle: async (s, v, [id]) => reply(await new m09.SellerOfferResponses(s.db, s.acces, s.journal, { now: s.now }).forAgent(v, id!)) },
     { method: 'GET', pattern: new RegExp(`^/offres/${ID}/historique$`), name: 'offres.historique', handle: async (s, v, [id]) => reply(await o(s).contre.history(v, id!)) },
     { method: 'POST', pattern: new RegExp(`^/offres/${ID}/controle$`), name: 'offres.controle', handle: async (s, v, [id]) => reply(await o(s).controles.check(v, id!)) },
     { method: 'POST', pattern: new RegExp(`^/offres/${ID}/transmission$`), name: 'offres.transmission', handle: withBody(async (s, v, [id], b) => reply(await o(s).transmission.transmit(v, id!, { via: b.via, channel: b.channel, at: b.at }))) },

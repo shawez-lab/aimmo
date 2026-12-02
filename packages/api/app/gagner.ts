@@ -71,9 +71,10 @@ export const GAGNER_HTML = `<section id="gagner" hidden>
 </section>
 `;
 
-export const GAGNER_CSS = `
 /* DS014 · un outil fermé tient en une rangée, à son nom : son titre et sa phrase viennent avec lui, à l'ouverture.
    Un bloc qui n'a rien à montrer tient en une ligne, son titre et son état côte à côte. */
+export const GAGNER_CSS = `
+
 #gagner-corps > .bloc:has(> .rangee + div:empty) { margin: 0; padding: 0; border: 0; }
 #gagner-corps > .bloc:has(> .rangee + div:empty) > :is(h3, p) { display: none; }
 #gagner-corps > .bloc:has(> h3 + .doux):not(:has(> details, > .rangee)) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--e-3); }

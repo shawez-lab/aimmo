@@ -4,6 +4,7 @@ import { renderValuationPrint } from '@aimmo/core';
 import { renderLegalNotice, renderPrivacyPage, withLegalLinks } from '../../core/src/attirer/mentions-site.ts';
 import { renderEstimationPage } from '../../core/src/attirer/page-estimation.ts';
 import { renderSiteHome } from '../../core/src/attirer/accueil-site.ts';
+import { renderListingsPage } from '../../core/src/attirer/liste-biens.ts';
 import { renderAgentsList, renderPricesList } from '../../core/src/attirer/annuaire-site.ts';
 import { renderListingPage, renderListingPrint, type PageInput } from '../../core/src/annonces/page-bien.ts';
 import { BUDGETS } from '../../core/src/design/audit.ts';
@@ -86,6 +87,9 @@ export async function screens(): Promise<Ecran[]> {
       budget: BUDGETS.page,
     },
     { name: 'accueil du réseau', html: renderSiteHome({ kind: 'reseau', recruiting: true, agent: null, listings: [], checkedAt: new Date(0) }), budget: BUDGETS.page },
+    { name: 'accueil du réseau en anglais', html: renderSiteHome({ kind: 'reseau', recruiting: true, agent: null, listings: [], checkedAt: new Date(0), language: 'en' }), budget: BUDGETS.page },
+    { name: 'accueil du site d’un agent en anglais', html: renderSiteHome({ kind: 'agent', recruiting: false, agent: { agentId: 'a1', name: 'Alex Exemple', mentions: { rsacNumber: '123 456 789', rsacRegistry: 'Dijon', cardNumber: 'CPI 0000', cardHolder: 'Société Exemple' } }, listings: [], checkedAt: new Date(0), language: 'en' }), budget: BUDGETS.page },
+    { name: 'liste des biens en anglais', html: renderListingsPage({ items: Array.from({ length: 24 }, (_, i) => ({ propertyId: `bien-invente-${i}`, agentId: 'a1', city: 'Dijon', state: 'en_vente', versionId: `version-${i}`, title: `Bien de démonstration ${i}`, priceEur: 200000 + i, day: '2027-07-06', mentions: 'Honoraires à la charge du vendeur. Classe énergie C, classe climat A.', photo: null, propertyStatus: 'available' })), hasNext: true, communes: [{ name: 'Dijon', slug: 'dijon' }, { name: 'Beaune', slug: 'beaune' }], query: { commune: 'dijon', page: 2 }, checkedAt: new Date(0), language: 'en' }), budget: BUDGETS.page },
     { name: 'accueil du site d’un agent', html: renderSiteHome({ kind: 'agent', recruiting: false, agent: { agentId: 'a1', name: 'Alex Exemple', mentions: { rsacNumber: '123 456 789', rsacRegistry: 'Dijon', cardNumber: 'CPI 0000', cardHolder: 'Société Exemple' } }, listings: [], checkedAt: new Date(0) }), budget: BUDGETS.page },
     { name: 'page du bien', html: renderListingPage(LISTING), budget: BUDGETS.page },
     // AU075b · le bon de visite à signer à distance, puis l'exemplaire signé : sans script, dans le système de design.

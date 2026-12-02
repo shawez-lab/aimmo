@@ -8,6 +8,7 @@ import { mediaFiles } from '../src/worker.ts';
 import { BUDGETS, budgetProblems, htmlProblems } from '../../core/src/design/audit.ts';
 import { loadMigrations } from '../../core/test/migrations.ts';
 import { describeWithSqlite, openMemoryDatabase } from '../../core/test/sqlite.ts';
+import { inventedStudioDeposit } from '../../core/test/depots-studio-jeu.ts';
 import { identiteAuCoffre } from '../../core/test/identite-coffre.ts';
 import { designerTout } from '../../core/test/designation-jeu.ts';
 import { rangerStatut } from '../../core/test/statut-agent-jeu.ts';
@@ -43,10 +44,14 @@ async function setup(opts: { files?: boolean; extra?: Record<string, unknown> } 
   // La carte professionnelle du réseau, inventée : les mentions obligatoires sont complètes [R43].
   await new MentionsAnnonce(db, acces, journal, { now }).setCardNumber(direction, 'CPI 0000 2027 000 000 001');
   await rangerStatut(db, journal, now, direction as Viewer, [alex]);
-  const property = async (i: number, withMandate = true) => {
+  const property = async (i: number, withMandate = true, hashes = { original: 'a', result: 'b' }) => {
     const p = (await store.createProperty({ networkId: network, agentId: alex, reference: `STU-${i}`, kind: 'home', city: 'Villebrune', priceEur: 150_000 + i * 1000, surfaceM2: 45, rooms: 2, status: 'available' })).id;
     const photos = VIEWS.map((_, k) => `biens/${p}/${uuid(i * 10 + k)}.jpg`);
     for (const [k, ref] of photos.entries()) stored.add(ref).add(`biens/${p}/originaux/${uuid(i * 10 + k, '00000000000a')}.jpg`);
+    for (const [k, ref] of photos.entries()) {
+      await inventedStudioDeposit(journal,p,`biens/${p}/originaux/${uuid(i*10+k,'00000000000a')}.jpg`,hashes.original.repeat(64),'original',now);
+      await inventedStudioDeposit(journal,p,ref,hashes.result.repeat(64),'photo',now);
+    }
     const sheet = { characteristics: { bedrooms: 1, floor: null, floorsTotal: null, buildYear: null, heating: null, outdoor: [], landM2: null, parkingSpaces: 0, elevator: null }, energy: { energyClass: 'C', climateClass: 'C', annualCostMinEur: 800, annualCostMaxEur: 1100, costReferenceYear: 2025, diagnosedOn: '2027-01-15' }, coownership: { isCoownership: false }, risks: { inRiskZone: false }, media: photos.map((ref) => ({ ref, kind: 'photo', edit: 'lumiere_cadrage' })) };
     await db.run("INSERT INTO property_sheets (id, property_id, network_id, version, data, created_by, created_at) VALUES (?, ?, ?, 1, ?, 'agent:a', '2027-10-01')", [`s-${i}`, p, network, JSON.stringify(sheet)]);
     if (withMandate) {
@@ -111,13 +116,13 @@ describeWithSqlite('X10 · branchement de M19 dans le socle', () => {
 
     // [R42] Un bien sans mandat : la vraie porte de D05 refuse, par le socle.
     const nm = await t.property(2, false);
-    await t.call('alex', 'POST', `/studio/biens/${nm.id}/photos`, { resultRef: nm.photos[0], resultSha256: 'c'.repeat(64), originalRef: nm.original(0), originalSha256: 'd'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
+    await t.call('alex', 'POST', `/studio/biens/${nm.id}/photos`, { resultRef: nm.photos[0], resultSha256: 'b'.repeat(64), originalRef: nm.original(0), originalSha256: 'a'.repeat(64), operations: [{ op: 'contraste', amount: 10 }], processedOn: 'appareil' });
     expect((await t.call('alex', 'POST', `/studio/biens/${nm.id}/publications`, { event: 'nouveau_bien', visuals: [nm.photos[0]] })).body).toMatchObject({ rule: 'R42', code: 'bien_non_diffusable' });
   });
 
   it('[R46] [R13] [R201] le certificat public, sans clé : ni bien, ni adresse, ni agent, et dans le système de design', async () => {
     const t = await setup();
-    const b = await t.property(1);
+    const b = await t.property(1,true,{ original:'f',result:'e' });
     const cert = await t.call('alex', 'POST', `/studio/biens/${b.id}/photos`, {
       resultRef: b.photos[0],
       resultSha256: 'e'.repeat(64),

@@ -31,6 +31,25 @@ it('[R201] compte tous les WKUserScript iOS, dont les plugins, en plus de la coq
   expect(report.injected.files[0]!.sha256).toBe(createHash('sha256').update(source.injected[0]!.source).digest('hex'));
 });
 
+it('[R201] ajoute l’injection Android document-start observée hors du HTML, sans la compter deux fois', () => {
+  const source: any = fixture('android');
+  source.served = source.catalogue.map((file: { path: string; source: string }) => ({ ...file }));
+  source.injected = [{ kind: 'android-document-start', source: 'var nativeBridge = {}; /* SDK inventé */', scriptId: '17', capture: 'cdp' }];
+  const report = makeStartupReport(source);
+  expect(report.injected.alreadyInHtml).toBe(false);
+  expect(report.injected.standaloneGzipBytes).toBe(gzip(source.injected[0].source));
+  expect(report.nativeTotalGzipBytes).toBe(report.nativeServed.gzipBytes + gzip(source.injected[0].source));
+  expect(report.injected.files[0]!.kind).toBe('android-document-start');
+  source.served[0].source += '<script>' + source.injected[0].source + '</script>';
+  expect(() => makeStartupReport(source)).toThrow('déjà');
+});
+
+it('[R201] refuse une prétendue injection document-start sans référence de capture réelle', () => {
+  const source: any = fixture('android');
+  source.injected = [{ kind: 'android-document-start', source: 'var nativeBridge = {};' }];
+  expect(() => makeStartupReport(source)).toThrow();
+});
+
 it('[R201] toute ressource initiale observée doit être mesurée ; aucune omission ne fait dire un poids inférieur', () => {
   const source = fixture('ios'); source.requested.push('/app/autre-module.js');
   expect(() => makeStartupReport(source)).toThrow('observée');

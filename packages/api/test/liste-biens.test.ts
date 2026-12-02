@@ -5,6 +5,7 @@ import { sha256Hex } from '../src/index.ts';
 import { runListingSync } from '../src/vitrine.ts';
 import { DELAY_END, MIN, setupAnnonce } from '../../core/test/annonces-jeu.ts';
 import { describeWithSqlite } from '../../core/test/sqlite.ts';
+import { publicPhotoFixture } from '../../core/test/photos-publiques-jeu.ts';
 
 // Réseau, agents, bien, sites et clés inventés.
 const API = 'https://aimmo-api.example.test';
@@ -21,7 +22,7 @@ async function setup() {
     { sha256: await sha256Hex(KEYS.direction), role: 'direction', userId: 'dir-1', networkId: t.network.id },
     { sha256: await sha256Hex(KEYS.autre), role: 'direction', userId: 'dir-9', networkId: other },
   ]);
-  const stored = new Map<string, string>();
+  const stored = new Map<string, ArrayBuffer>();
   const config: ApiConfig = { db: t.db, apiKeys, mode: 'essai', now: t.now, media: { get: async (key) => (stored.has(key) ? { body: stored.get(key)! } : null) } };
   const site = async (who: keyof typeof KEYS, body: unknown) => {
     const res = await handleRequest(new Request(`${API}/v1/attirer/sites`, { method: 'POST', headers: { authorization: `Bearer ${KEYS[who]}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }), config);
@@ -145,7 +146,7 @@ describeWithSqlite('RS01 · la liste des biens, par le socle', () => {
     const lien = `/biens/${t.propertyId}`;
     const version = await t.db.first<{ payload: string }>('SELECT payload FROM listing_versions ORDER BY seq DESC LIMIT 1');
     const photo = (JSON.parse(version!.payload) as { media: { ref: string }[] }).media[0]!.ref;
-    t.stored.set(photo, 'photo-1');
+    t.stored.set(photo, publicPhotoFixture().buffer);
     const page = await t.page(`${NET}${lien}`);
     expect(page.headers.get('cache-control')).toBe('public, max-age=60');
     const image = await t.page(`${NET}/medias/${photo}`);
@@ -169,7 +170,7 @@ describeWithSqlite('RS01 · la liste des biens, par le socle', () => {
     await t.publish();
     const version = await t.db.first<{ payload: string }>('SELECT payload FROM listing_versions ORDER BY seq DESC LIMIT 1');
     const photo = (JSON.parse(version!.payload) as { media: { ref: string }[] }).media[0]!.ref;
-    t.stored.set(photo, 'photo-1');
+    t.stored.set(photo, publicPhotoFixture().buffer);
     t.setClock(new Date('2031-01-01T10:00:00.000Z'));
     expect((await t.page(`${NET}/medias/${photo}`)).status).toBe(404);
   });

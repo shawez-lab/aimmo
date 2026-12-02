@@ -9,5 +9,7 @@ export function runIOSUITests(options?: IOSUITestOptions): {
   runtime: string;
   resultBundle: string;
   startupReport: string;
+  startupDiagnostic: string;
 };
 export function collectIOSStartupReport(root: string, simulatorId: string, run: NonNullable<IOSUITestOptions['run']>): string;
+export function collectIOSStartupDiagnostic(root: string, simulatorId: string, run: NonNullable<IOSUITestOptions['run']>): string;

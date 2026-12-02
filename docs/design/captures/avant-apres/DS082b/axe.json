@@ -1,0 +1,32 @@
+[
+  {
+    "state": "apres-accueil",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "state": "apres-accueil",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "state": "apres",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "state": "apres",
+    "colorScheme": "dark",
+    "violations": []
+  },
+  {
+    "state": "apres-reponse",
+    "colorScheme": "light",
+    "violations": []
+  },
+  {
+    "state": "apres-reponse",
+    "colorScheme": "dark",
+    "violations": []
+  }
+]

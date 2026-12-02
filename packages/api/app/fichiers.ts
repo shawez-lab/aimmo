@@ -17,6 +17,7 @@ import { MES_BIENS_HTML, MES_BIENS_JS, MES_BIENS_TAB_HTML } from './mes-biens.ts
 import { PHOTO_BIEN_JS } from './photo-bien.ts';
 import { PARTENAIRES_JS } from './partenaires.ts';
 import { STUDIO_HTML, STUDIO_JS } from './studio.ts';
+import { TEXTE_ANGLAIS_HTML, TEXTE_ANGLAIS_JS } from './texte-anglais.ts';
 import { ATTIRER_ENTRY_HTML, ATTIRER_HTML, ATTIRER_JS } from './attirer.ts';
 import { BASCULE_ENTRY_HTML, BASCULE_JS } from './bascule.ts';
 import { MANDAT_MODELES_ENTRY_HTML, MANDAT_MODELES_JS } from './mandat-modeles.ts';
@@ -237,6 +238,7 @@ ${CLIENTS_HTML}${MES_BIENS_HTML}<section id="fiche" hidden>
 <button id="un-bien-mandat" type="button" class="secondaire rangee">Mandat</button>
 <button id="un-bien-offres" type="button" class="secondaire rangee">Offres</button>
 <button id="un-bien-avis" type="button" class="secondaire rangee">Avis de valeur</button>
+<button id="un-bien-anglais" type="button" class="secondaire rangee">Texte anglais</button>
 <button id="un-bien-studio" type="button" class="secondaire rangee">Studio</button>
 </section>
 <section id="vente" hidden>
@@ -259,7 +261,7 @@ ${CLIENTS_HTML}${MES_BIENS_HTML}<section id="fiche" hidden>
 <p id="partenaires-etat" class="etat" role="status"></p>
 <div id="partenaires-corps"></div>
 </section>
-${LOUER_HTML}${INVESTIR_HTML}${CONFORMITE_HTML}${COMMERCES_HTML}${AVIS_HTML}${OFFRES_HTML}${DOSSIER_HTML}${MANDAT_HTML}${STUDIO_HTML}${GAGNER_HTML}${ATTIRER_HTML}${FICHE_GOOGLE_HTML}${INTEGRATION_HTML}<section id="chiffres" hidden>
+${LOUER_HTML}${INVESTIR_HTML}${CONFORMITE_HTML}${COMMERCES_HTML}${AVIS_HTML}${OFFRES_HTML}${DOSSIER_HTML}${MANDAT_HTML}${STUDIO_HTML}${TEXTE_ANGLAIS_HTML}${GAGNER_HTML}${ATTIRER_HTML}${FICHE_GOOGLE_HTML}${INTEGRATION_HTML}<section id="chiffres" hidden>
 <h2 id="chiffres-titre">Mes chiffres</h2>
 <p class="doux">Chaque chiffre s’ouvre sur les lignes qui le font : vous pouvez tout recompter.</p>
 <div class="periodes" role="group" aria-label="Période">
@@ -390,6 +392,7 @@ legend { font-weight: 600; margin-bottom: var(--e-2); }
 .vente h3 { margin-bottom: 0; }
 .client { padding: var(--e-4) 0; border-top: 1px solid var(--trait); }
 .client h4 { margin-top: 0; }
+#anglais .texte { white-space: pre-line; }
 .brouillon { margin: var(--e-2) 0; padding: var(--e-3) var(--e-4); background: var(--papier); border-radius: var(--r-m); box-shadow: inset 4px 0 0 var(--accent); white-space: pre-wrap; }
 .note { font: 600 var(--t-xl)/1 var(--police-titre); color: var(--accent); }
 .periodes { display: flex; gap: var(--e-1); padding: var(--e-1); margin: var(--e-2) 0 var(--e-4); background: var(--surface); border: 1px solid var(--trait); border-radius: var(--r-rond); }
@@ -462,7 +465,8 @@ ${native ? `    var keys = refused ? [refused] : [readKey(), readDirectionKey()]
 ${native ? `    if (!nativeAuth()) return Promise.resolve(false);
     return Promise.all([nativeAuth().forget(refused)].concat(wipePrivate)).then(function (done) { return done.every(function (value) { return value !== false; }); }, function () { return false; });
 ` : `    [KEY, KEY_DIRECTION].forEach(function (slot) {
-      try { if (refused === undefined || localStorage.getItem(slot) === refused) localStorage.removeItem(slot); } catch (e) { /* rien à effacer */ }
+      /* rien à effacer */
+      try { if (refused === undefined || localStorage.getItem(slot) === refused) localStorage.removeItem(slot); } catch (e) { }
     });
 `}  }
   function el(tag, text, cls) {
@@ -738,6 +742,7 @@ ${native ? `    if (!nativeAuth()) return Promise.resolve(false);
     wipeDossier();
     wipeMandat();
     wipeStudio();
+    wipeEnglish();
     wipeGagner();
     wipeAttirer();
     wipeGoogle();
@@ -1138,7 +1143,7 @@ ${native ? `    if (!nativeAuth()) return Promise.resolve(false);
 ${PHOTO_BIEN_JS}
   // DS023 · sous le titre d'un outil, le bien se dit par ce qu'il est, sa référence en petit à la fin. Son nom vient des
   // listes déjà lues ; sans lui, la référence seule, jamais un nom deviné.
-  var PLACE_TOOLS = ['vente', 'mandat', 'offres', 'avis', 'studio', 'dossier', 'bien', 'visite'];
+  var PLACE_TOOLS = ['vente', 'mandat', 'offres', 'avis', 'studio', 'anglais', 'dossier', 'bien', 'visite'];
   function placeLine(id, reference) { return (names[id] ? names[id] + ' · ' : '') + 'Réf. ' + reference; }
   function paintPlace(p, unread) {
     $('un-bien-titre').textContent = p[2];
@@ -1700,7 +1705,7 @@ ${RESEAU_JS}  function saveCsv(path, name, state, failed, done) {
       $(host).appendChild(s);
     });
   }
-${CLIENTS_JS}${MES_BIENS_JS}${FICHE_JS}${COFFRE_JS}${INVESTIR_JS}${COMMERCES_JS}${AVIS_JS}${A_TENIR_JS}${ACTUALITES_JS}${CLES_A_RENDRE_JS}${NOTIFICATIONS_JS}${OFFRES_JS}${DOSSIER_JS}${MANDAT_JS}${STUDIO_JS}${GAGNER_JS}${ATTIRER_JS}${FICHE_GOOGLE_JS}${INTEGRATION_JS}${REPRISE_JS}${BASCULE_JS}${REGLAGES_MANDAT_JS}${MANDAT_MODELES_JS}${LOYERS_JS}${MESURE_SOURCES_JS}${ANNUAIRE_JS}${PROSPECTION_JS}${BIBLIOTHEQUE_JS}${ENGAGEMENTS_JS}${PHASES_JS}${LICENCES_JS}${CLES_JS}${GUIDES_PHOTO_JS}${CHARGEUR_JS}${FINANCES_JS}
+${CLIENTS_JS}${MES_BIENS_JS}${FICHE_JS}${COFFRE_JS}${INVESTIR_JS}${COMMERCES_JS}${AVIS_JS}${A_TENIR_JS}${ACTUALITES_JS}${CLES_A_RENDRE_JS}${NOTIFICATIONS_JS}${OFFRES_JS}${DOSSIER_JS}${MANDAT_JS}${STUDIO_JS}${TEXTE_ANGLAIS_JS}${GAGNER_JS}${ATTIRER_JS}${FICHE_GOOGLE_JS}${INTEGRATION_JS}${REPRISE_JS}${BASCULE_JS}${REGLAGES_MANDAT_JS}${MANDAT_MODELES_JS}${LOYERS_JS}${MESURE_SOURCES_JS}${ANNUAIRE_JS}${PROSPECTION_JS}${BIBLIOTHEQUE_JS}${ENGAGEMENTS_JS}${PHASES_JS}${LICENCES_JS}${CLES_JS}${GUIDES_PHOTO_JS}${CHARGEUR_JS}${FINANCES_JS}
 ${LOUER_JS}
   function wipeM08() {
     ['visite-corps', 'bien-corps', 'vente-corps'].forEach(function (id) { clear($(id)); });
@@ -1737,7 +1742,7 @@ ${LOUER_JS}
     if (watch) watch.disconnect();
     if (h) (watch = new MutationObserver(function () { retitle(); })).observe(h, { childList: true, characterData: true, subtree: true });
   }
-  var SCREENS = ['connexion', 'invitation', 'accueil', 'clients', 'mes-biens', 'outils', 'attente', 'fiche', 'hors-ligne', 'visite', 'bien', 'un-bien', 'vente', 'apres', 'chiffres', 'reseau', 'partenaires', 'louer', 'investir', 'conformite', 'commerces', 'avis', 'offres', 'dossier', 'mandat', 'studio', 'gagner', 'attirer', 'fiche-google', 'integration'];
+  var SCREENS = ['connexion', 'invitation', 'accueil', 'clients', 'mes-biens', 'outils', 'attente', 'fiche', 'hors-ligne', 'visite', 'bien', 'un-bien', 'vente', 'apres', 'chiffres', 'reseau', 'partenaires', 'louer', 'investir', 'conformite', 'commerces', 'avis', 'offres', 'dossier', 'mandat', 'studio', 'anglais', 'gagner', 'attirer', 'fiche-google', 'integration'];
   function show(id, args) {
     SCREENS.forEach(function (s) { $(s).hidden = s !== id; });
     var out = id === 'connexion' || id === 'attente' || id === 'invitation';
@@ -1929,7 +1934,7 @@ ${native ? `        return forgetKey(key).then(function (forgotten) {
   }
   // Les écrans qui savent se rouvrir : avec leurs identifiants (une fiche, un bien, une visite, un outil d'un bien), ou
   // relus tels quels.
-  var AGAIN = { fiche: openFiche, bien: openBien, 'un-bien': openPlace, visite: openVisit, vente: openVente, mandat: openMandat, dossier: openDossier, offres: openOffres, avis: openAvis, studio: openStudio };
+  var AGAIN = { fiche: openFiche, bien: openBien, 'un-bien': openPlace, visite: openVisit, vente: openVente, mandat: openMandat, dossier: openDossier, offres: openOffres, avis: openAvis, studio: openStudio, anglais: openEnglish };
   var REREAD = { clients: function () { openClients(); }, 'mes-biens': function () { openMesBiens(); }, chiffres: function () { openChiffres(); }, partenaires: function () { openPartenaires('', 0); }, apres: function () { openApres(); }, louer: function () { openLouer('', 0); }, investir: function () { openInvestir(''); }, commerces: function () { openCommerces(''); }, gagner: function () { openGagner(); } };
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   // DS007 · une adresse par écran : son nom et ses identifiants internes, jamais une donnée de client. Seuls les écrans
@@ -2011,6 +2016,7 @@ ${native ? `      var mine = ++session;
       wipeFiche();
       wipeClients();
       wipeMesBiens();
+      wipeEnglish();
       wipeM08();
       wipeApres();
       wipeChiffres();
@@ -2068,12 +2074,14 @@ ${native ? `      var mine = ++session;
     $('offres-retour').addEventListener('click', function () { wipeOffres(); back(); });
     $('dossier-retour').addEventListener('click', function () { wipeDossier(); home(); });
     $('mandat-retour').addEventListener('click', function () { wipeMandat(); back(); });
+    $('anglais-retour').addEventListener('click', function () { wipeEnglish(); back(); });
     $('studio-retour').addEventListener('click', function () { wipeStudio(); back(); });
     $('un-bien-retour').addEventListener('click', home);
     $('un-bien-vente').addEventListener('click', function () { openVente(place[0], place[1]); });
     $('un-bien-mandat').addEventListener('click', function () { openMandat(place[0], place[1]); });
     $('un-bien-offres').addEventListener('click', function () { openOffres(place[0], place[1]); });
     $('un-bien-avis').addEventListener('click', function () { openAvis(place[0], place[1]); });
+    $('un-bien-anglais').addEventListener('click', function () { openEnglish(place[0], place[1]); });
     $('un-bien-studio').addEventListener('click', function () { openStudio(place[0], place[1]); });
     $('gagner-retour').addEventListener('click', function () { if (gagnerScreen && gagnerScreen.inside()) openGagner(); else { wipeGagner(); home(); } });
     $('gagner-ouvrir').addEventListener('click', function () { openGagner(); });
@@ -2148,7 +2156,8 @@ ${native ? `    if (unavailable) { refuse('La connexion sécurisée est indispon
     var invited = INVITATION.exec(hash);
     if (hash.indexOf('#invitation=') === 0) {
       // Le jeton quitte aussitôt la barre d'adresse et l'historique, qu'il ait servi ou non.
-      try { if (typeof history !== 'undefined') history.replaceState(null, '', '/app/'); } catch (e) { /* rien à remplacer */ }
+      /* rien à remplacer */
+      try { if (typeof history !== 'undefined') history.replaceState(null, '', '/app/'); } catch (e) { }
     }
     if (invited) {
       // Z05 : ouvrir le lien ne consomme rien. Un aperçu de lien, un navigateur intégré ou une double ouverture

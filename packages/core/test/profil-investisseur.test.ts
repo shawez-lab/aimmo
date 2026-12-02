@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Acces, SqlJournalStore, applyMigrations, createCaptation, fromSyncSqlite, verifyChain, type SqlDatabase } from '../src/index.ts';
+import { Acces, FicheClient, SqlJournalStore, applyMigrations, createCaptation, fromSyncSqlite, verifyChain, type SqlDatabase } from '../src/index.ts';
 import {
   PROFILE_COLUMNS,
   PROFILE_FIELDS,
@@ -164,19 +164,21 @@ describeWithSqlite('Y01 · profil investisseur', () => {
   it('un champ de solvabilité ou inconnu est refusé au journal, sans la valeur, et rien n’est rangé [R123, R13]', async () => {
     const t = await setup();
     const q = await t.invest();
+    const original = await t.db.first<{ person_id: string }>('SELECT person_id FROM projects WHERE id = ?', [q.project_id]);
+    const project = await new FicheClient(t.db, { now: () => new Date(TUESDAY_10H), newId: () => '32100000-1111-4111-8111-111111111111' }).createProject({ networkId: t.network.id, agentId: t.alex.id, personId: original!.person_id, kind: 'invest' });
     const alex = t.as('agent', t.alex.id);
-    expect(await t.profils.update(t.acces, alex, q.project_id!, { monthlyIncome: 3210, budgetCents: 15_000_000 })).toMatchObject({ ok: false, rule: 'R123', code: 'solvabilite' });
-    expect(await t.profils.update(t.acces, alex, q.project_id!, { favouriteColour: 'vert' })).toMatchObject({ ok: false, code: 'champ_inconnu' });
-    expect(await t.profils.update(t.acces, alex, q.project_id!, { budgetCents: 15_000_000 }, 'voisin')).toMatchObject({ ok: false, rule: 'R10', code: 'source' });
+    expect(await t.profils.update(t.acces, alex, project.id, { monthlyIncome: 3210, budgetCents: 15_000_000 })).toMatchObject({ ok: false, rule: 'R123', code: 'solvabilite' });
+    expect(await t.profils.update(t.acces, alex, project.id, { favouriteColour: 'vert' })).toMatchObject({ ok: false, code: 'champ_inconnu' });
+    expect(await t.profils.update(t.acces, alex, project.id, { budgetCents: 15_000_000 }, 'voisin')).toMatchObject({ ok: false, rule: 'R10', code: 'source' });
     expect(await t.count('SELECT count(*) AS n FROM investor_profiles')).toBe(0);
     const events = (await t.journal.all()).filter((e) => e.type === 'investir.profil.refuse');
-    expect(events.map((e) => (e.data as { code: string }).code)).toEqual(['solvabilite', 'champ_inconnu', 'source']);
-    for (const e of events) {
-      const data = JSON.stringify(e.data);
-      expect(data).not.toContain('3210');
-      expect(data).not.toContain('vert');
-      expect(data).not.toContain('15000000');
-    }
+    // Aucun revenu, budget, couleur ou champ inconnu ne peut entrer dans ces objets exacts.
+    // Le projet inventé porte 3210 dans son UUID, sans être le revenu refusé.
+    expect(events.map((e) => e.data)).toEqual([
+      { rule: 'R123', code: 'solvabilite', project: project.id },
+      { rule: 'R123', code: 'champ_inconnu', project: project.id },
+      { rule: 'R10', code: 'source', project: project.id },
+    ]);
   });
 
   it('[R16] un autre agent est refusé, au journal ; la conformité lit sans écrire ; un autre réseau ne voit rien', async () => {

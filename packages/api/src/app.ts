@@ -2140,7 +2140,7 @@ function agendaOption(db: SqlDatabase, journal: JournalStore, agendas: AgendaDir
  * passés aux modules qui les tiennent [R165], l'identité lue au coffre par son seul état, le rendement par la seule
  * porte des notes validées de M17 [R163]. `null` si l'espace n'est pas configuré.
  */
-function espacesServices(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'espaces' | 'estimation' | 'pieces' | 'agendas'>): EspacesServices | null {
+function espacesServices(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'espaces' | 'estimation' | 'pieces' | 'agendas' | 'media'>): EspacesServices | null {
   const networkId = config.espaces?.networkId?.trim();
   const baseUrl = espaceBase(config.espaces?.baseUrl);
   if (!networkId || !baseUrl) return null;
@@ -2158,6 +2158,7 @@ function espacesServices(db: SqlDatabase, journal: JournalStore, acces: Acces, n
     baseUrl,
     parties: new SqlClientParties(db),
     vendeur: new SqlSourcesVendeur(db, acces, journal, { now }),
+    ...(config.media ? { media: config.media } : {}),
     proprietaire: new SqlSourcesProprietaire(db, identity, journal, { now, ranges: config.estimation ? new EstimationEnLigne(config.estimation.geocoder, config.estimation.sales, undefined, now) : null }),
     acquereur: new SqlSourcesAcquereur(db, acces, identity, journal, { now, notes }),
     gestes: new GestesModules(

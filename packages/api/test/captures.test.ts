@@ -78,6 +78,7 @@ export const APP_SHOTS: readonly AppShot[] = [
   tool('application · offres', 'offres'),
   tool('application · avis de valeur', 'avis'),
   tool('application · studio', 'studio'),
+  tool('application · texte anglais', 'anglais'),
   tool('application · acquéreurs du bien', 'bien'),
   { name: 'application · visite', role: 'agent', page: '/app/', screen: 'visite', state: (k) => (k.visit ? { s: 'visite', a: [k.visit], t: 'accueil' } : null) },
   { name: 'application · dossier de vente', role: 'agent', page: '/app/', screen: 'dossier', at: 'compromis_acte', state: (k) => (k.file ? { s: 'dossier', a: [k.file, k.property.reference], t: 'accueil' } : null) },

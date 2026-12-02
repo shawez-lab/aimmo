@@ -133,15 +133,17 @@ export class PreparationAvis {
    * instruction, deux gardes en même temps donnent deux versions, jamais une adresse perdue [R695, R18].
    */
   private async keepAddress(viewer: Viewer, networkId: string, propertyId: string, address: string, postalCode: string): Promise<void> {
+    const id = crypto.randomUUID();
     const done = await this.db.run(
       `INSERT INTO valuation_addresses (id, network_id, property_id, version, address, postal_code, set_by, set_at)
        SELECT ?, ?, ?, COALESCE(MAX(version), 0) + 1, ?, ?, ?, ? FROM valuation_addresses WHERE property_id = ?
        HAVING COALESCE((SELECT address FROM valuation_addresses WHERE property_id = ? ORDER BY version DESC LIMIT 1), '') <> ?`,
-      [crypto.randomUUID(), networkId, propertyId, address, postalCode, viewer.userId, this.now().toISOString(), propertyId, propertyId, address],
+      [id, networkId, propertyId, address, postalCode, viewer.userId, this.now().toISOString(), propertyId, propertyId, address],
     );
     if (done.changes !== 1) return;
-    const versions = await this.db.first<{ n: number }>('SELECT count(*) AS n FROM valuation_addresses WHERE property_id = ?', [propertyId]);
-    await appendEvent(this.journal, { type: 'avis.adresse_gardee', actor: `agent:${viewer.userId}`, subject: `property:${propertyId}`, data: { replaced: (versions?.n ?? 1) > 1 } }, this.now);
+    const kept = await this.db.first<{ version: number }>('SELECT version FROM valuation_addresses WHERE id = ? AND network_id = ? AND property_id = ?', [id, networkId, propertyId]);
+    if (!kept) throw new Error('Version d’adresse indisponible.');
+    await appendEvent(this.journal, { type: 'avis.adresse_gardee', actor: `agent:${viewer.userId}`, subject: `property:${propertyId}`, data: { replaced: kept.version > 1 } }, this.now);
   }
 
   /** La dernière version de la fiche, ou rien. */

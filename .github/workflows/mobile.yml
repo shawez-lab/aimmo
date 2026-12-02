@@ -62,15 +62,13 @@ jobs:
             sleep 2
           done
           if [ "$booted" != "1" ]; then cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1; fi
-          cd packages/mobile/android
+          cd packages/mobile
+          node scripts/startup-android-cdp.mjs > "$RUNNER_TEMP/aimmo-startup-cdp.log" 2>&1 &
+          aimmo_cdp_pid=$!
+          trap 'kill "$aimmo_cdp_pid" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" shell run-as fr.aimmo.agent rm -f files/startup-source-android.json files/startup-cdp-request.json files/startup-cdp-ack.json >/dev/null 2>&1 || true' EXIT
+          cd android
           sh gradlew --no-daemon :app:connectedDebugAndroidTest
-          (
-            aimmo_startup_raw="$RUNNER_TEMP/startup-source-android.json"
-            trap 'rm -f "$aimmo_startup_raw"; "$ANDROID_HOME/platform-tools/adb" shell run-as fr.aimmo.agent rm -f files/startup-source-android.json >/dev/null 2>&1 || true' EXIT
-            "$ANDROID_HOME/platform-tools/adb" exec-out run-as fr.aimmo.agent cat files/startup-source-android.json > "$aimmo_startup_raw"
-            cd ..
-            node scripts/startup-report.mjs "$aimmo_startup_raw" build/startup-android-report.json
-          )
+          wait "$aimmo_cdp_pid"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -88,6 +86,7 @@ jobs:
           name: aimmo-android-resultats
           path: |
             packages/mobile/build/startup-android-report.json
+            ${{ runner.temp }}/aimmo-startup-cdp.log
             packages/mobile/android/app/build/reports/androidTests/
             packages/mobile/android/app/build/outputs/androidTest-results/
           retention-days: 7
@@ -121,6 +120,7 @@ jobs:
           path: |
             packages/mobile/build/ios-ui-results.xcresult
             packages/mobile/build/startup-ios-report.json
+            packages/mobile/build/startup-ios-diagnostic.json
           retention-days: 7
 
   shell:
