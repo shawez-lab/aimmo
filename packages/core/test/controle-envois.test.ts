@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,6 +18,7 @@ import {
   type SendOrder,
 } from '../src/index.ts';
 import { loadMigrations } from './migrations.ts';
+import { listPackageSourceFiles } from './package-source-files.ts';
 import { describeWithSqlite, openMemoryDatabase } from './sqlite.ts';
 
 // Novembre 2026 : Paris est à UTC+1.
@@ -152,16 +153,7 @@ describe('S06 · contrôle du texte', () => {
 describe('S06 · une seule porte de sortie', () => {
   it('aucun autre code que le contrôle central n’appelle un canal', () => {
     const src = fileURLToPath(new URL('../../', import.meta.url));
-    const files: string[] = [];
-    const walk = (dir: string): void => {
-      for (const name of readdirSync(dir)) {
-        const path = `${dir}/${name}`;
-        if (name === 'node_modules' || name === 'test') continue;
-        if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(?:ts|js|mjs)$/.test(name)) files.push(path);
-      }
-    };
-    walk(src);
+    const files = listPackageSourceFiles(fileURLToPath(new URL('../../../', import.meta.url)));
     expect(files.some((f) => f.endsWith('/envoi/controle.ts'))).toBe(true);
     const callers = files.filter((f) => /\.deliver\s*\(|\[\s*['"]deliver['"]\s*\]/.test(readFileSync(f, 'utf8')));
     expect(callers.map((f) => f.slice(src.length).replace(/^\/+/, ''))).toEqual(['core/src/envoi/controle.ts']);
