@@ -3,6 +3,9 @@ import { API_ORIGIN } from '../../mobile/src/shell.ts';
 import { nativeLink } from '../../mobile/src/links.ts';
 
 describe('NAT02 · liens natifs limités aux écrans de l’application', () => {
+  it.each(['bien-invente/REF-ESSAI', 'bien_invente/REF_INVENTEE'])('[R16] ouvre le texte anglais DS007 avec ses deux identifiants : %s', (ids) => {
+    expect(nativeLink(`${API_ORIGIN}/app/#anglais/${ids}`)).toEqual({ path: '/app/', hash: `#anglais/${ids}`, kind: 'screen' });
+  });
   it('[R16] ouvre les adresses DS007, l’invitation et l’envoi sur les fichiers locaux, jamais sur la page distante', () => {
     expect(nativeLink(`${API_ORIGIN}/app/#fiche/client-invente`)).toEqual({ path: '/app/', hash: '#fiche/client-invente', kind: 'screen' });
     expect(nativeLink(`${API_ORIGIN}/app/#offres/bien-invente/REF-ESSAI`)).toEqual({ path: '/app/', hash: '#offres/bien-invente/REF-ESSAI', kind: 'screen' });
@@ -32,6 +35,10 @@ describe('NAT02 · liens natifs limités aux écrans de l’application', () => 
       `${API_ORIGIN}/notifications/envoi-invente#clients`,
       `${API_ORIGIN}/app/reseau#fiche/client-invente`,
       `${API_ORIGIN}/app/#clients/`,
+      `${API_ORIGIN}/app/#anglais/bien-invente`,
+      `${API_ORIGIN}/app/#anglais/bien-invente/REF-ESSAI/en-trop`,
+      `${API_ORIGIN}/app/#anglais/bien-invente/REF%2FESSAI`,
+      `${API_ORIGIN}/app/?client=donnee-inventee#anglais/bien-invente/REF-ESSAI`,
     ];
     for (const link of bad) expect(nativeLink(link), link).toBeNull();
   });

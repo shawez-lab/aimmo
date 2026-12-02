@@ -104,6 +104,8 @@ jobs:
       - name: Xcode compatible avec Capacitor 8
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
       - run: npm ci
+      - name: Chemin local iPhone vérifié avec Foundation
+        run: npm test -- --maxWorkers=1 packages/api/test/mobile-ios-url.test.ts
       - name: Construction iPhone sans signature
         run: npm run build:ios --workspace @aimmo/mobile
       - name: La vraie WebView iPhone par XCUITest

@@ -144,7 +144,7 @@ private enum AimmoStartupProbe {
     static func record(_ webView: WKWebView, attempt: Int = 0, previous: String? = nil) {
         if webView.accessibilityIdentifier == "aimmo-startup-recorded" { return }
         guard !active.contains(ObjectIdentifier(webView)) else { return }
-        let local = webView.url.map { $0.scheme == "capacitor" && $0.host == "localhost" && $0.path.hasPrefix("/app/") } ?? false
+        let local = webView.url.map { $0.scheme == "capacitor" && $0.host == "localhost" && ($0.path == "/app" || $0.path.hasPrefix("/app/")) } ?? false
         let phase = !local ? "url" : (webView.isLoading ? "load" : "ready")
         if phase != previous { diagnostic(phase, "pending") }
         guard attempt < 120 else { diagnostic(phase, "timeout"); webView.accessibilityIdentifier = "aimmo-startup-failed"; return }

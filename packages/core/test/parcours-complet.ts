@@ -151,8 +151,13 @@ export class TrapChannel implements OutboundChannel {
   }
 }
 
-export async function journeyWorld() {
-  const db: SqlDatabase = fromSyncSqlite(openMemoryDatabase());
+export interface JourneyWorldOptions {
+  database?: SqlDatabase;
+  agentIdentity?: { firstName: string; lastName: string };
+}
+
+export async function journeyWorld(options: JourneyWorldOptions = {}) {
+  const db: SqlDatabase = options.database ?? fromSyncSqlite(openMemoryDatabase());
   await applyMigrations(db, loadMigrations());
   let clock = paris('2027-02-01', '09:00');
   const now = () => clock;
@@ -166,7 +171,7 @@ export async function journeyWorld() {
 
   // Le réseau tel qu'il est avant le premier message : un agent, sa zone, ses modèles validés, son registre.
   const network = await store.createNetwork('Réseau du parcours');
-  const alex = await store.createAgent({ networkId: network.id, firstName: 'Alex', lastName: 'Parcours' });
+  const alex = await store.createAgent({ networkId: network.id, firstName: options.agentIdentity?.firstName ?? 'Alex', lastName: options.agentIdentity?.lastName ?? 'Parcours' });
   const as = (role: string, userId: string): Viewer => ({ role, userId, networkId: network.id }) as Viewer;
   const agent = as('agent', alex.id);
   const direction = as('direction', 'direction-parcours');

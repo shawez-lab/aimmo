@@ -29,6 +29,10 @@ import { runTelephoniePass } from './telephonie.ts';
 import { audioSourceFromEnv, transcriberFromEnv, type TranscriptionEnv } from './reprises-vocales.ts';
 import { adsFromEnv, runAdsPass, type AdsEnv } from './publicite-reelle.ts';
 import { agendasFromEnv, runAgendaPass, type AgendaEnv } from './agenda-reel.ts';
+import { HttpEuroReferenceRates } from '../../core/src/attirer/devises.ts';
+
+// DS073c1 : un GET fixe et public à la BCE, sans donnée du demandeur ; cache mémoire et requête partagée.
+const currencyRates = new HttpEuroReferenceRates(fetch.bind(globalThis));
 
 /**
  * AU036 : les vrais Facebook et Instagram du réseau. Publier seulement quand tout est rangé (sinon tout reste d'essai) ;
@@ -318,6 +322,7 @@ export default {
       mobileAssociations: { appleTeamId: env.MOBILE_APPLE_TEAM_ID, androidFingerprints: env.MOBILE_ANDROID_CERT_SHA256?.split(',').map((value) => value.trim()) },
       intakeKeys: env.INTAKE_KEYS,
       mode: env.MODE,
+      currencyRates,
       appointmentLinkBase: env.RDV_LINK_BASE,
       // AU053 : un événement occupé de l'agenda relié de l'agent refuse le créneau [R33, R702].
       agendas: agendasOf(env),

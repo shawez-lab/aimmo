@@ -5,6 +5,7 @@ import { renderLegalNotice, renderPrivacyPage, withLegalLinks } from '../../core
 import { renderEstimationPage } from '../../core/src/attirer/page-estimation.ts';
 import { renderSiteHome } from '../../core/src/attirer/accueil-site.ts';
 import { renderListingsPage } from '../../core/src/attirer/liste-biens.ts';
+import { renderAgentPage } from '../../core/src/attirer/page-agent.ts';
 import { renderAgentsList, renderPricesList } from '../../core/src/attirer/annuaire-site.ts';
 import { renderListingPage, renderListingPrint, type PageInput } from '../../core/src/annonces/page-bien.ts';
 import { BUDGETS } from '../../core/src/design/audit.ts';
@@ -17,6 +18,7 @@ import { handleApresVentePublic } from '../src/apres-vente.ts';
 import { handleCandidature } from '../src/candidature.ts';
 import { renderCertificatePage } from '../src/certificat-photo.ts';
 import { handlePartenairesPublic, PARTNER_SPACE_FILES } from '../src/partenaires.ts';
+import { currencyPageFixtures, CURRENCY_GBP } from '../../core/test/devises-pages-jeu.ts';
 
 /**
  * Les écrans d'AIMMO, rendus avec des jeux inventés : la liste que lisent les contrôles du système de design
@@ -65,6 +67,9 @@ const text = async (r: Response | null): Promise<string> => {
 export async function screens(): Promise<Ecran[]> {
   const get = (path: string) => new Request(`https://aimmo.example.test${path}`);
   return [
+    ...(['fr', 'en'] as const).flatMap((language) => Object.entries(currencyPageFixtures(language, CURRENCY_GBP)).map(([name, html]) => ({ name: `${name}, devise GBP, ${language}`, html, budget: BUDGETS.page }))),
+    { name: 'devise, source trop ancienne', html: currencyPageFixtures('en', { ...CURRENCY_GBP, state: { ...CURRENCY_GBP.state!, status: 'stale', rates: null } }).bien!, budget: BUDGETS.page },
+    { name: 'devise, source indisponible', html: currencyPageFixtures('en', { ...CURRENCY_GBP, state: { ...CURRENCY_GBP.state!, status: 'unavailable', date: null, rates: null } }).bien!, budget: BUDGETS.page },
     { name: 'application de l’agent', html: AGENT_APP_FILES['/app/']!, css: AGENT_APP_FILES['/app/app.css']!, js: AGENT_APP_FILES['/app/app.js']!, budget: BUDGETS.application },
     // DS069 · la page de la direction, avec l'écran du réseau : elle passe les mêmes contrôles.
     { name: 'application, page de la direction', html: AGENT_APP_FILES['/app/reseau']!, css: AGENT_APP_FILES['/app/app.css']!, js: AGENT_APP_FILES['/app/app.js']!, budget: Object.freeze({ gzipBytes: BUDGETS.application.gzipBytes + BUDGETS.page.gzipBytes }) },
@@ -92,6 +97,10 @@ export async function screens(): Promise<Ecran[]> {
     { name: 'liste des biens en anglais', html: renderListingsPage({ items: Array.from({ length: 24 }, (_, i) => ({ propertyId: `bien-invente-${i}`, agentId: 'a1', city: 'Dijon', state: 'en_vente', versionId: `version-${i}`, title: `Bien de démonstration ${i}`, priceEur: 200000 + i, day: '2027-07-06', mentions: 'Honoraires à la charge du vendeur. Classe énergie C, classe climat A.', photo: null, propertyStatus: 'available' })), hasNext: true, communes: [{ name: 'Dijon', slug: 'dijon' }, { name: 'Beaune', slug: 'beaune' }], query: { commune: 'dijon', page: 2 }, checkedAt: new Date(0), language: 'en' }), budget: BUDGETS.page },
     { name: 'accueil du site d’un agent', html: renderSiteHome({ kind: 'agent', recruiting: false, agent: { agentId: 'a1', name: 'Alex Exemple', mentions: { rsacNumber: '123 456 789', rsacRegistry: 'Dijon', cardNumber: 'CPI 0000', cardHolder: 'Société Exemple' } }, listings: [], checkedAt: new Date(0) }), budget: BUDGETS.page },
     { name: 'page du bien', html: renderListingPage(LISTING), budget: BUDGETS.page },
+    { name: 'page du bien en anglais relu', html: renderListingPage({ ...LISTING, propertyId: 'bien-invente', language: 'en', payload: { ...LISTING.payload, body: 'Un jardin clos. 3 chambres.' }, english: { title: 'House, 5 rooms in Talant', body: 'An enclosed garden. 3 bedrooms.', validatedAt: '2027-07-01T10:00:00.000Z' } }), budget: BUDGETS.page },
+    { name: 'page du bien en anglais avec français identifié', html: renderListingPage({ ...LISTING, propertyId: 'bien-invente', language: 'en', english: null }), budget: BUDGETS.page },
+    { name: 'page de l’agent en anglais', html: renderAgentPage({ agentId: 'agent-invente', firstName: 'Camille', lastName: 'Exemple', zone: 'Villebrune et alentours', phone: '+33 3 00 00 00 00', email: 'camille@example.test', mentions: { rsacNumber: '123 456 789', rsacRegistry: 'Villebrune', cardNumber: 'CPI 0000', cardHolder: 'Société Exemple' }, reviewsUrl: null, listings: [{ propertyId: 'bien-invente', title: 'Maison de démonstration', priceEur: 320000, state: 'en_vente', mentions: LISTING.payload.mentions!, propertyStatus: 'available', publishedAt: '2027-07-01T10:00:00.000Z' }] }, { at: new Date('2027-07-06T08:00:00.000Z'), more: false, language: 'en' }), budget: BUDGETS.page },
+
     // AU075b · le bon de visite à signer à distance, puis l'exemplaire signé : sans script, dans le système de design.
     { name: 'bon de visite à signer', html: renderSlipSignPage({ action: '/visite/signer/' + 'a'.repeat(64), paragraphs: ['DOCUMENT D’ESSAI.', 'Bon de visite : Inès Exemple visite REF-T-1.'], slipHash: 'f'.repeat(64), error: 'Code faux.' }), budget: BUDGETS.page },
     {
