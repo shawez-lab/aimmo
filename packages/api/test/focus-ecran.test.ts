@@ -19,15 +19,20 @@ const BASE: Record<string, () => Promise<Response>> = {
   '/v1/annonces': ok([{ id: 'b1', reference: 'REF-1', city: 'Dijon', state: null, kind: 'home', rooms: 3, dwelling: 'apartment' }]),
 };
 
-async function app() {
+async function app(answers: Record<string, () => Promise<Response>> = {}) {
   const { els, listeners, document } = fakeDocument(pageIds(HTML));
   // Le faux document ne porte pas le texte de la page : les titres écrits dans le HTML servi y sont remis, avant le départ.
   for (const [, id, text] of HTML.matchAll(/<h2 id="([a-z-]+-titre)"[^>]*>([^<]+)<\/h2>/g)) if (els[id!]) els[id!]!.textContent = text!;
   const storage = new Map<string, string>([['aimmo.cle', KEY]]);
+  const calls: string[] = [];
   runInNewContext(JS, {
     document,
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) },
-    fetch: (url: string) => (BASE[url] ? BASE[url]!() : Promise.reject(new TypeError('hors ligne'))),
+    fetch: (url: string) => {
+      calls.push(url);
+      const answer = answers[url] ?? BASE[url];
+      return answer ? answer() : Promise.reject(new TypeError('hors ligne'));
+    },
     navigator: { serviceWorker: { register: () => Promise.resolve({}) } },
   });
   listeners.DOMContentLoaded!();
@@ -35,7 +40,7 @@ async function app() {
     for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
   };
   await tick();
-  return { els, document, tick };
+  return { els, document, tick, calls };
 }
 
 /** Les écrans que `show` sait ouvrir, lus dans le script servi. */
@@ -69,7 +74,14 @@ describe('DS064 · le focus va au titre du nouvel écran', () => {
   });
 
   it('le titre qui reçoit le focus dit déjà quel écran s’ouvre, même avant la réponse du serveur', async () => {
-    const a = await app();
+    let reply!: (response: Response) => void;
+    let answered = false;
+    const pending = new Promise<Response>((resolve) => { reply = resolve; });
+    // Même rendez-vous inventé que visite-lazy : le vrai bouton de journée ouvre la visite v1.
+    const a = await app({
+      '/v1/rendez-vous/jour': ok({ appointments: [{ id: 'v1', kind: 'visite', start: '2027-03-03T13:00:00.000Z', end: '2027-03-03T14:00:00.000Z', status: 'booked', brief: { items: [{ section: 'documents', label: 'À emporter', value: 'Dossier inventé préparé' }] } }] }),
+      '/v1/visites/v1': () => pending.then((response) => { answered = true; return response; }),
+    });
     const voir = a.els.plan!.all().find((e) => e.tagName === 'button' && e.textContent === 'Voir la fiche')!;
     voir.listeners.click!({});
     // La fiche ne répond pas (pas de réseau) : le titre focalisé n'est pas vide pour autant.
@@ -78,8 +90,38 @@ describe('DS064 · le focus va au titre du nouvel écran', () => {
     expect(a.els['fiche-nom']!.textContent).toBe('Fiche du client');
     await a.tick();
     expect(a.els['fiche-nom']!.textContent).toBe('Fiche du client');
-    // La visite pose aussi un titre avant d'être lue, au lieu de le vider.
-    expect(JS).toMatch(/\$\('visite-titre'\)\.textContent = 'Visite';\s*\$\('visite-bien'\)\.textContent = '';\s*\$\('visite-etat'\)\.textContent = 'Chargement…';\s*show\('visite', \[id\]\);/);
+    a.els.retour!.listeners.click!({});
+    await a.tick();
+    expect(a.els.accueil!.hidden).toBe(false);
+    const title = a.els['visite-titre']!;
+    const focusedText: string[] = [];
+    const focus = title.focus.bind(title);
+    title.focus = () => { focusedText.push(title.textContent); focus(); };
+    const open = a.els.rdv!.all().find((node) => node.tagName === 'button' && node.textContent === 'Ouvrir la visite');
+    expect(open).toBeDefined();
+    expect(a.calls).not.toContain('/v1/visites/v1');
+    open!.listeners.click!({});
+    // L'écran s'ouvre et le focus lit déjà « Visite », avant toute réponse, quel que soit le découpage du chargeur.
+    expect(a.els.visite!.hidden).toBe(false);
+    expect(focusedText).toEqual(['Visite']);
+    expect(a.document.activeElement).toBe(title);
+    expect(title.textContent).toBe('Visite');
+    expect(a.els['visite-etat']!.textContent).toBe('Chargement…');
+    expect(answered).toBe(false);
+    await a.tick();
+    expect(a.calls.filter((path) => path === '/v1/visites/v1')).toHaveLength(1);
+    expect(answered).toBe(false);
+    expect(title.textContent).toBe('Visite');
+    expect(a.document.activeElement).toBe(title);
+    expect(a.els['visite-etat']!.textContent).toBe('Chargement…');
+    reply(Response.json({ ok: false, code: 'not_allowed' }, { status: 403 }));
+    await a.tick();
+    expect(answered).toBe(true);
+    expect(a.els['visite-etat']!.textContent).toBe('Cette visite n’est pas dans vos droits.');
+    expect(a.els.visite!.hidden).toBe(false);
+    expect(title.textContent).toBe('Visite');
+    expect(a.document.activeElement).toBe(title);
+    expect(focusedText).toEqual(['Visite']);
     expect(JS).not.toContain("$('visite-titre').textContent = '';");
   });
 
