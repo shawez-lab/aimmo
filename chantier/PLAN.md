@@ -280,7 +280,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Preuve : sur quatre blobs identiques à main 979e669a, la vraie animation de 220 ms figée à 35 pour cent produit exactement 788 contre 787. Deux options de création de page seulement ; aucune tolérance ni attente ajoutée. Suite complète commune anglaise et native requise avant proposition.
 
 ### QA07 · Inventorier les sources rédigées du contrôle des envois
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #873 fusionnée par 78d73fae ; Vérifier et Codex propres sur 2f16397e. Inventaire Git strict des sources rédigées, auteurs et motifs inchangés. Dix régressions Git, 48 ciblés et suite commune de 8 083 tests verts ; compilation ignorée conservée et fichier ajouté de force toujours contrôlé.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Git local inclut les fichiers suivis et les nouveaux non ignorés, sans relire un bundle généré ignoré. Motifs, auteur central et code d’envoi inchangés ; fichiers forcés suivis toujours contrôlés.
 - Critères : Dix régressions Git et 48 ciblés, check et garde-fous verts. Suite complète commune verte : 8 083 tests et quatre sauts existants ; Codex exact avant fusion ; aucune suppression d’artefact ni exclusion générale de dist.
