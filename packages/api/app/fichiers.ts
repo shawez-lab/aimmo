@@ -349,7 +349,7 @@ main > section > h2 { font-size: var(--t-xxl); margin: var(--e-2) 0 var(--e-4); 
 #erreur { margin-top: var(--e-4); }
 #erreur:not(:empty) { padding: var(--e-3) var(--e-4); border-radius: var(--r-m); background: var(--danger-doux); color: var(--encre); box-shadow: inset 4px 0 0 var(--danger); }
 #attente { color: var(--doux); padding: var(--e-7) 0; text-align: center; }
-#note:not([hidden]) { position: fixed; left: var(--e-4); right: var(--e-4); bottom: max(var(--e-4), env(safe-area-inset-bottom)); max-width: var(--colonne); margin: 0 auto; padding: var(--e-3) var(--e-4); border-radius: var(--r-m); background: var(--encre); color: var(--papier); box-shadow: var(--ombre); z-index: 3; }
+#note:not([hidden]) { position: static; left: var(--e-4); right: var(--e-4); bottom: max(var(--e-4), env(safe-area-inset-bottom)); max-width: var(--colonne); margin: 0 auto; padding: var(--e-3) var(--e-4); border-radius: var(--r-m); background: var(--encre); color: var(--papier); box-shadow: var(--ombre); z-index: 3; }
 .bloc > h3 { margin-bottom: var(--e-2); }
 .bloc > .etat { margin: 0; }
 .etat > .alerte { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-4); padding: var(--e-1) var(--e-4); font-size: var(--t-m); }
