@@ -1,3 +1,4 @@
+import { CHIFFRES_SCRIPT } from '../app/chiffres.ts';
 import { APRES_SCRIPT } from '../app/apres.ts';
 import { VISITE_SCRIPT } from '../app/visite.ts';
 import { VENTE_SCRIPT } from '../app/vente.ts';
@@ -246,7 +247,8 @@ const FILES: Readonly<Record<string, { body: string; type: string }>> = Object.f
   '/app/attirer.js': { body: ATTIRER_SCRIPT, type: 'text/javascript; charset=utf-8' },
   // La bascule sur l'écran du réseau (B05), chargée au premier geste, jamais gardée sur l'appareil [R201].
   '/app/bascule.js': { body: BASCULE_SCRIPT, type: 'text/javascript; charset=utf-8' },
-  // DS003 · la liste des clients de l'agent, chargée au premier geste, jamais gardée sur l'appareil [R201].
+  // NAT07d · les chiffres de l’agent, chargés seulement à leur ouverture [R201, R68].
+  '/app/chiffres.js': { body: CHIFFRES_SCRIPT, type: 'text/javascript; charset=utf-8' },
   '/app/apres.js': { body: APRES_SCRIPT, type: 'text/javascript; charset=utf-8' },
   '/app/visite.js': { body: VISITE_SCRIPT, type: 'text/javascript; charset=utf-8' },
   '/app/vente.js': { body: VENTE_SCRIPT, type: 'text/javascript; charset=utf-8' },

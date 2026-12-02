@@ -1,3 +1,4 @@
+import { CHIFFRES_SCRIPT } from '../app/chiffres.ts';
 import { APRES_SCRIPT } from '../app/apres.ts';
 import { VISITE_SCRIPT } from '../app/visite.ts';
 import { VENTE_SCRIPT } from '../app/vente.ts';
@@ -39,9 +40,9 @@ export class FakeElement {
   /**
    * Les scripts servis à part que ce faux document « charge » de lui-même, dès qu'ils sont posés dans la page : la fiche
    * d'un client (DS010), que presque tous les essais de la fiche traversent, l'écran de la direction et celui des
-   * partenaires (DS068). Un essai qui veut voir le script ne pas arriver vide cette table. Les écrans Ventes conclues, Visite et Mettre en vente sont également chargés au geste de leurs parcours historiques. Les autres scripts servis à part restent chargés à la main par l'essai qui les étudie.
+   * partenaires (DS068). Un essai qui veut voir le script ne pas arriver vide cette table. Les écrans Chiffres, Ventes conclues, Visite et Mettre en vente sont également chargés au geste de leurs parcours historiques. Les autres scripts servis à part restent chargés à la main par l'essai qui les étudie.
    */
-  static served: Record<string, string> = { '/app/apres.js': APRES_SCRIPT, '/app/visite.js': VISITE_SCRIPT, '/app/vente.js': VENTE_SCRIPT, '/app/fiche.js': FICHE_SCRIPT, '/app/reseau.js': RESEAU_SCRIPT, '/app/partenaires.js': PARTENAIRES_SCRIPT };
+  static served: Record<string, string> = { '/app/chiffres.js': CHIFFRES_SCRIPT, '/app/apres.js': APRES_SCRIPT, '/app/visite.js': VISITE_SCRIPT, '/app/vente.js': VENTE_SCRIPT, '/app/fiche.js': FICHE_SCRIPT, '/app/reseau.js': RESEAU_SCRIPT, '/app/partenaires.js': PARTENAIRES_SCRIPT };
   appendChild(child: FakeElement): FakeElement {
     this.children.push(child);
     const source = child.tagName === 'script' ? FakeElement.served[child.attributes.src ?? ''] : undefined;
