@@ -1,3 +1,4 @@
+import { clientsSearchRoutes } from './clients-recherche.ts';
 import { UNSUBSCRIBE_PATH, handleUnsubscribe } from './alertes.ts';
 import { handleLetterUnsubscribe } from './lettre-desinscription.ts';
 import { LETTER_UNSUBSCRIBE_PATH } from './marketing-passage.ts';
@@ -469,6 +470,7 @@ interface RouteDef {
 const ID = '([A-Za-z0-9_-]{1,64})';
 
 const ROUTES: RouteDef[] = [
+  ...clientsSearchRoutes(),
   {
     method: 'GET',
     pattern: /^\/moi$/,
