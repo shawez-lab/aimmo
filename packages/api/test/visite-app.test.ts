@@ -90,7 +90,7 @@ describe('T08 · écran de la visite', () => {
     const text = t.els['visite-corps']!.textContent;
     expect(text).toContain('14:00 à 15:00 · avec Inès');
     expect(text).toContain('Avant d’ouvrir la porte, le visiteur confirme son téléphone et son identité.');
-    expect(text).toContain('Bon de visite prêt à signer (modèle d’essai, en attente de validation juridique).');
+    expect(text).toContain('Bon de visite prêt à signer. Modèle d’essai provisoire, en attente de validation juridique.');
     expect(text).not.toMatch(/a_confirmer|complet\b|essai'|booked/);
     // L'alerte en un geste est là, en tête de l'écran.
     expect(HTML).toContain('<button id="alerte" type="button" class="danger">Alerte sécurité</button>');
