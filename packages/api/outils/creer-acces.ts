@@ -17,15 +17,16 @@
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { encryptedInvitationDates, encryptInvitation, INVITATION_TTL_MS, prepareEncryptedRecipient, serializeEncryptedInvitation, type EncryptedInvitation } from './acces-chiffre.ts';
 
-export const TTL_MS = 24 * 60 * 60 * 1000;
+export const TTL_MS = INVITATION_TTL_MS;
 export const DEFAULT_APP_URL = 'https://aimmo-api.shawez.workers.dev/app/';
 
 /** Comment le lien est remis : par mail (le défaut) ou dans le résumé du travail GitHub (Z04). */
-export type Delivery = 'mail' | 'resume';
+export type Delivery = 'mail' | 'resume' | 'chiffre';
 
 export interface AccessRequest {
   delivery: Delivery;
@@ -46,7 +47,7 @@ const ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
 export function readRequest(env: Record<string, string | undefined>): AccessRequest {
   const get = (name: string): string => (env[name] ?? '').trim();
   const mode = get('ACCES_REMISE') || 'mail';
-  if (mode !== 'mail' && mode !== 'resume') throw new Error('Mode de remise inconnu : « mail » ou « resume ».');
+  if (mode !== 'mail' && mode !== 'resume' && mode !== 'chiffre') throw new Error('Mode de remise inconnu : « mail », « resume » ou « chiffre ».');
   const delivery: Delivery = mode;
   const request: AccessRequest = {
     delivery,
@@ -169,6 +170,8 @@ export interface Runner {
   summary?(markdown: string): { ok: boolean };
   /** Métadonnée REST actuelle du dépôt, relue avant création puis avant remise. */
   repository?(): unknown | Promise<unknown>;
+  /** Seul un objet public chiffré est remis ici, après succès D1. */
+  artifact?(envelope: EncryptedInvitation): { ok: boolean };
   log(line: string): void;
   now(): Date;
 }
@@ -201,8 +204,34 @@ export function repositoryMetadata(repository: string | undefined, run = (name: 
 }
 
 /** Le déroulé complet. Les lignes écrites au journal du travail ne portent ni jeton, ni lien, ni adresse. */
+async function createEncryptedAccess(env: Record<string, string | undefined>, request: AccessRequest, runner: Runner): Promise<boolean> {
+  try {
+    if (!runner.artifact) throw new Error('missing_destination');
+    const recipient = prepareEncryptedRecipient(env.ACCES_CLE_PUBLIQUE_SPKI, request.appUrl);
+    const now = runner.now();
+    encryptedInvitationDates(now);
+    const token = newToken();
+    const envelope = encryptInvitation(recipient, invitationLink(request.appUrl, token), now);
+    const dir = mkdtempSync(join(tmpdir(), 'aimmo-acces-'));
+    const file = join(dir, 'invitation.sql');
+    writeFileSync(file, invitationSql(request, sha256(token), now), { mode: 0o600 });
+    if (!runner.d1(file).ok) throw new Error('d1_refused');
+    if (!runner.artifact(envelope).ok) throw new Error('artifact_refused');
+    runner.log('Artefact chiffré préparé, sans mail ni résumé.');
+    return true;
+  } catch {
+    runner.log('Remise chiffrée non terminée. Une invitation éventuellement rangée expirera seule.');
+    return false;
+  }
+}
+
 export async function createAccess(env: Record<string, string | undefined>, runner: Runner): Promise<boolean> {
-  const request = readRequest(env);
+  let request: AccessRequest;
+  try { request = readRequest(env); } catch (error) {
+    if (env.ACCES_REMISE?.trim() !== 'chiffre') throw error;
+    runner.log('Remise chiffrée refusée : entrées non recevables. Rien n’est créé.'); return false;
+  }
+  if (request.delivery === 'chiffre') return createEncryptedAccess(env, request, runner);
   if (request.delivery === 'resume' && (!runner.summary || !env.GITHUB_STEP_SUMMARY?.trim())) {
     runner.log('Aucun résumé de travail où écrire le lien : rien n’est créé.');
     return false;
@@ -253,7 +282,7 @@ export function sendFailureDetail(status: number, body: unknown): string {
 }
 
 /** Les champs du lancement, lus dans l'événement GitHub plutôt que dans l'environnement de l'étape, qui s'affiche. */
-const EVENT_INPUTS: Readonly<Record<string, string>> = { prenom: 'ACCES_PRENOM', nom: 'ACCES_NOM', mail: 'ACCES_MAIL', expediteur: 'ACCES_EXPEDITEUR' };
+const EVENT_INPUTS: Readonly<Record<string, string>> = { prenom: 'ACCES_PRENOM', nom: 'ACCES_NOM', mail: 'ACCES_MAIL', expediteur: 'ACCES_EXPEDITEUR', cle_publique_spki: 'ACCES_CLE_PUBLIQUE_SPKI' };
 
 /** Lit le prénom, le nom et les adresses dans le fichier de l'événement ; rien si le fichier manque ou est illisible. */
 export function inputsFromEvent(path: string | undefined): Record<string, string> {
@@ -285,13 +314,40 @@ export function writeSummary(markdown: string, env: Record<string, string | unde
   }
 }
 
+/** Aucun fichier plaintext ; validation avant création, fichier exact et sans écrasement. */
+export function writeEncryptedArtifact(envelope: unknown, path: string): { ok: boolean } {
+  try {
+    const json = serializeEncryptedInvitation(envelope);
+    if (!path) return { ok: false };
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    writeFileSync(path, json, { mode: 0o600, flag: 'wx' });
+    return { ok: true };
+  } catch { return { ok: false }; }
+}
+
+/** Nouveau mode seulement : le mail et le contrôle SEC01 conservent leur chemin existant. */
+export function preflightAccess(env: Record<string, string | undefined>): boolean {
+  if (env.ACCES_REMISE?.trim() !== 'chiffre') return true;
+  try {
+    const request = readRequest(env);
+    prepareEncryptedRecipient(env.ACCES_CLE_PUBLIQUE_SPKI, request.appUrl);
+    return true;
+  } catch { return false; }
+}
+
 async function main(): Promise<void> {
+  const env = { ...process.env, ...inputsFromEvent(process.env.GITHUB_EVENT_PATH) };
+  if (process.argv.includes('--preflight')) {
+    if (!preflightAccess(env)) throw new Error('Remise chiffrée refusée au préflight : rien n’est créé.');
+    console.log('Préflight de remise terminé.'); return;
+  }
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? '';
   const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? '';
   const wrangler = process.env.WRANGLER ?? 'wrangler';
-  const ok = await createAccess({ ...process.env, ...inputsFromEvent(process.env.GITHUB_EVENT_PATH) }, {
+  const ok = await createAccess(env, {
     d1(sqlFile) {
-      const result = spawnSync('npx', ['-y', wrangler, 'd1', 'execute', 'aimmo', '--remote', '--file', sqlFile], { cwd: 'packages/api', stdio: ['ignore', 'ignore', 'inherit'] });
+      const encrypted = env.ACCES_REMISE?.trim() === 'chiffre';
+      const result = spawnSync('npx', ['-y', wrangler, 'd1', 'execute', 'aimmo', '--remote', '--file', sqlFile], { cwd: 'packages/api', stdio: encrypted ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'ignore', 'inherit'], ...(encrypted ? { timeout: 60_000, maxBuffer: 64 * 1024 } : {}) });
       return { ok: result.status === 0 };
     },
     async send(mail) {
@@ -311,6 +367,7 @@ async function main(): Promise<void> {
     },
     summary: (markdown) => writeSummary(markdown, process.env),
     repository: () => repositoryMetadata(process.env.GITHUB_REPOSITORY),
+    ...(env.ACCES_ARTEFACT_PATH ? { artifact: (value: EncryptedInvitation) => writeEncryptedArtifact(value, env.ACCES_ARTEFACT_PATH!) } : {}),
     log: (line) => console.log(line),
     now: () => new Date(),
   });
@@ -320,7 +377,7 @@ async function main(): Promise<void> {
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   main().catch((error: unknown) => {
     // Seul le message, écrit par ce programme : jamais un jeton ni une adresse.
-    console.error(error instanceof Error ? error.message : 'Erreur inconnue.');
+    console.error(process.env.ACCES_REMISE?.trim() === 'chiffre' ? 'Remise chiffrée non terminée.' : error instanceof Error ? error.message : 'Erreur inconnue.');
     process.exit(1);
   });
 }
