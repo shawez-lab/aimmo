@@ -4,6 +4,15 @@ Statuts possibles : `à faire`, `en cours`, `chez Codex depuis le <date>`, `fait
 Relecture : `normale` = tests + relecture de Codex. `forte` = tests + relecture de Codex + relecture par un agent séparé.
 Les tâches se font dans l'ordre, dès que leurs dépendances sont faites. Le découpage des modules suivants se fait au fil de l'eau (protocole, section 5).
 
+## Décisions et priorité de Shawez · 02/12/2026
+
+- Priorité : rendre accessible la PWA https://aimmo-api.shawez.workers.dev/app/ dans l'heure suivant la demande, en mode essai et sans client réel. L'accès reste à créer et vérifier ; cette consigne ne constitue pas une preuve de livraison.
+- Ensuite : préparer TestFlight avec NAT08 et H80. Les signatures, associations de domaine et vérifications SDK exactes restent nécessaires ; aucune distribution n'est déclarée prête sans preuve.
+- H08 : « validé par Shawez le 02/12/2026, validation de l'avocat différée, aucun usage réel avec un client tant que l'avocat n'a pas validé ».
+- H09 : le mode essai peut fonctionner comme si la société existait. Son existence réelle, sa carte, son assurance et son médiateur ne sont pas attestés ; aucune affirmation publique ou documentaire d'existence réelle n'est autorisée par cet essai.
+- H13 : Claude est retenu ; l'organisation Claude Console Shawez Immo est déclarée créée le 18/10. Les secrets Worker, la clé et l'empreinte H14 et les accès H22 sont à créer et vérifier par Codex coordinateur. Aucun de ces réglages n'est marqué fait sans preuve.
+- Apple Developer et Meta : ouverture des comptes autorisée ; préparation de TestFlight autorisée. Shawez seul saisit les mots de passe et codes et effectue les paiements ; Codex coordinateur regroupe les étapes qui le nécessitent dans une seule demande. Aucun compte, abonnement ou accord de plateforme n'est déclaré obtenu par cette seule autorisation.
+
 ## Fiabilité des preuves de design
 
 ### DSQA01 · Distinguer un glyphe visible d’un contenu coupé à l’impression
