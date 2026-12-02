@@ -1,3 +1,4 @@
+import { CLIENT_SEARCH_LIMIT, parseClientSearch, selectClientSummaries, type ClientSearchPage } from './recherche-clients.ts';
 import type { FicheClient } from '../db/fiche-client.ts';
 import type { SqlDatabase } from '../db/sql.ts';
 import type { Agent, Person, Property } from '../db/types.ts';
@@ -99,14 +100,21 @@ export class Acces {
     return refs.join(',');
   }
 
-  /** La liste des fiches qu'on a le droit de voir : pour un agent, ses clients seulement. */
-  async listPersons(viewer: Viewer, via?: string): Promise<AccessResult<Person[]>> {
+  /** Porte commune : mêmes rôles et même état d’agent pour la liste et sa recherche privée. */
+  async canListPersons(viewer: Viewer): Promise<AccessResult<true>> {
     const blocked = await this.checkViewer(viewer, 'person', null);
     if (blocked) return blocked;
     if (await this.restricted(viewer)) return this.refused(viewer, 'person', null, 'agent_file_incomplete');
     if (!decideAccess(viewer, { kind: 'person', networkId: viewer.networkId, agentIds: [viewer.userId] }).allowed) {
       return this.refused(viewer, 'person', null, 'role');
     }
+    return { ok: true, view: 'full', value: true };
+  }
+
+  /** La liste des fiches qu'on a le droit de voir : pour un agent, ses clients seulement. */
+  async listPersons(viewer: Viewer, via?: string): Promise<AccessResult<Person[]>> {
+    const allowed = await this.canListPersons(viewer);
+    if (!allowed.ok) return allowed;
 
     const candidates =
       viewer.role === 'agent'
@@ -136,6 +144,21 @@ export class Acces {
       ...(via === undefined ? {} : { via }),
     });
     return { ok: true, view: 'full', value: visible };
+  }
+
+  /** Recherche bornée ; audit sans terme, puis dernière relecture des droits et des filtres. */
+  async searchPersons(viewer: Viewer, raw: unknown): Promise<AccessResult<ClientSearchPage> | { ok: false; rule: null; code: 'invalid_search' | 'search_changed' }> {
+    const allowed = await this.canListPersons(viewer);
+    if (!allowed.ok) return allowed;
+    const filters = parseClientSearch(raw);
+    if (!filters) return { ok: false, rule: null, code: 'invalid_search' };
+    const selected = await selectClientSummaries(this.db, viewer, filters);
+    await this.write(viewer, 'fiches.recherche', null, { rule: 'R16', role: viewer.role, count: selected.length, persons: selected.map((p) => personSubject(p.id)) });
+    const stillAllowed = await this.canListPersons(viewer);
+    if (!stillAllowed.ok) return stillAllowed;
+    const current = await selectClientSummaries(this.db, viewer, filters), auditedIds = new Set(selected.map((p) => p.id));
+    if (current.length !== auditedIds.size || current.some((p) => !auditedIds.has(p.id))) return { ok: false, rule: null, code: 'search_changed' };
+    return { ok: true, view: 'full', value: { items: current.slice(0, CLIENT_SEARCH_LIMIT), more: current.length > CLIENT_SEARCH_LIMIT } };
   }
 
   /** Un bien : complet pour son agent, la direction et la conformité ; fiche commune pour les autres agents. */
