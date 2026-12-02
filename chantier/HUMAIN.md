@@ -5,7 +5,7 @@ Les mots de passe, les codes de connexion ou de confirmation et les paiements re
 
 | Id | Quoi | Qui | Pour | Statut |
 | --- | --- | --- | --- | --- |
-| H01 | Créer le dépôt privé `shawez-lab/aimmo` sur github.com/new | Shawez | tout | fait (2026-10-25) |
+| H01 | Créer le dépôt `shawez-lab/aimmo` sur github.com/new (demande historique : dépôt privé) | Shawez | tout | création faite le 2026-10-25 ; dépôt **PUBLIC** constaté le 02/12/2026. L’ancienne mention « privé » n’est pas une preuve de visibilité actuelle. La remise d’accès via `resume` dans ce dépôt public ou ses Actions reste interdite. |
 | H02 | Ouvrir ce dépôt à l'application Claude sur GitHub, si elle n'a pas accès à tous les dépôts | Shawez | tout | fait (2026-10-25) : l'application a déjà accès à tous les dépôts |
 | H03 | Dans Codex : connecter le dépôt, activer Code review et Automatic review ; ajouter des crédits de relecture dans les réglages de Codex quand la limite d'usage est atteinte | Shawez | relecture et tâches de Codex | fait le 2026-11-29 : relectures automatiques terminées sur les derniers commits de #854, #855 et #856, sans remarque. La règle de Shawez impose cette preuve à chaque fusion ; les anciennes exceptions du protocole ne sont plus utilisées. |
 | H04 | Ajouter au dépôt les secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`, comme pour `shawez-immo` | Shawez | S09, mise en ligne | fait : le travail « Déployer l'API » a mis en ligne le Worker avec ces secrets (vert le 2026-11-01) |
