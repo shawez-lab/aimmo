@@ -48,7 +48,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 ### NAT02 · Liens profonds, connexion durable et travail hors ligne
 - Statut : en cours
 - Avancement : #865 sur81c1f30d : SDK Android et iPhone existants verts ; P2 écran anglais corrigé localement e3fced73 après quatre rouges puis38ciblés/check/garde-fous et relecture forte verts. Nouvelle suite commune et nouveaux jobs exacts requis avant publication.
-- Proposition : #865 sur c28ce218, 46 fichiers propres. Android, iPhone et coquille verts ; Vérifier rouge à diagnostiquer. Nouveau P2 sur le lien reçu avant le routeur corrigé en c6b30526 : trois rouges reproduits puis 26 ciblés, check et garde-fous verts. Suite commune relancée avant toute nouvelle publication ; aucune preuve de poids total déduite.
+- Proposition : #865 sur 81c1f30d, 47 fichiers propres ; nouveau P2 anglais corrigé localement e3fced73, suite commune avant publication. Aucun résultat de poids total conforme déduit.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01
 - Objectif : routage DS007 par Universal Links et App Links, session conservée sur l'appareil et révocable, reprise du travail hors ligne déjà prévu.
 - Critères : ouverture à froid et à chaud au bon écran ; lien extérieur refusé ; reprise après redémarrage ; déconnexion et révocation respectées ; geste hors ligne repris sans doublon avec les droits revérifiés.
@@ -65,7 +65,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 ### NAT06 · Mesurer et alléger le vrai démarrage natif
 - Statut : en cours
 - Avancement : #870 sur83183923 : collecte Android réelle réussie, total55 512 octets compressés contre49 152 ; aucune conformité prétendue. iPhone phase url en timeout : Foundation renvoie/app, corrigé e1010239 avec9cas réels et29ciblés/check/garde-fous verts, relecture séparée propre. Nouvelle suite et SDK restent requis.
-- Proposition : #870 sur6bfdba47. P1 document-start Android reproduit sur vrai SDK, correctif CDP d77d4180 relu sans P0/P1 avec34 ciblés verts. iPhone a deux rouges réels ; origine et fichiers binaires écartés par preuves, diagnostic à phases fixes en préparation. Aucun total conforme prétendu ; suite complète et nouveaux jobs exacts requis.
+- Proposition : #870 sur 83183923 ; mesure réelle Android55 512 octets compressés, iPhone refusé sur le chemin Foundation /app. Correction locale e1010239 relue et testée ; suite commune puis nouveaux SDK requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT01, NAT02
 - Objectif : compter le catalogue initial et les injections réelles du SDK et des plugins, puis réduire le socle de démarrage sous 49 152 octets compressés sans modifier le SDK ni le plafond.
 - Critères : mesures instrumentées Android et iPhone ; octets observés, empreintes et gzip canonique ; scénario Connexion distingué du tableau de bord sur données inventées. Aucun déplacement artificiel de code nécessaire au tableau de bord. Navigation, liens profonds et hors ligne conservés après extraction de modules au geste.
@@ -211,7 +211,7 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT07a · Charger l’écran Mettre en vente au geste
 - Statut : en cours
-- Avancement : Réconcilié sur le parent natif actuel en 77784b29, six propres, 90 ciblés et check/garde-fous/build verts. Couture anglaise conservée, catalogue produit 44 712 à 41 530 octets compressés ; SDK exclu. Captures, navigateur et suite complète restent requis.
+- Avancement : Gel77784b29, six fichiers propres, 90 tests ciblés/check/garde-fous/build verts. Huit parcours Chromium avant/après et captures inventées verts. Catalogue 44 712 à 41 530, SDK exclu ; prochaine suite commune et total réel requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT06
 - Objectif : Charger Mettre en vente au geste sans modifier journée, SDK, droits ni plafond. Gelcae84eaf sur9538 : six propres, 90 ciblés et trio partiel check/garde-fous verts. Contrats des enfants armoire et identifiants avec underscore corrigés et relus. Captures, suite complète et total SDK restent attendus.
 
@@ -235,14 +235,14 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 
 ### NAT07b · Charger la visite au geste
 - Statut : en cours
-- Avancement : Réconcilié en 48cd9295, huit propres, 181 ciblés et check/garde-fous/build verts ; catalogue produit 39 635 octets compressés après A, SDK exclu. Accusé perdu prouvé par simulation VM, aucun essai API ou système déduit. Captures, navigateur et suite complète restent requis.
+- Avancement : Gel48cd9295, huit fichiers propres, 181 tests ciblés/check/garde-fous/build verts. Quatre parcours initiaux verts ; quatre débordements hérités reproduits puis repris 4/4 verts avec le seul CSS DS070c dans une copie distincte. Catalogue 39 635 horsSDK ; suite commune et mesure réelle encore requises.
 - Qui : Codex · Relecture : forte · Dépend de : NAT07a
 - Objectif : Gel e400d423, huit propres réconciliés ; 181 ciblés verts. Garder journée, alertes et briefs initiaux, fermer les doubles gestes et les anciennes réponses.
 - Critères : Texte conservé sur refus ; accusé perdu dit son incertitude sans POST automatique. Simulation de transport VM distincte d’un essai API. Captures, navigateur, suite complète et mesure SDK requis.
 
 ### NAT07c · Charger les ventes conclues au geste
 - Statut : en cours
-- Avancement : Réconcilié en 5021a797, sept propres, 211 ciblés et check/garde-fous/build verts ; catalogue produit 38 573 octets compressés après A et B, soit 6 139 de moins que le parent, SDK exclu. Captures, navigateur et suite complète restent requis.
+- Avancement : Gel5021a797, sept fichiers propres, 211 tests ciblés/check/garde-fous/build verts. Huit parcours Chromium avant/après et captures inventées verts. Catalogue 38 573 aprèsA/B/C, gain de 6 139 horsSDK ; suite commune et total réel requis.
 - Qui : Codex · Relecture : forte · Dépend de : NAT07b
 - Objectif : Gel a1464038, sept propres et 211 ciblés verts. Journée après-vente identique, droits et génération conservés dans le module différé.
 - Critères : Ancienne réponse après sortie ou réouverture sans effet, envoi unique, champs gardés sur refus. Captures, navigateur, suite complète et total SDK requis avant proposition.
@@ -327,6 +327,30 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Qui : Codex · Relecture : forte · Dépend de : NAT07c
 - Objectif : Compléter l’allègement sans modifier SDK, règles, textes, plafond ni méthode de mesure. Sept propres7940c32e, helpers du réseau et des finances conservés, génération/session et rapports enfants fermés aux anciens gestes.
 - Critères : Vingt-six nouveaux cas,159ciblés mixtes dont deux fichiers Chromium, check/garde-fous/build et revue root verts ; gain459octets compressés du catalogue initial. Suite commune et mesure réelle SDK complètes requises, aucun budget conforme déduit.
+
+### DS070c · Garder le titre des acquéreurs lisible à 200 pour cent
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Seul #bien-titre autorise le retour entre caractères, texte et taille inchangés. Trois fichiers propres sur a0b80e54 ; aucun changement métier, SDK ou seuil.
+- Critères : Rouge réel à 320 pixels en clair/sombre avant le CSS, puis quatre cas verts, document353à 320 pixels et captures à 100 pour cent identiques. Quatre anciens parcours B repris verts ; 32 audits Axe sans violation, clics et retours réels, check/garde-fous et relectures propres. Suite commune puis Vérifier et Codex du dernier commit avant fusion.
+
+### QA10 · Vérifier le geste de capture dans son propriétaire servi
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : rien
+- Objectif : Contrôle compatible avec la forme monolithique actuelle et la vente différée. Le routeur servi détermine un propriétaire fermé ; aucun repli si le module annoncé manque.
+- Critères : Ancien rouge conservé, propriétaires absent ou erroné et texte retiré refusés. Ciblés sur les deux formes, check, garde-fous et suite complète verts avant proposition. À fusionner avant NAT07a.
+
+### QA11 · Vérifier le focus au vrai geste de visite
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : QA10
+- Objectif : Remplacer la forme exacte du source par le vrai bouton de visite dans la VM. Titre observé au moment du focus, réponse tenue en attente puis refus, sans modifier le produit.
+- Critères : Rouge historique, neuf cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07b.
+
+### QA12 · Vérifier le vrai geste de reprise du bandeau
+- Statut : en cours
+- Qui : Codex · Relecture : forte · Dépend de : QA11
+- Objectif : Contrôler le vrai span et le bouton discret, effacement à la nouvelle lecture en attente puis retour sur panne. Contrôles de HTML dynamique et CSS conservés.
+- Critères : Rouge historique, cinq cas Node verts sur la forme différée, scénario Chromium conservé et revue forte propre. Reprise monolithique et suite complète requises avant proposition ; fusion avant NAT07d.
 
 ## Priorité de Shawez (avant tout le reste, voie 1)
 
@@ -8831,7 +8855,7 @@ Audit de Claude Fable, joué en designer, sur le commit `4c0a0dbc` : 87 points (
 
 ### DS073 · Aucune page en anglais
 - Statut : en cours
-- Suivi du 2026-11-29 : DS073a livré par #863, accueil `/en/` et liste `/en/biens`, avec les mêmes portes de publication et les annonces françaises signalées. Huit captures inventées, vingt-quatre mesures de largeur et quatre audits Axe sans violation relevée : `docs/design/captures/avant-apres/DS073a/PREUVE.md`. Restent la rédaction et la relecture des traductions DS073b1, les fiches de biens et pages d’agent DS073b2, puis les devises DS073c1/DS073c2. Le site entier n’est pas déclaré anglais.
+- Suivi du 2026-12-02 : Accueil et liste livrés par #863, éditeur et relecture explicite par #869, fiches de biens et pages d’agent par #875 le 2 décembre. Captures inventées et mêmes contrôles de publication conservés. Restent les traductions effectivement renseignées et relues, puis DS073c1/DS073c2 pour les devises. Aucun site entièrement traduit en production déduit.
 - Qui : Codex, voie 1 · Relecture : normale · Dépend de : DS000
 - Audit : `docs/design/AUDIT.md`, DS073 (majeur, international, effort L), endroit : tout le site public
 - Constat de l’audit : ni `lang="en"` ni `hreflang` dans le code. Barnes sert six langues, Apimo traduit ses annonces.
