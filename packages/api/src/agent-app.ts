@@ -1,3 +1,4 @@
+import { VENTE_SCRIPT } from '../app/vente.ts';
 /**
  * L'application de l'agent, première version (A01) : une page web installable servie par le Worker lui-même, sans
  * construction ni dépendance. Elle ne lit que par l'API, sous les droits de l'agent [R16]. Le téléphone ne garde que
@@ -244,6 +245,7 @@ const FILES: Readonly<Record<string, { body: string; type: string }>> = Object.f
   // La bascule sur l'écran du réseau (B05), chargée au premier geste, jamais gardée sur l'appareil [R201].
   '/app/bascule.js': { body: BASCULE_SCRIPT, type: 'text/javascript; charset=utf-8' },
   // DS003 · la liste des clients de l'agent, chargée au premier geste, jamais gardée sur l'appareil [R201].
+  '/app/vente.js': { body: VENTE_SCRIPT, type: 'text/javascript; charset=utf-8' },
   '/app/clients.js': { body: CLIENTS_SCRIPT, type: 'text/javascript; charset=utf-8' },
   // DS010 · la fiche d'un client, chargée à la première fiche ouverte, jamais gardée sur l'appareil [R201].
   '/app/fiche.js': { body: FICHE_SCRIPT, type: 'text/javascript; charset=utf-8' },
