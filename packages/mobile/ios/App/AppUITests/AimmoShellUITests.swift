@@ -76,4 +76,15 @@ final class AimmoShellUITests: XCTestCase {
         keepScreenshot(app, "Retour dans la WebView")
         app.terminate()
     }
+    @MainActor
+    func testStartupCodeMeasurementWithoutAccess() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--aimmo-startup-budget"]
+        app.launch()
+        _ = connection(in: app)
+        XCTAssertTrue(app.webViews["aimmo-startup-recorded"].waitForExistence(timeout: 30), "Le relevé de code installé doit être écrit avant effacement du simulateur.")
+        XCTAssertFalse(app.webViews["aimmo-startup-failed"].exists)
+        keepScreenshot(app, "Mesure du démarrage sans accès")
+        app.terminate()
+    }
 }

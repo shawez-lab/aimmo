@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -12,23 +12,34 @@ afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: 
 const temporary = (): string => { const root = mkdtempSync(join(tmpdir(), 'aimmo-ios-ui-')); roots.push(root); return root; };
 const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
-function fixture(failure = false, available = true) {
+function fixture(failure = false, available = true, root = temporary()) {
+  const container = join(root, 'simulator-data');
+  mkdirSync(join(container, 'Library/Caches'), { recursive: true });
+  mkdirSync(join(root, 'dist/app'), { recursive: true });
+  const paths = ['/app/', '/app/app.css', '/app/app.js', '/app/native.css', '/app/native.js'];
+  for (const path of paths) writeFileSync(join(root, 'dist', path === '/app/' ? 'app/index.html' : path.slice(1)), 'code inventé');
   const calls: { command: string; args: readonly string[] }[] = [];
   const run = (command: string, args: readonly string[]): string => {
     calls.push({ command, args });
     if (args.join(' ') === 'simctl list runtimes --json') return JSON.stringify({ runtimes: [{ identifier: 'runtime-ios-26', version: '26.2', name: 'iOS 26.2', isAvailable: available }] });
     if (args.join(' ') === 'simctl list devicetypes --json') return JSON.stringify({ devicetypes: [{ identifier: 'iphone-futur', name: 'iPhone futur', productFamily: 'iPhone', minRuntimeVersionString: '28.0.0' }, { identifier: 'iphone-invente', name: 'iPhone de test', productFamily: 'iPhone', minRuntimeVersionString: '26.0.0' }] });
     if (args[1] === 'create') return SIM + '\n';
+    if (args[1] === 'get_app_container') return container;
+    if (command === 'xcodebuild' && !failure) {
+      writeFileSync(join(container, 'Library/Caches/aimmo-startup-ios.json'), JSON.stringify({ format: 1, platform: 'ios', scenario: 'connexion-sans-acces', served: paths.map((path) => ({ path, source: 'réponse de code inventée' })), injected: [{ kind: 'wkUserScript', source: 'socle inventé' }], requested: paths, pluginNames: ['AimmoSession'] }));
+      writeFileSync(join(container, 'Library/Caches/aimmo-startup-ios-diagnostic.json'), JSON.stringify({ format: 1, phase: 'write', cause: 'ok' }));
+    }
+    if (args[1] === 'delete' && !failure) { expect(existsSync(join(root, 'build/startup-ios-report.json'))).toBe(true); expect(existsSync(join(container, 'Library/Caches/aimmo-startup-ios.json'))).toBe(false); }
     if (command === 'xcodebuild' && failure) throw new Error('compilation refusée inventée');
     return '';
   };
-  return { run, calls };
+  return { run, calls, root };
 }
 
 describe('NAT02 · le vrai lanceur XCUITest emploie un iPhone neuf', () => {
   it('crée un appareil compatible à part, teste cet identifiant, puis ne retire que cet appareil', () => {
     const f = fixture();
-    const result = runIOSUITests({ root: temporary(), run: f.run, nonce: () => 'invente' });
+    const result = runIOSUITests({ root: f.root, run: f.run, nonce: () => 'invente' });
     expect(result.simulatorId).toBe(SIM);
     const assets = f.calls.findIndex((c) => c.command === process.execPath && c.args[0] === 'scripts/assets.mjs');
     const web = f.calls.findIndex((c) => c.command === process.execPath && c.args[0] === 'scripts/build.mjs');
@@ -56,13 +67,13 @@ describe('NAT02 · le vrai lanceur XCUITest emploie un iPhone neuf', () => {
 
   it('nettoie son seul simulateur même si Xcode échoue, et laisse l’échec remonter', () => {
     const f = fixture(true);
-    expect(() => runIOSUITests({ root: temporary(), run: f.run, nonce: () => 'invente' })).toThrow('compilation refusée inventée');
+    expect(() => runIOSUITests({ root: f.root, run: f.run, nonce: () => 'invente' })).toThrow('compilation refusée inventée');
     expect(f.calls.at(-1)?.args).toEqual(['simctl', 'delete', SIM]);
   });
 
   it('ne prend jamais un appareil existant quand aucun runtime iOS n’est disponible', () => {
     const f = fixture(false, false);
-    expect(() => runIOSUITests({ root: temporary(), run: f.run, nonce: () => 'invente' })).toThrow(/iOS/);
+    expect(() => runIOSUITests({ root: f.root, run: f.run, nonce: () => 'invente' })).toThrow(/iOS/);
     expect(f.calls.some((c) => ['create', 'boot', 'shutdown', 'delete'].includes(c.args[1] ?? ''))).toBe(false);
   });
 

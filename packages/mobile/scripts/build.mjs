@@ -20,7 +20,7 @@ try {
   }
   await build({ entryPoints: [join(root, 'web/bootstrap.js')], outfile: join(out, 'app/native.js'), bundle: true, platform: 'browser', ...NATIVE_SCRIPT_OPTIONS });
   const bytes = checkNativeShellBudget({ ...files, 'app/native.js': await readFile(join(out, 'app/native.js'), 'utf8') });
-  console.log(`Coquille native préparée : ${Object.keys(files).length + 1} fichiers, ${bytes} octets compressés, aucun accès ni donnée de l’API.`);
+  console.log(`Catalogue web embarqué préparé : ${Object.keys(files).length + 1} fichiers, ${bytes} octets compressés, aucun accès ni donnée de l’API.`);
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

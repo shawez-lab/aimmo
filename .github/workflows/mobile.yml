@@ -62,8 +62,13 @@ jobs:
             sleep 2
           done
           if [ "$booted" != "1" ]; then cat "$RUNNER_TEMP/aimmo-emulator.log"; exit 1; fi
-          cd packages/mobile/android
+          cd packages/mobile
+          node scripts/startup-android-cdp.mjs > "$RUNNER_TEMP/aimmo-startup-cdp.log" 2>&1 &
+          aimmo_cdp_pid=$!
+          trap 'kill "$aimmo_cdp_pid" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" shell run-as fr.aimmo.agent rm -f files/startup-source-android.json files/startup-cdp-request.json files/startup-cdp-ack.json >/dev/null 2>&1 || true' EXIT
+          cd android
           sh gradlew --no-daemon :app:connectedDebugAndroidTest
+          wait "$aimmo_cdp_pid"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,6 +85,8 @@ jobs:
         with:
           name: aimmo-android-resultats
           path: |
+            packages/mobile/build/startup-android-report.json
+            ${{ runner.temp }}/aimmo-startup-cdp.log
             packages/mobile/android/app/build/reports/androidTests/
             packages/mobile/android/app/build/outputs/androidTest-results/
           retention-days: 7
@@ -97,6 +104,8 @@ jobs:
       - name: Xcode compatible avec Capacitor 8
         run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
       - run: npm ci
+      - name: Chemin local iPhone vérifié avec Foundation
+        run: npm test -- --maxWorkers=1 packages/api/test/mobile-ios-url.test.ts
       - name: Construction iPhone sans signature
         run: npm run build:ios --workspace @aimmo/mobile
       - name: Le prédicat Foundation du volet de connexion
@@ -112,7 +121,10 @@ jobs:
         if: always()
         with:
           name: aimmo-iphone-resultats-xcuitest
-          path: packages/mobile/build/ios-ui-results.xcresult
+          path: |
+            packages/mobile/build/ios-ui-results.xcresult
+            packages/mobile/build/startup-ios-report.json
+            packages/mobile/build/startup-ios-diagnostic.json
           retention-days: 7
 
   shell:
