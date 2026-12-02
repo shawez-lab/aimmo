@@ -85,4 +85,30 @@ final class AimmoShellUITests: XCTestCase {
         keepScreenshot(app, "Mesure du démarrage sans accès")
         app.terminate()
     }
+
+    @MainActor
+    func testRealKeychainPairSurvivesTerminationAndIsErased() throws {
+        let app = XCUIApplication()
+        let primary = UUID().uuidString + UUID().uuidString
+        let management = UUID().uuidString + UUID().uuidString
+        func probe(_ stage: String, _ expected: String, withPair: Bool = true) -> Bool {
+            app.terminate()
+            app.launchArguments = ["--aimmo-keychain-probe=" + stage]
+            app.launchEnvironment = withPair ? ["AIMMO_PROBE_PRIMARY": primary, "AIMMO_PROBE_MANAGEMENT": management] : [:]
+            app.launch()
+            defer { app.terminate() }
+            let state = app.staticTexts["aimmo-keychain-probe-state"]
+            let shown = state.waitForExistence(timeout: 15)
+            XCTAssertFalse(app.webViews.firstMatch.exists, "Aucun accès d'essai ne doit ouvrir le parcours réseau.")
+            return shown && state.label == expected
+        }
+        // Même si une assertion interrompt le test, le marqueur bloque le parcours normal tant que l'effacement échoue.
+        defer { XCTAssertTrue(probe("erase", "erase:ok", withPair: false), "Le nettoyage du vrai coffre doit être confirmé.") }
+        XCTAssertTrue(probe("write", "write:ok"))
+        XCTAssertTrue(probe("read", "read:ok"))
+        XCTAssertTrue(probe("corrupt", "corrupt:ok", withPair: false))
+        XCTAssertTrue(probe("erase", "erase:ok", withPair: false))
+        XCTAssertTrue(probe("empty", "empty:ok", withPair: false))
+    }
+
 }

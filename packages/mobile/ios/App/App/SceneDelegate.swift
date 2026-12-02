@@ -10,6 +10,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        #if DEBUG && targetEnvironment(simulator)
+        if let probe = AimmoKeychainProbe.controllerIfNeeded() {
+            window?.rootViewController = probe
+            window?.makeKeyAndVisible()
+            return
+        }
+        #endif
         window?.rootViewController = AimmoBridgeViewController()
         window?.makeKeyAndVisible()
 
@@ -235,6 +242,29 @@ private enum AimmoStartupProbe {
                 webView.accessibilityIdentifier = "aimmo-startup-failed"
             }
         }
+    }
+}
+#endif
+
+#if DEBUG && targetEnvironment(simulator)
+// Ces vérifications relisent les attributs et altèrent seulement l'item du vrai rangement sur le simulateur d'essai.
+extension AimmoSessionStore {
+    func verifyProbeAttributes() throws {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        var request = query
+        request[kSecReturnAttributes as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var raw: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &raw) == errSecSuccess,
+              let attributes = raw as? [String: Any],
+              attributes[kSecAttrAccessible as String] as? String == kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String else { throw failure() }
+        var synced = query
+        synced[kSecAttrSynchronizable as String] = true
+        guard SecItemCopyMatching(synced as CFDictionary, nil) == errSecItemNotFound else { throw failure() }
+    }
+    func corruptProbeRecord() throws {
+        Self.lock.lock(); defer { Self.lock.unlock() }
+        guard SecItemUpdate(query as CFDictionary, [kSecValueData as String: Data([0])] as CFDictionary) == errSecSuccess else { throw failure() }
     }
 }
 #endif
