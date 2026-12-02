@@ -343,6 +343,7 @@ body { --sidebar-width: 12rem; }
 }
 main { max-width: var(--colonne); margin: 0 auto; padding: var(--e-5) var(--e-4) var(--e-8); }
 main > section > h2 { font-size: var(--t-xxl); margin: var(--e-2) 0 var(--e-4); }
+#bien-titre { overflow-wrap: anywhere; }
 #bonjour::after { content: ""; display: block; width: 48px; height: 4px; margin-top: var(--e-3); background: var(--moutarde); border-radius: var(--r-rond); }
 #connexion { padding-top: var(--e-6); }
 #connexion form button { width: 100%; margin-top: var(--e-5); }
