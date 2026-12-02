@@ -331,7 +331,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Anciennes réponses et anciens boutons fermés après sortie ou nouvelle séance ; 50 résultats avec invitation à affiner, 409 sans reprise automatique. Ciblés Node en cours ; captures inventées, navigateur, trio et Codex exact requis avant fusion.
 
 ### DS070a · Informer sur le hors ligne sans recouvrir les gestes
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #885 fusionnée par 98e6dac6 ; Vérifier et Codex propres sur af55adab. Message hors ligne dans le flux sans recouvrir les gestes. Animation attendue avant mesure sans modifier assertions, délais ou captures de référence. Texte et rôle de statut conservés.
 - Avancement : Trois propresd1a4e375, seul mot CSS fixed vers static. Rouge réel avant correction ; huit variantes inchangées réussies après raccord avec DS070b, contrôles et relecture root verts. Message conservé dans le flux ; suite avant proposition.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : Garder le message utile et son rôle d’état, dans le flux de la page. Un bandeau fixe peut recouvrir une ligne Clients à 320 × 640 et occupe davantage d’écran à200 pour cent.
