@@ -334,10 +334,11 @@ button.rangee:has(.photo-bien) > span:not(.photo-bien) { flex: 1; min-width: 0; 
 #actualites-vues { padding-left: var(--e-5); }
 #cles-accueil-corps:empty + .doux { display: none; }
 @media (min-width: 64rem) {
-.onglets { z-index: 1; top: 0; right: auto; width: 12rem; flex-direction: column; gap: var(--e-1); padding: var(--e-8) var(--e-4) 0; background: var(--papier); border-top: 0; border-right: 1px solid var(--trait); }
+body { --sidebar-width: 12rem; }
+.onglets { z-index: 1; top: 0; right: auto; width: var(--sidebar-width); flex-direction: column; gap: var(--e-1); padding: var(--e-8) var(--e-4) 0; background: var(--papier); border-top: 0; border-right: 1px solid var(--trait); }
 .onglets button { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--e-3); min-height: var(--cible); padding: 0 var(--e-3); font-size: var(--t-m); }
 .onglets button[aria-current] { box-shadow: inset 2px 0 0 var(--encre); }
-.onglets:not([hidden]) ~ main { padding-bottom: var(--e-8); }
+.onglets:not([hidden]) ~ main { max-width: min(var(--colonne), calc(100% - var(--sidebar-width))); margin-left: max(var(--sidebar-width), calc((100% - var(--colonne)) / 2)); padding-bottom: var(--e-8); }
 .onglets:not([hidden]) ~ main #note { bottom: var(--e-4); }
 }
 main { max-width: var(--colonne); margin: 0 auto; padding: var(--e-5) var(--e-4) var(--e-8); }
