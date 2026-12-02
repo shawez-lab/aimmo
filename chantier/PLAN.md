@@ -338,7 +338,8 @@ Travail parallèle à la reprise du design, en petites propositions. Aucun compt
 - Critères : Rouge réel conservé, nouveau reproducer indépendant de DS003b1 avant code, aucune intersection et centre du geste atteignable ; scénario historique inchangé. Captures clair/sombre,320 et bureau, 100/200 pour cent, trio et Codex exacts avant fusion.
 
 ### DS070b · Garder la colonne à côté des onglets latéraux
-- Statut : en cours
+- Statut : fait (2026-12-02)
+- Preuve : #884 fusionnée par cae8aa2f ; Vérifier et Codex propres sur a389d4d1. La colonne réserve la largeur réelle des onglets ; centrage sans onglets conservé. Captures inventées et contrôles de reflow verts, aucun seuil abaissé.
 - Qui : Codex · Relecture : forte · Dépend de : rien
 - Objectif : À1280 et texte200pourcent, réserver la largeur réelle des onglets et conserver le centrage des autres variantes ; onglets masqués sans espace réservé.
 - Critères : Rouge réel, trois propres4a36f6e4, huit variantes clic/Retour/Axe vertes et six captures pixel-identiques. Raccord A+B+b1 vert, revue root propre ; suite complète avant proposition.
