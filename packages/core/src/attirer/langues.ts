@@ -1,5 +1,6 @@
 /** DS073a · deux versions explicites, sans redirection déduite de la langue du navigateur. */
 import { escapeHtml } from '../documents/modeles.ts';
+import { currencyChoice, withCurrency, type DisplayCurrency } from './devises-affichage.ts';
 
 export type PublicLanguage = 'fr' | 'en';
 export type BilingualPath = '/' | '/biens' | `/biens/${string}` | `/agents/${string}`;
@@ -14,10 +15,11 @@ export function publicLanguagePath(language: PublicLanguage, path: string): stri
 function safeQuery(query: string): string {
   const params = new URLSearchParams(query);
   const keys = [...params.keys()];
-  if (new Set(keys).size !== keys.length || keys.some((key) => !['commune', 'page'].includes(key))) throw new Error('Filtre inconnu.');
+  if (new Set(keys).size !== keys.length || keys.some((key) => !['commune', 'page', 'devise'].includes(key)) || currencyChoice(params) === null) throw new Error('Filtre inconnu.');
   const commune = params.get('commune'), page = params.get('page');
   if (commune !== null && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(commune)) throw new Error('Commune inconnue.');
   if (page !== null && !/^[1-9]\d{0,3}$/.test(page)) throw new Error('Page inconnue.');
+  params.delete('devise');
   const search = params.toString();
   return search ? `?${search}` : '';
 }
@@ -31,9 +33,9 @@ export function publicLanguageLinks(input: { origin: string; path: BilingualPath
   return `<link rel="canonical" href="${href(input.language)}"><link rel="alternate" hreflang="fr" href="${href('fr')}"><link rel="alternate" hreflang="en" href="${href('en')}"><link rel="alternate" hreflang="x-default" href="${href('fr')}">`;
 }
 
-export function publicLanguageSwitch(language: PublicLanguage, path: BilingualPath, query = ''): string {
+export function publicLanguageSwitch(language: PublicLanguage, path: BilingualPath, query = '', currency: DisplayCurrency = 'EUR'): string {
   const search = path === '/biens' ? safeQuery(query) : '';
-  const link = (value: PublicLanguage, label: string): string => `<a class="lien" href="${escapeHtml(publicLanguagePath(value, path) + search)}" lang="${value}" hreflang="${value}"${language === value ? ' aria-current="page"' : ''}>${label}</a>`;
+  const link = (value: PublicLanguage, label: string): string => `<a class="lien" href="${escapeHtml(withCurrency(publicLanguagePath(value, path) + search, currency))}" lang="${value}" hreflang="${value}"${language === value ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav aria-label="${publicText(language, 'Langue du site', 'Website language')}">${link('fr', 'Français')} · ${link('en', 'English')}</nav>`;
 }
 

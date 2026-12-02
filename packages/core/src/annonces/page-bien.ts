@@ -27,6 +27,7 @@ import { energyClassesOf, euros } from './mentions.ts';
 import type { ListingPayload, ListingState } from './publication.ts';
 import { AnnoncesTraduites } from './traductions.ts';
 import { publicLanguageSwitch, publicText, type PublicLanguage } from '../attirer/langues.ts';
+import { CURRENCY_CSS, currencyControl, currencyPrice, type CurrencyView } from '../attirer/devises-affichage.ts';
 
 export interface AgentCard {
   firstName: string;
@@ -40,6 +41,7 @@ export interface AgentCard {
 export interface PageInput {
   propertyId?: string;
   language?: PublicLanguage;
+  currency?: CurrencyView;
   /** Texte validé pour le brouillon exact de cette version publiée ; jamais un remplacement du prix ni des mentions. */
   english?: { title: string; body: string; validatedAt: string } | null;
   payload: ListingPayload;
@@ -65,6 +67,7 @@ const CSS =
   DESIGN_CSS +
   ETIQUETTES_CSS +
   LIEN_CSS +
+  CURRENCY_CSS +
   `.tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--e-4);padding:var(--e-4)}
 .ref{overflow-wrap:anywhere;margin:0;font-size:var(--t-xs);color:var(--doux)}
 main{max-width:72rem;margin:0 auto;padding:0 var(--e-4) var(--e-6)}
@@ -209,7 +212,7 @@ export function renderListingPage(input: PageInput): string {
   const removed = p.state === 'retiree' || !p.title;
   const title = removed ? publicText(language, 'Bien retiré de la vente', 'Property no longer for sale') : translated?.title ?? p.title!;
   const head = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="${p.state === 'retiree' ? 'noindex' : 'index'}"><meta name="theme-color" content="${THEME_COLOR}"><title>${escapeHtml(title)}</title><style>${CSS}</style></head>`;
-  const switcher = input.propertyId && /^[A-Za-z0-9_-]{1,64}$/.test(input.propertyId) ? publicLanguageSwitch(language, `/biens/${input.propertyId}`) : '';
+  const switcher = input.propertyId && /^[A-Za-z0-9_-]{1,64}$/.test(input.propertyId) ? publicLanguageSwitch(language, `/biens/${input.propertyId}`, '', input.currency?.code) : '';
   const brand = `<header class="tete"><p class="marque">${LOGO_SVG}</p><p class="ref">${publicText(language, 'Réf.', 'Ref.')} ${escapeHtml(p.reference)}</p>${switcher}</header><div class="frise" aria-hidden="true"></div>`;
   if (p.state === 'retiree' || p.priceEur === null || !p.body || !p.mentions) {
     return `${head}<body>${brand}<main><h1>${escapeHtml(title)}</h1><p class="retire">${publicText(language, "Ce bien n'est plus proposé à la vente.", 'This property is no longer offered for sale.')}</p>${agentBlock(input.agent)}</main></body></html>`;
@@ -219,7 +222,8 @@ export function renderListingPage(input: PageInput): string {
   const original = en && !translated ? ' lang="fr"' : '';
   return `${head}<body>${brand}<main>` + photoList(input.photos, 40, true, language) +
     `<div class="corps"><div><p><span class="etat">${state}</span></p>${notice}<h1${original}>${escapeHtml(title)}</h1>` +
-    `<p class="prix">${escapeHtml(en ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(p.priceEur) : euros(p.priceEur))}</p>` + keyFacts(p, language) +
+    `<p class="prix">${escapeHtml(en ? new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(p.priceEur) : euros(p.priceEur))}</p>${currencyPrice(p.priceEur, input.currency, language)}` + keyFacts(p, language) +
+    (input.propertyId && /^[A-Za-z0-9_-]{1,64}$/.test(input.propertyId) ? currencyControl(input.currency, language, `${en ? '/en' : ''}/biens/${input.propertyId}`) : '') +
     `<p class="texte"${original}>${escapeHtml(translated?.body ?? p.body)}</p>` +
     `<section class="mentions" aria-label="${publicText(language, 'Informations obligatoires', 'Mandatory information in French')}"${en ? ' lang="fr"' : ''}>${escapeHtml(p.mentions)}</section>` +
     (en ? `<div lang="fr">${energyLabels(p.mentions)}</div>` : energyLabels(p.mentions)) + `</div>${contactBlock(input.agent, p, language)}</div></main></body></html>`;

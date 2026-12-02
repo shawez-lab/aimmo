@@ -1955,7 +1955,7 @@ function m20Routes(options: ApiConfig['gagner']): RouteDef[] {
 }
 
 /** Les services de M01 sur ceux du socle, en mode essai : IndexNow n'est jamais réel ; la fiche Google l'est avec son vrai client (AU037) [R26]. */
-function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'estimation' | 'estimationLimits' | 'attirer' | 'candidatureNetworkId'>): AttirerServices {
+function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: () => Date, config: Pick<ApiConfig, 'estimation' | 'estimationLimits' | 'attirer' | 'candidatureNetworkId' | 'currencyRates'>): AttirerServices {
   const diffusion = new Diffusion(db, acces, journal, { now });
   return {
     db,
@@ -1970,6 +1970,7 @@ function m01Services(db: SqlDatabase, journal: JournalStore, acces: Acces, now: 
     neighbourhoodWriter: config.attirer?.neighbourhoodWriter ?? null,
     diffusion: { canDiffuse: (networkId, propertyId, at) => diffusion.canDiffuse(networkId, propertyId, at) },
     recruitingNetworkId: config.candidatureNetworkId || null,
+    ...(config.currencyRates ? { currencyRates: config.currencyRates } : {}),
     estimation: config.estimation ?? null,
     estimationLimits: config.estimationLimits,
   };
@@ -2467,7 +2468,7 @@ export async function handleRequest(request: Request, config: ApiConfig): Promis
   if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/en/biens/') || url.pathname.startsWith('/medias/')) {
     if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
     try {
-      const page = await handleVitrine(request, config.db, config.media, now);
+      const page = await handleVitrine(request, config.db, config.media, now, config.currencyRates);
       if (page) return page;
     } catch (error) {
       await journalError(new SqlJournalStore(config.db), 'public:vitrine', 'vitrine', error, now);

@@ -39,6 +39,9 @@ import { keepPublished, parsePublicSearchQuery, publicSearchSteps, renderPublicS
 import { MiseEnService } from '../../core/src/conformite/mise-en-service.ts';
 import { isRobotVisit } from '../../core/src/statistiques-site/robots.ts';
 import { ProgrammesNeufs, renderNewBuildGrid } from '../../core/src/neuf-viager/index.ts';
+import { currencyChoice } from '../../core/src/attirer/devises-affichage.ts';
+import type { EuroReferenceRates } from '../../core/src/attirer/devises.ts';
+import { publicCurrencyView } from './devises.ts';
 
 export const TRIAL_MODE = 'essai';
 const MAX_BODY_BYTES = 16_000;
@@ -53,6 +56,7 @@ export interface AttirerServices {
   db: SqlDatabase;
   journal: JournalStore;
   now: () => Date;
+  currencyRates?: EuroReferenceRates;
   /** `essai` tant que le plan ne l'a pas mis en service : rien ne part, aucune page n'est indexée [R26]. */
   mode?: 'essai' | 'reel';
   /** La lecture des ventes DVF ; absente, le recalcul des prix est refusé. */
@@ -283,6 +287,7 @@ export function attirerRoutes(): AttirerRoute[] {
 /* ---------------------------------------------------------------- pages publiques */
 
 const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const INTERACTIVE_CSP = PAGE_CSP.replace("form-action 'none'", "form-action 'self'");
 
 function pageHeaders(type: string, mode: 'essai' | 'reel'): Record<string, string> {
   return {
@@ -404,6 +409,8 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
   if (!kind) return null;
   // Seule l'estimation reçoit un formulaire : elle dit elle-même les méthodes qu'elle admet.
   if (kind !== 'estimation' && request.method !== 'GET' && request.method !== 'HEAD') return new Response('Méthode non permise.', { status: 405, headers: { allow: 'GET, HEAD', 'cache-control': 'no-store' } });
+  const currency = ['accueil', 'liste', 'agent'].includes(kind) ? currencyChoice(url.searchParams) : 'EUR';
+  if (currency === null) return new Response('Devise inconnue ou répétée.', { status: 400, headers: { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' } });
   const svc = services(s);
   const found = await siteOf(s, svc.referencement, url.origin);
   if (!found) return notFound();
@@ -423,7 +430,7 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
     const bilingual = kind === 'accueil' || kind === 'liste' || kind === 'agent';
     const metadata = bilingual ? publicLanguageLinks({ origin: site.baseUrl, path: (kind === 'accueil' ? '/' : kind === 'agent' ? `/agents/${m[1]!}` : '/biens') as BilingualPath, query: url.search, language }) : '';
     const framed = metadata ? body.replace('</head>', `${metadata}</head>`) : body;
-    return new Response(request.method === 'HEAD' ? null : withLegalLinks(framed, language), { status: 200, headers: { ...pageHeaders('text/html; charset=utf-8', mode), 'content-language': language, 'cache-control': 'public, max-age=60' } });
+    return new Response(request.method === 'HEAD' ? null : withLegalLinks(framed, language), { status: 200, headers: { ...pageHeaders('text/html; charset=utf-8', mode), ...(bilingual ? { 'content-security-policy': INTERACTIVE_CSP } : {}), 'content-language': language, 'cache-control': currency === 'EUR' ? 'public, max-age=60' : 'no-store' } });
   };
   switch (kind) {
     case 'accueil': {
@@ -435,18 +442,19 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
       // Le nom de l'agent ne va jamais sans ses mentions [R152].
       const own = site.kind === 'agent' ? await svc.pageAgent.inputFor(networkId, site.agentId!) : null;
       const agent = own?.ok ? { agentId: own.input.agentId, name: `${own.input.firstName} ${own.input.lastName}`, mentions: own.input.mentions, title: own.input.title } : null;
-      return liveHtml(renderSiteHome({ kind: site.kind, recruiting: s.recruitingNetworkId === networkId, agent, listings, checkedAt, language }));
+      return liveHtml(renderSiteHome({ kind: site.kind, recruiting: s.recruitingNetworkId === networkId, agent, listings, checkedAt, language, currency: await publicCurrencyView(currency, s.currencyRates, checkedAt) }));
     }
     case 'liste': {
       // Sans la porte, rien n'est montré [R220].
-      const query = parseListingsQuery(url.searchParams);
+      const params = new URLSearchParams(url.searchParams); params.delete('devise');
+      const query = parseListingsQuery(params);
       if (!query || !s.diffusion) return notFound();
       const all = await svc.referencement.published(networkId);
       const published = site.kind === 'agent' ? all.filter((l) => l.agentId === site.agentId) : all;
       const checkedAt = s.now();
       const selection = await selectListings(published, s.diffusion, networkId, checkedAt, query);
       if (!selection) return notFound();
-      return liveHtml(renderListingsPage({ ...selection, query, checkedAt, language }));
+      return liveHtml(renderListingsPage({ ...selection, query, checkedAt, language, currency: await publicCurrencyView(currency, s.currencyRates, checkedAt) }));
     }
     case 'agents': {
       // Réservée au site du réseau : le site d'un agent ne parle que de lui [R153].
@@ -474,7 +482,7 @@ export async function handleAttirerPublic(s: AttirerServices, request: Request):
       if (site.kind === 'agent' && site.agentId !== m[1]) return notFound();
       // Sans la porte, rien n'est montré : ses biens la passent comme sur la liste [R220].
       if (!s.diffusion) return notFound();
-      const page = await svc.pageAgent.page(networkId, m[1]!, s.diffusion, language);
+      const page = await svc.pageAgent.page(networkId, m[1]!, s.diffusion, language, await publicCurrencyView(currency, s.currencyRates, s.now()));
       return page.ok ? counted(liveHtml(page.html), 'agent', m[1]!) : notFound();
     }
     case 'quartier': {

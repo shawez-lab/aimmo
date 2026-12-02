@@ -28,6 +28,9 @@ import { listingPresence, type ListingReference } from './attirer.ts';
 import { countPublicView } from './statistiques-site.ts';
 import { thumbnailBytes, thumbnailKey } from './vignettes.ts';
 import { publicImageBytes } from './images-publiques.ts';
+import { currencyChoice } from '../../core/src/attirer/devises-affichage.ts';
+import type { EuroReferenceRates } from '../../core/src/attirer/devises.ts';
+import { publicCurrencyView } from './devises.ts';
 
 export const PAGE_PATH = /^\/(?:en\/)?biens\/([A-Za-z0-9_-]{1,64})(\/fiche)?$/;
 /** Les médias rangés par la fiche du bien : `biens/<bien>/<uuid>.<ext>`. */
@@ -41,6 +44,7 @@ export interface MediaStore {
 
 // La page n'a ni script ni ressource extérieure ; ses images viennent de ce Worker.
 const PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const INTERACTIVE_CSP = PAGE_CSP.replace("form-action 'none'", "form-action 'self'");
 
 const headers = (type: string): Record<string, string> => ({
   'content-type': type,
@@ -81,7 +85,7 @@ function pageBien(db: SqlDatabase, now: () => Date): InstanceType<typeof m07.Pag
 }
 
 /** La page publique ou la fiche imprimable d'un bien ; null si l'adresse n'est pas à la vitrine. */
-export async function handleVitrine(request: Request, db: SqlDatabase, media: MediaStore | undefined, now: () => Date): Promise<Response | null> {
+export async function handleVitrine(request: Request, db: SqlDatabase, media: MediaStore | undefined, now: () => Date, currencyRates?: EuroReferenceRates): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const language: PublicLanguage = path.startsWith('/en/') ? 'en' : 'fr';
   const page = PAGE_PATH.exec(path);
@@ -89,6 +93,8 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   const file = page ? null : MEDIA_PATH.exec(path);
   if (!page && !file) return null;
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Méthode non admise.', { status: 405, headers: { ...headers('text/plain; charset=utf-8'), allow: 'GET, HEAD' } });
+  const currency = page && !page[2] ? currencyChoice(new URL(request.url).searchParams) : 'EUR';
+  if (currency === null) return new Response('Devise inconnue ou répétée.', { status: 400, headers: headers('text/plain; charset=utf-8') });
   const propertyId = page ? page[1]! : file![2]!;
   const network = await publishedNetwork(db, propertyId);
   if (!network) return notFound();
@@ -101,7 +107,8 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
   // Une annonce disponible peut sortir à tout moment : une réponse en cache ne lui survit qu'une minute.
   const cache: Record<string, string> = live === 'disponible' ? { 'cache-control': 'public, max-age=60' } : {};
   if (page) {
-    const input = page[2] ? null : await pages.inputFor(network, propertyId, language);
+    const source = page[2] ? null : await pages.inputFor(network, propertyId, language);
+    const input = source ? { ...source, currency: await publicCurrencyView(currency, currencyRates, now()) } : null;
     const html = page[2] ? await pages.print(network, propertyId) : input ? m07.renderListingPage(input) : null;
     if (html === null) return notFound();
     // La fiche imprimable ne porte pas la référence : seule la page du bien en est une.
@@ -112,7 +119,7 @@ export async function handleVitrine(request: Request, db: SqlDatabase, media: Me
     const body = !page[2] && presence.kind !== 'hors_site' ? withLegalLinks(framed, language) : framed;
     // La page du bien servie sur un site du réseau compte une vue (BR41) ; ni sa fiche imprimable, ni la page à l'adresse de l'API [R285].
     if (!page[2] && presence.kind !== 'hors_site') await countPublicView({ db, journal: new SqlJournalStore(db), now }, request, network, 'bien', propertyId);
-    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { ...headers('text/html; charset=utf-8'), 'content-language': language, ...cache, ...(ref ? { link: ref.link } : {}) } });
+    return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: { ...headers('text/html; charset=utf-8'), ...(!page[2] ? { 'content-security-policy': INTERACTIVE_CSP } : {}), 'content-language': language, ...cache, ...(currency !== 'EUR' ? { 'cache-control': 'no-store' } : {}), ...(ref ? { link: ref.link } : {}) } });
   }
   // Une photo n'est servie que si la dernière version publiée la porte, et tant que l'annonce n'est pas retirée.
   const input = await pages.inputFor(network, propertyId);
