@@ -96,6 +96,8 @@ import { repriseRoutes } from './reprise.ts';
 import { BON_VISITE_PUBLIC_PATH, bonVisiteLinkBase, handleBonVisitePublic } from './bon-visite-public.ts';
 import { APRES_VENTE_PATH, apresVentePublicError, apresVenteRoutes, handleApresVentePublic } from './apres-vente.ts';
 import { handleVitrine, type MediaStore } from './vitrine.ts';
+import { handleCurrencyRates } from './devises.ts';
+import type { EuroReferenceRates } from '../../core/src/attirer/devises.ts';
 import { handleSortiePublic, reseauRoutes, type ReseauOptions } from './reseau.ts';
 import { locationRoutes, type LocationRoute, type LocationServices } from './location.ts';
 import { coproprieteRoutes, type CoproprieteRoute, type CoproprieteServices } from './copropriete.ts';
@@ -189,6 +191,8 @@ export interface ApiConfig {
   apiKeys: string | undefined;
   /** Variable `MODE` : doit valoir « essai ». */
   mode: string | undefined;
+  /** DS073c1 : taux publics datés de la BCE, sans dossier ni donnée du demandeur. Absents : indisponible. */
+  currencyRates?: EuroReferenceRates;
   /** Secret `INTAKE_KEYS` : clés qui ne peuvent que déposer un formulaire du site (voir auth.ts). */
   intakeKeys?: string | undefined;
   /** Le passage des automatisations du site à 10 % : fermé tant que B04 ne l'a pas ouvert [R26]. Le Worker ne le branche pas encore. */
@@ -2454,6 +2458,11 @@ export async function handleRequest(request: Request, config: ApiConfig): Promis
   // L'espace partenaire en ligne (U10) : une coquille sans donnée, qui ne lit que par /v1/partenaires.
   const space = handleEspacePartenaire(request);
   if (space) return config.mode === TRIAL_MODE ? space : failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
+  // DS073c1 : deux taux indicatifs publics, sans accès à une donnée métier.
+  if (url.pathname === '/devises.json') {
+    if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
+    return handleCurrencyRates(request, config.currencyRates, now());
+  }
   // La vitrine des biens (P10) : la page publique, la fiche imprimable et les photos de la version publiée.
   if (url.pathname.startsWith('/biens/') || url.pathname.startsWith('/en/biens/') || url.pathname.startsWith('/medias/')) {
     if (config.mode !== TRIAL_MODE) return failure(503, 'not_in_trial_mode', 'API fermée : seul le mode essai est admis.');
